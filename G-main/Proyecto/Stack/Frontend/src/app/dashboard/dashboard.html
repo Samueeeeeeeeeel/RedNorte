@@ -1,0 +1,558 @@
+<div class="dashboard-layout">
+  <!-- Barra lateral (Sidebar) -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" width="24" height="24" stroke="white"
+          stroke-width="3" fill="none" stroke-linecap="round"
+          stroke-linejoin="round"><line x1="12" y1="5" x2="12"
+            y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+      </div>
+      <h2>RedNorte</h2>
+    </div>
+    <nav class="sidebar-nav">
+      <a class="nav-item" [class.active]="vistaActual === 'listado'"
+        (click)="cambiarVista('listado')">
+        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor"
+          stroke-width="2" fill="none" stroke-linecap="round"
+          stroke-linejoin="round"><path
+            d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9"
+            cy="7" r="4"></circle><path
+            d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path
+            d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        Directorio Médico
+      </a>
+      @if (rolActual === 'Administrador') {
+      <a class="nav-item" [class.active]="vistaActual === 'registro'"
+        (click)="cambiarVista('registro')">
+        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor"
+          stroke-width="2" fill="none" stroke-linecap="round"
+          stroke-linejoin="round"><path
+            d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle
+            cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20"
+            y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+        Nuevo Paciente
+      </a>
+      }
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn-logout" (click)="cerrarSesion()">
+        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor"
+          stroke-width="2" fill="none" stroke-linecap="round"
+          stroke-linejoin="round"><path
+            d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline
+            points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9"
+            y2="12"></line></svg>
+        Cerrar Sesión
+      </button>
+    </div>
+  </aside>
+
+  <!-- Contenido Principal -->
+  <main class="main-content">
+    <header class="topbar">
+      <div class="search-top">
+        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor"
+          stroke-width="2" fill="none" stroke-linecap="round"
+          stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line
+            x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" placeholder="Buscar en todo el sistema...">
+      </div>
+      <div class="user-profile">
+        <button class="icon-btn">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor"
+            stroke-width="2" fill="none" stroke-linecap="round"
+            stroke-linejoin="round"><path
+              d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path
+              d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+        </button>
+        <div class="avatar">{{ rolActual === 'Administrador' ? 'AD' : 'MD'
+          }}</div>
+        <div class="user-details">
+          <span class="role">{{ rolActual }}</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="content-area">
+      @if (vistaActual === 'listado') {
+
+      @if (rolActual === 'Administrador') {
+      <!-- Tarjetas de Estadísticas -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon blue"><svg viewBox="0 0 24 24" width="24"
+              height="24" stroke="currentColor" stroke-width="2"
+              fill="none"><path
+                d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle
+                cx="9" cy="7" r="4"></circle><path
+                d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path
+                d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></div>
+          <div class="stat-info">
+            <h3>Total Pacientes</h3>
+            <p class="stat-value">{{ totalPacientes }}</p>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green"><svg viewBox="0 0 24 24" width="24"
+              height="24" stroke="currentColor" stroke-width="2"
+              fill="none"><polyline
+                points="20 6 9 17 4 12"></polyline></svg></div>
+          <div class="stat-info">
+            <h3>Pacientes Activos</h3>
+            <p class="stat-value">{{ pacientesActivos }}</p>
+          </div>
+        </div>
+      </div>
+      }
+
+      <div class="card">
+        <div class="table-header">
+          <h2>Directorio de Pacientes</h2>
+          <div class="search-bar">
+            <input type="text" placeholder="Buscar por RUT o Nombre..."
+              [(ngModel)]="terminoBusqueda">
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="modern-table">
+            <thead>
+              <tr>
+                <th>RUT</th>
+                <th>Paciente</th>
+                <th>Previsión</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (paciente of pacientesFiltrados; track paciente.rut) {
+              <tr>
+                <td class="font-mono">{{ paciente.rut }}</td>
+                <td>
+                  <div class="patient-info">
+                    <span class="name">{{ paciente.nombre }}</span>
+                    <span class="email">{{ paciente.email }}</span>
+                  </div>
+                </td>
+                <td>
+                  <span class="badge"
+                    [ngClass]="paciente.prevision.toLowerCase()">{{
+                    paciente.prevision }}</span>
+                </td>
+                <td>
+                  <span class="status-badge" [class.active]="paciente.estado"
+                    [class.inactive]="!paciente.estado">
+                    {{ paciente.estado ? 'Activo' : 'Bloqueado' }}
+                  </span>
+                </td>
+                <td>
+                  <div class="actions">
+                    <button class="btn-icon" title="Ver Ficha Clínica"
+                      (click)="verDetalle(paciente)">👁️</button>
+                    @if (rolActual === 'Administrador') {
+                    <button class="btn-icon"
+                      title="Activar/Desactivar">🚫</button>
+                    }
+                  </div>
+                </td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+      }
+
+      @if (vistaActual === 'registro') {
+      <div class="card">
+        <div class="table-header">
+          <h2>Registrar Nuevo Paciente</h2>
+        </div>
+
+        <form class="registro-form" #registroForm="ngForm"
+          (ngSubmit)="registroForm.form.valid && registrar()">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>RUT del Paciente</label>
+              <input type="text" name="rut" [(ngModel)]="nuevoPaciente.rut"
+                (ngModelChange)="formatearRutIngreso($event)"
+                placeholder="Ej: 11111111-1" pattern="^[0-9]+-[0-9kK]{1}$"
+                required #rutInput="ngModel"
+                [ngClass]="{'has-error': (rutInput.invalid && rutInput.touched) || erroresRegistro.rut}">
+              @if ((rutInput.invalid && rutInput.touched) ||
+              erroresRegistro.rut) {
+              <span class="error-text">{{ erroresRegistro.rut ||
+                'Formato incorrecto (Ej: 12345678-9)' }}</span>
+              }
+            </div>
+            <div class="form-group">
+              <label>Nombre Completo</label>
+              <input type="text" name="nombre"
+                [(ngModel)]="nuevoPaciente.nombre" placeholder="Ej: Juan Pérez"
+                required pattern="^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$"
+                #nombreInput="ngModel"
+                [ngClass]="{'has-error': (nombreInput.invalid && nombreInput.touched) || erroresRegistro.nombre}">
+              @if ((nombreInput.invalid && nombreInput.touched) ||
+              erroresRegistro.nombre) {
+              <span class="error-text">{{ erroresRegistro.nombre ||
+                'Ingresa un nombre válido (solo letras)' }}</span>
+              }
+            </div>
+            <div class="form-group">
+              <label>Correo Electrónico</label>
+              <input type="email" name="email" [(ngModel)]="nuevoPaciente.email"
+                placeholder="Ej: juan@correo.cl" required
+                pattern="^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$"
+                #emailInput="ngModel"
+                [ngClass]="{'has-error': (emailInput.invalid && emailInput.touched) || erroresRegistro.email}">
+              @if ((emailInput.invalid && emailInput.touched) ||
+              erroresRegistro.email) {
+              <span class="error-text">{{ erroresRegistro.email ||
+                'Ingresa un correo válido que incluya "@"' }}</span>
+              }
+            </div>
+            <div class="form-group">
+              <label>Previsión Médica</label>
+              <select name="prevision" [(ngModel)]="nuevoPaciente.prevision"
+                required #previsionInput="ngModel"
+                [ngClass]="{'has-error': (previsionInput.invalid && previsionInput.touched) || erroresRegistro.prevision}">
+                <option value disabled selected>Seleccione...</option>
+                <option value="FONASA">FONASA</option>
+                <option value="ISAPRE">ISAPRE</option>
+                <option value="PARTICULAR">PARTICULAR</option>
+              </select>
+              @if ((previsionInput.invalid && previsionInput.touched) ||
+              erroresRegistro.prevision) {
+              <span class="error-text">{{ erroresRegistro.prevision ||
+                'Falta información: Selecciona una previsión' }}</span>
+              }
+            </div>
+            <div class="form-group">
+              <label>Grupo Sanguíneo</label>
+              <select name="grupoSanguineo"
+                [(ngModel)]="nuevoPaciente.grupoSanguineo" required
+                #grupoInput="ngModel"
+                [ngClass]="{'has-error': (grupoInput.invalid && grupoInput.touched) || erroresRegistro.grupoSanguineo}">
+                <option value disabled selected>Seleccione...</option>
+                <option value="A+">A+</option>
+                <option value="A-">A-</option>
+                <option value="B+">B+</option>
+                <option value="B-">B-</option>
+                <option value="AB+">AB+</option>
+                <option value="AB-">AB-</option>
+                <option value="O+">O+</option>
+                <option value="O-">O-</option>
+              </select>
+              @if ((grupoInput.invalid && grupoInput.touched) ||
+              erroresRegistro.grupoSanguineo) {
+              <span class="error-text">{{ erroresRegistro.grupoSanguineo ||
+                'Falta información: Selecciona un grupo sanguíneo' }}</span>
+              }
+            </div>
+            <div class="form-group">
+              <label>Peso (Kg)</label>
+              <input type="number" name="pesoKg"
+                [(ngModel)]="nuevoPaciente.pesoKg" placeholder="Ej: 70.5"
+                min="0.1" max="999.9" step="0.1" required #pesoInput="ngModel"
+                [ngClass]="{'has-error': (pesoInput.invalid && 
+                pesoInput.touched) || erroresRegistro.pesoKg}">
+              @if ((pesoInput.invalid && pesoInput.touched) ||
+              erroresRegistro.pesoKg) {
+              <span class="error-text">{{ erroresRegistro.pesoKg ||
+                'Ingresa un peso válido (Ej: 78.7)' }}</span>
+              }
+            </div>
+            <div class="form-group">
+              <label>Altura (cm)</label>
+              <input type="number" name="alturaCm"
+                [(ngModel)]="nuevoPaciente.alturaCm" placeholder="Ej: 170"
+                min="2" max="250" step="1"
+                onkeypress="return event.charCode >= 48 && event.charCode <= 57"
+                required #alturaInput="ngModel"
+                [ngClass]="{'has-error': (alturaInput.invalid && alturaInput.touched) 
+                || erroresRegistro.alturaCm}">
+              @if ((alturaInput.invalid && alturaInput.touched) ||
+              erroresRegistro.alturaCm) {
+              <span class="error-text">{{ erroresRegistro.alturaCm ||
+                'Ingresa una altura válida (Ej: 175)' }}</span>
+              }
+            </div>
+
+            <!-- Espaciador invisible para forzar que Alergias y Enfermedades queden alineadas juntas en la siguiente fila -->
+            <div></div>
+
+            <div class="form-group">
+              <label>Alergias</label>
+              <div class="tags-edit-container">
+                <div class="tags-container mb-2">
+                  @for (alergia of alergiasRegList; track alergia; let i =
+                  $index) {
+                  <span class="tag allergy edit-tag">{{ alergia }} <button
+                      type="button" class="btn-remove"
+                      (click)="removerAlergiaReg(i)">×</button></span>
+                  }
+                </div>
+                <div class="add-tag-group">
+                  <input type="text" class="edit-input" name="nuevaAlergiaReg"
+                    [(ngModel)]="nuevaAlergiaReg"
+                    placeholder="Agregar alergia..."
+                    (keydown.enter)="$event.preventDefault(); agregarAlergiaReg()">
+                  <button type="button" class="btn-add"
+                    (click)="agregarAlergiaReg()">+</button>
+                </div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Enfermedades Crónicas</label>
+              <div class="tags-edit-container">
+                <div class="tags-container mb-2">
+                  @for (enf of enfermedadesRegList; track enf; let i = $index) {
+                  <span class="tag chronic edit-tag">{{ enf }} <button
+                      type="button" class="btn-remove"
+                      (click)="removerEnfermedadReg(i)">×</button></span>
+                  }
+                </div>
+                <div class="add-tag-group">
+                  <input type="text" class="edit-input"
+                    name="nuevaEnfermedadReg" [(ngModel)]="nuevaEnfermedadReg"
+                    placeholder="Agregar enfermedad..."
+                    (keydown.enter)="$event.preventDefault(); agregarEnfermedadReg()">
+                  <button type="button" class="btn-add"
+                    (click)="agregarEnfermedadReg()">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn-cancel"
+              (click)="cambiarVista('listado')">Cancelar</button>
+            <button type="submit" class="btn-save"
+              [disabled]="!registroForm.valid">Guardar Paciente</button>
+          </div>
+        </form>
+      </div>
+      }
+
+      @if (vistaActual === 'detalle' && pacienteSeleccionado) {
+      <div class="detail-container">
+        <div class="detail-header">
+          <div class="header-actions-top">
+            <button class="btn-back" (click)="cambiarVista('listado')">
+              <svg viewBox="0 0 24 24" width="20" height="20"
+                stroke="currentColor" stroke-width="2" fill="none"><polyline
+                  points="15 18 9 12 15 6"></polyline></svg>
+              Volver
+            </button>
+
+            @if (!modoEdicion) {
+            <button class="btn-edit-mode" (click)="activarEdicion()">✏️ Editar
+              Perfil</button>
+            } @else {
+            <button class="btn-save-mode" (click)="guardarEdicion()">💾 Guardar
+              Cambios</button>
+            }
+          </div>
+
+          <div class="patient-title">
+            <h2>{{ pacienteSeleccionado.nombre }}</h2>
+            <span class="badge"
+              [ngClass]="pacienteSeleccionado.prevision.toLowerCase()">{{
+              pacienteSeleccionado.prevision }}</span>
+          </div>
+          <p class="patient-rut">RUT: {{ pacienteSeleccionado.rut }}</p>
+        </div>
+
+        <div class="detail-grid">
+          <!-- Info General -->
+          <div class="info-card">
+            <div class="card-header">
+              <div class="icon-wrapper blue"><svg viewBox="0 0 24 24" width="20"
+                  height="20" stroke="currentColor" stroke-width="2"
+                  fill="none"><path
+                    d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle
+                    cx="12" cy="7" r="4"></circle></svg></div>
+              <h3>Información Personal</h3>
+            </div>
+            <div class="card-body">
+              <div class="data-row">
+                <span class="label">Correo Electrónico</span>
+                @if (!modoEdicion || rolActual !== 'Administrador') {
+                <span class="value">{{ pacienteSeleccionado.email }}</span>
+                } @else {
+                <input type="email" class="edit-input"
+                  [(ngModel)]="pacienteSeleccionado.email">
+                }
+              </div>
+              <div class="data-row">
+                <span class="label">Previsión Médica</span>
+                @if (!modoEdicion || rolActual !== 'Administrador') {
+                <span class="value">{{ pacienteSeleccionado.prevision }}</span>
+                } @else {
+                <select class="edit-input"
+                  [(ngModel)]="pacienteSeleccionado.prevision">
+                  <option value="FONASA">FONASA</option>
+                  <option value="ISAPRE">ISAPRE</option>
+                  <option value="PARTICULAR">PARTICULAR</option>
+                </select>
+                }
+              </div>
+              <div class="data-row">
+                <span class="label">Estado en Sistema</span>
+                <span class="status-badge"
+                  [class.active]="pacienteSeleccionado.estado"
+                  [class.inactive]="!pacienteSeleccionado.estado">
+                  {{ pacienteSeleccionado.estado ? 'Activo' : 'Bloqueado' }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Datos Clínicos -->
+          <div class="info-card">
+            <div class="card-header">
+              <div class="icon-wrapper red"><svg viewBox="0 0 24 24" width="20"
+                  height="20" stroke="currentColor" stroke-width="2"
+                  fill="none"><path
+                    d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg></div>
+              <h3>Indicadores Físicos</h3>
+            </div>
+            <div class="card-body grid-2">
+              <div class="data-item">
+                <span class="label">Grupo Sang.</span>
+                <span class="value blood-type">{{ pacienteSeleccionado.grupoSanguineo || 'N/R' }}</span>
+              </div>
+              <div class="data-item">
+                <span class="label">Peso</span>
+                @if (!modoEdicion || rolActual !== 'Médico') {
+                <span class="value">{{ pacienteSeleccionado.pesoKg ?
+                  pacienteSeleccionado.pesoKg + ' kg' : 'N/R' }}</span>
+                } @else {
+                <input type="number" name="pesoEdit"
+                  class="edit-input small-input"
+                  [(ngModel)]="pacienteSeleccionado.pesoKg" placeholder="Kg"
+                  required min="0.1" max="999.9" step="0.1" #pesoEdit="ngModel"
+                  [ngClass]="{'has-error': (pesoEdit.invalid && pesoEdit.touched) || erroresEdicion.pesoKg}">
+                @if ((pesoEdit.invalid && pesoEdit.touched) ||
+                erroresEdicion.pesoKg) {
+                <span class="error-text"
+                  style="display:block; margin-top:4px;">{{
+                  erroresEdicion.pesoKg || 'Peso inválido' }}</span>
+                }
+                }
+              </div>
+              <div class="data-item">
+                <span class="label">Altura</span>
+                @if (!modoEdicion || rolActual !== 'Médico') {
+                <span class="value">{{ pacienteSeleccionado.alturaCm ?
+                  pacienteSeleccionado.alturaCm + ' cm' : 'N/R' }}</span>
+                } @else {
+                <input type="number" name="alturaEdit"
+                  class="edit-input small-input"
+                  [(ngModel)]="pacienteSeleccionado.alturaCm" placeholder="cm"
+                  required min="2" max="250" step="1" #alturaEdit="ngModel"
+                  [ngClass]="{'has-error': (alturaEdit.invalid && alturaEdit.touched) || erroresEdicion.alturaCm}">
+                @if ((alturaEdit.invalid && alturaEdit.touched) ||
+                erroresEdicion.alturaCm) {
+                <span class="error-text"
+                  style="display:block; margin-top:4px;">{{
+                  erroresEdicion.alturaCm || 'Altura inválida' }}</span>
+                }
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- Alergias y Enfermedades -->
+          <div class="info-card full-width">
+            <div class="card-header">
+              <div class="icon-wrapper orange"><svg viewBox="0 0 24 24"
+                  width="20" height="20" stroke="currentColor" stroke-width="2"
+                  fill="none"><path
+                    d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line
+                    x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17"
+                    x2="12.01" y2="17"></line></svg></div>
+              <h3>Antecedentes Médicos Relevantes</h3>
+            </div>
+            <div class="card-body grid-2">
+              <div class="tags-section">
+                <span class="label">Alergias</span>
+                @if (!modoEdicion || rolActual !== 'Médico') {
+                <div class="tags-container">
+                  @if (pacienteSeleccionado.alergias &&
+                  pacienteSeleccionado.alergias.length > 0) {
+                  @for (alergia of pacienteSeleccionado.alergias; track alergia)
+                  {
+                  <span class="tag allergy">{{ alergia }}</span>
+                  }
+                  } @else {
+                  <span class="no-data">Sin alergias registradas</span>
+                  }
+                </div>
+                } @else {
+                <div class="tags-edit-container">
+                  <div class="tags-container mb-2">
+                    @for (alergia of alergiasEditList; track alergia; let i =
+                    $index) {
+                    <span class="tag allergy edit-tag">{{ alergia }} <button
+                        class="btn-remove"
+                        (click)="removerAlergia(i)">×</button></span>
+                    }
+                  </div>
+                  <div class="add-tag-group">
+                    <input type="text" class="edit-input"
+                      [(ngModel)]="nuevaAlergia"
+                      placeholder="Agregar alergia..."
+                      (keyup.enter)="agregarAlergia()">
+                    <button class="btn-add"
+                      (click)="agregarAlergia()">+</button>
+                  </div>
+                </div>
+                }
+              </div>
+
+              <div class="tags-section">
+                <span class="label">Enfermedades Crónicas</span>
+                @if (!modoEdicion || rolActual !== 'Médico') {
+                <div class="tags-container">
+                  @if (pacienteSeleccionado.enfermedadesCronicas &&
+                  pacienteSeleccionado.enfermedadesCronicas.length > 0) {
+                  @for (enf of pacienteSeleccionado.enfermedadesCronicas; track
+                  enf) {
+                  <span class="tag chronic">{{ enf }}</span>
+                  }
+                  } @else {
+                  <span class="no-data">Sin enfermedades crónicas</span>
+                  }
+                </div>
+                } @else {
+                <div class="tags-edit-container">
+                  <div class="tags-container mb-2">
+                    @for (enf of enfermedadesEditList; track enf; let i =
+                    $index) {
+                    <span class="tag chronic edit-tag">{{ enf }} <button
+                        class="btn-remove"
+                        (click)="removerEnfermedad(i)">×</button></span>
+                    }
+                  </div>
+                  <div class="add-tag-group">
+                    <input type="text" class="edit-input"
+                      [(ngModel)]="nuevaEnfermedad"
+                      placeholder="Agregar enfermedad..."
+                      (keyup.enter)="agregarEnfermedad()">
+                    <button class="btn-add"
+                      (click)="agregarEnfermedad()">+</button>
+                  </div>
+                </div>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      }
+    </div>
+  </main>
+</div>
