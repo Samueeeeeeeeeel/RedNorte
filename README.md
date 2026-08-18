@@ -1,24 +1,114 @@
-# 🚀 Entregable Backend - Sistema RedNorte
+# RedNorte
 
-Esta carpeta contiene los archivos compilados y configuraciones necesarias para levantar la infraestructura completa del backend de RedNorte mediante Docker, sin necesidad de compilar el código fuente.
+Sistema de gestión clínica y autenticación para administración de pacientes, perfiles de acceso y datos clínicos sensibles.
 
-### Pasos para levantar los contenedores:
+## Descripción
 
-1. Abrir una terminal (preferencia Git Bash o PowerShell) y dirigirse a la raíz del proyecto usando el comando `cd`.
-2. Dirigirse a esta carpeta principal ejecutando:
-   `cd Contenedores_RedNorte`
-3. Ya dentro de esta carpeta, asegurarse de que exista el archivo `docker-compose.yml` y la carpeta `Contenedor_Backend`. Dentro del contenedor debe verificar la existencia de la carpeta `target/` y el `Dockerfile`. Puede confirmar el contenido de los archivos usando el comando `ls`.
-4. Ahora se debe realizar el siguiente comando para levantar la base de datos (PostgreSQL, MySQL) y la API:
-   `docker-compose up -d --build`
+RedNorte es una solución web compuesta por un backend en Spring Boot y un frontend en Angular, orientada a la administración de pacientes y su información clínica. El proyecto incluye autenticación con JWT, control de roles, sistema de login, registro de pacientes y gestión de datos clínicos.
 
----
+## Stack tecnológico
 
-### 📋 Lista de comandos de valor:
+- Backend: Java 17 + Spring Boot 3.5
+- Frontend: Angular 21
+- Base de datos: MySQL (entorno local) / H2 para pruebas
+- Seguridad: Spring Security + JWT
+- Build: Maven + npm
 
-* `docker-compose down`: Elimina las instancias Docker que componen el proyecto.
-* `docker-compose up -d --build`: Crea las instancias Docker en segundo plano (`-d`) y fuerza la reconstrucción de la imagen (`--build`) en caso de existir actualizaciones en la carpeta target.
-* `docker ps`: Permite ver que las instancias estén correctamente levantadas y corriendo.
+## Estructura del proyecto
 
-**Ver logs de las instancias:**
-Para visualizar en tiempo real que el backend de Spring Boot se inició sin problemas:
-* `docker logs -f rednorte-backend`
+```text
+G-main/
+├── README.md
+├── G-main/
+│   └── Proyecto/
+│       └── Stack/
+│           ├── BackEnd/
+│           │   ├── src/
+│           │   ├── pom.xml
+│           │   ├── docker-compose.yml
+│           │   └── mvnw
+│           ├── Frontend/
+│           │   ├── src/
+│           │   ├── package.json
+│           │   └── angular.json
+│           ├── Contenedores_RedNorte/
+│           └── Documento/
+```
+
+## Requisitos
+
+- Java 17+
+- Maven
+- Node.js 18+
+- npm
+- MySQL (para entorno local)
+- Laragon recomendado para Windows
+
+## Configuración local
+
+### Base de datos
+
+Crear la base de datos:
+
+```sql
+CREATE DATABASE db_pacientes;
+```
+
+La aplicación usa la siguiente configuración por defecto:
+
+```properties
+spring.datasource.url=jdbc:mysql://localhost:3306/db_pacientes
+spring.datasource.username=root
+spring.datasource.password=
+```
+
+## Arranque del backend
+
+Desde la carpeta del backend:
+
+```bash
+cd "c:/Users/SamuelIgna/Documents/Devops/G-main/G-main/G-main/Proyecto/Stack/BackEnd"
+./mvnw spring-boot:run
+```
+
+## Arranque del frontend
+
+Desde la carpeta del frontend:
+
+```bash
+cd "c:/Users/SamuelIgna/Documents/Devops/G-main/G-main/G-main/Proyecto/Stack/Frontend"
+npm install
+npm start
+```
+
+## Credenciales por defecto
+
+El sistema inicializa usuarios de prueba al arrancar:
+
+- Administrador: `admin@rednorte.cl` / `Admin1234!`
+- Médico: `medico@rednorte.cl` / `Medico1234!`
+
+## Funcionalidades principales
+
+- Login con JWT
+- Registro de pacientes
+- Gestión de datos clínicos
+- Diferenciación de roles por permisos
+- Panel administrativo y médico
+- Autenticación segura con Spring Security
+
+## Validaciones realizadas
+
+Se verificó que:
+
+- el backend pasa pruebas de contexto con Maven
+- el frontend compila correctamente con Angular
+
+## Nota
+
+El proyecto incluye configuraciones de Docker y docker-compose como alternativa de entorno, pero el desarrollo local recomendado es con MySQL + Maven + Angular.
+
+## Licencia
+
+Este proyecto es de uso académico/desarrollo interno y está destinado a la presentación y validación del sistema.
+

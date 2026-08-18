@@ -1,25 +1,26 @@
 spring:
   datasource:
-    url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}
-    username: ${DB_USER}
-    password: ${DB_PASSWORD}
-    driver-class-name: org.postgresql.Driver
+    url: jdbc:h2:mem:rednorte_test;MODE=MySQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
 
   jpa:
-    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    database-platform: org.hibernate.dialect.H2Dialect
     hibernate:
       ddl-auto: update
     show-sql: true
 
-  sql:
-    init:
-      mode: always
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
 
-  server:
-    error:
-      include-message: always
-      include-binding-errors: always
+server:
+  error:
+    include-message: always
+    include-binding-errors: always
 
-  logging:
-    level:
-      org.springframework: DEBUG
+logging:
+  level:
+    org.springframework: DEBUG
