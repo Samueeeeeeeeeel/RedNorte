@@ -64,19 +64,13 @@ spring.datasource.password=
 
 ## Arranque del backend
 
-Desde la carpeta del backend:
-
 ```bash
-cd "c:/Users/SamuelIgna/Documents/Devops/G-main/G-main/G-main/Proyecto/Stack/BackEnd"
 ./mvnw spring-boot:run
 ```
 
 ## Arranque del frontend
 
-Desde la carpeta del frontend:
-
 ```bash
-cd "c:/Users/SamuelIgna/Documents/Devops/G-main/G-main/G-main/Proyecto/Stack/Frontend"
 npm install
 npm start
 ```
@@ -107,8 +101,4 @@ Se verificó que:
 ## Nota
 
 El proyecto incluye configuraciones de Docker y docker-compose como alternativa de entorno, pero el desarrollo local recomendado es con MySQL + Maven + Angular.
-
-## Licencia
-
-Este proyecto es de uso académico/desarrollo interno y está destinado a la presentación y validación del sistema.
 
