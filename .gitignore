@@ -1,5 +1,86 @@
-# Ignorar carpetas de compilación de Maven (Backend)
-**/target/
+# ==============================================================================
+#                      .gitignore — RedNorte Project
+# ==============================================================================
 
-# Ignorar carpetas de dependencias de Node (Frontend)
+# ── 1. Sistema Operativo (macOS & Windows) ────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+[Dd]esktop.ini
+
+# ── 2. Java & Maven (Backend) ─────────────────────────────────────────────────
+**/target/
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+*.zip
+*.tar.gz
+*.rar
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# ── 3. Node.js & Angular (Frontend) ───────────────────────────────────────────
 **/node_modules/
+**/dist/
+**/out-tsc/
+**/.angular/
+**/.angular/cache/
+.npm
+.eslintcache
+.sass-cache/
+
+# Logs de gestores de paquetes
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ── 4. Entornos e Información Sensible ─────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+*.env
+
+# ── 5. IDEs y Editores de Código ──────────────────────────────────────────────
+# Visual Studio Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.history/
+*.code-workspace
+
+# IntelliJ IDEA / NetBeans / Eclipse
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+.project
+.classpath
+.settings/
+.nb-gradle/
+.nbbuild/
+.nbdist/
+nbproject/private/
+
+# Sublime Text
+*.sublime-workspace
+*.sublime-project
+
+# ── 6. Logs y Archivos Temporales ─────────────────────────────────────────────
+*.log
+logs/
+*.tmp
+*.temp
+*.swp
+*.swo
+*~

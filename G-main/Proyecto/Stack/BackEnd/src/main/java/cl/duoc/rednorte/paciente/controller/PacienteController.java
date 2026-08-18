@@ -24,7 +24,7 @@ public class PacienteController {
     private PacienteService pacienteService;
 
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ADMIN', 'MEDICO', 'Administrador')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ADMISION', 'ADMIN', 'MEDICO', 'ADMISION', 'Admisión', 'Administrador')")
     public ResponseEntity<?> listarTodos() {
         try {
             List<PacienteResponseDTO> pacientes = pacienteService.listarTodos();
@@ -40,7 +40,7 @@ public class PacienteController {
     }
 
     @GetMapping("/rut/{rut}")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ADMIN', 'MEDICO', 'Administrador')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ADMISION', 'ADMIN', 'MEDICO', 'ADMISION', 'Admisión', 'Administrador')")
     public ResponseEntity<?> buscarPorRut(@PathVariable String rut) {
         try {
             PacienteResponseDTO paciente = pacienteService.buscarPorRut(rut);

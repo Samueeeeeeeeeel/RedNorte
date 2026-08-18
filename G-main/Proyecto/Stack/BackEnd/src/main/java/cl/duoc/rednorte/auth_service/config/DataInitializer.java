@@ -37,6 +37,9 @@ public class DataInitializer implements CommandLineRunner {
     private PacienteRepository pacienteRepository;
 
     @Autowired
+    private cl.duoc.rednorte.triage.repository.ListaEsperaRepository listaEsperaRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Override
@@ -46,12 +49,15 @@ public class DataInitializer implements CommandLineRunner {
 
         Rol rolAdmin = crearRolSiNoExiste("ROLE_ADMIN", "Administrador del sistema");
         Rol rolMedico = crearRolSiNoExiste("ROLE_MEDICO", "Médico o profesional de salud");
+        Rol rolAdmision = crearRolSiNoExiste("ROLE_ADMISION", "Personal de admisión y recepción");
         Rol rolPaciente = crearRolSiNoExiste("ROLE_PACIENTE", "Paciente del sistema de toma de horas");
 
         crearAdminSiNoExiste(rolAdmin);
         crearMedicoSiNoExiste(rolMedico);
+        crearAdmisionSiNoExiste(rolAdmision);
         crearPacienteSiNoExiste(rolPaciente);
         crearPaciente2SiNoExiste(rolPaciente);
+        sembrarTriageInicial();
 
         log.info("Datos Iniciados exitosamente");
     }
@@ -110,6 +116,29 @@ public class DataInitializer implements CommandLineRunner {
         medico.setRoles(roles);
 
         usuarioRepository.save(medico);
+        log.info("  [USUARIO CREADO]  {} (contraseña cifrada)", email);
+    }
+
+    // Crea un usuario de admisión de prueba
+    private void crearAdmisionSiNoExiste(Rol rolAdmision) {
+        String email = "admision@rednorte.cl";
+        if (usuarioRepository.existsByEmail(email)) {
+            log.info("  [USUARIO YA EXISTE]  {}", email);
+            return;
+        }
+
+        Usuario admision = new Usuario();
+        admision.setRut("18765432-1");
+        admision.setNombre("Recepcionista Central");
+        admision.setEmail(email);
+        admision.setContrasena(passwordEncoder.encode("Admision1234!"));
+        admision.setEstado(true);
+
+        Set<Rol> roles = new HashSet<>();
+        roles.add(rolAdmision);
+        admision.setRoles(roles);
+
+        usuarioRepository.save(admision);
         log.info("  [USUARIO CREADO]  {} (contraseña cifrada)", email);
     }
 
@@ -188,4 +217,41 @@ public class DataInitializer implements CommandLineRunner {
 
         log.info("  [USUARIO + FICHA CREADOS]  {} (contraseña cifrada)", email);
     }
+
+    private void sembrarTriageInicial() {
+        if (listaEsperaRepository.count() > 0) {
+            return;
+        }
+
+        usuarioRepository.findByRut("11111111-1").ifPresent(usr -> {
+            pacienteRepository.findByUsuario_IdUsuario(usr.getIdUsuario()).ifPresent(paciente -> {
+                cl.duoc.rednorte.triage.model.ListaEspera l1 = cl.duoc.rednorte.triage.model.ListaEspera.builder()
+                        .paciente(paciente)
+                        .especialidad("Cardiología")
+                        .nivelUrgencia("ALTA")
+                        .estado("PENDIENTE")
+                        .motivoConsulta("Dolor torácico opresivo y dificultad respiratoria moderada")
+                        .fechaIngreso(java.time.LocalDateTime.now().minusMinutes(45))
+                        .build();
+                listaEsperaRepository.save(l1);
+            });
+        });
+
+        usuarioRepository.findByRut("22222222-2").ifPresent(usr -> {
+            pacienteRepository.findByUsuario_IdUsuario(usr.getIdUsuario()).ifPresent(paciente -> {
+                cl.duoc.rednorte.triage.model.ListaEspera l2 = cl.duoc.rednorte.triage.model.ListaEspera.builder()
+                        .paciente(paciente)
+                        .especialidad("Medicina Interna")
+                        .nivelUrgencia("MEDIA")
+                        .estado("PENDIENTE")
+                        .motivoConsulta("Control por descompensación de presión arterial y cefalea")
+                        .fechaIngreso(java.time.LocalDateTime.now().minusMinutes(25))
+                        .build();
+                listaEsperaRepository.save(l2);
+            });
+        });
+
+        log.info("  [TRIAGE SEED CREADO]  2 registros iniciales en Lista de Espera");
+    }
 }
+

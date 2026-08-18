@@ -4,7 +4,7 @@
       <svg viewBox="0 0 24 24" width="32" height="32" stroke="white" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
     </div>
     <h1>Clínica RedNorte</h1>
-    <p>Selecciona tu portal de acceso para continuar</p>
+    <p>Selecciona tu portal de acceso institucional para continuar</p>
   </div>
 
   <div class="split-cards">
@@ -13,8 +13,18 @@
       <div class="card-content">
         <div class="icon-wrapper">🩺</div>
         <h2>Portal Médico</h2>
-        <p>Acceso exclusivo a fichas clínicas, diagnósticos y atención de pacientes en box.</p>
+        <p>Acceso exclusivo a fichas clínicas, antecedentes, diagnósticos y altas médicas.</p>
         <span class="action-link">Ingresar como Médico <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></span>
+      </div>
+    </div>
+
+    <!-- Tarjeta Admisión / Recepción -->
+    <div class="role-card admision" (click)="irAlLogin('Admisión')">
+      <div class="card-content">
+        <div class="icon-wrapper">📋</div>
+        <h2>Portal Admisión</h2>
+        <p>Recepción, registro de nuevos pacientes, categorización de triage e ingreso a lista de espera.</p>
+        <span class="action-link">Ingresar como Admisión <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></span>
       </div>
     </div>
 
@@ -23,7 +33,7 @@
       <div class="card-content">
         <div class="icon-wrapper">⚙️</div>
         <h2>Portal Administrador</h2>
-        <p>Gestión central del sistema, registro de pacientes, bloqueos y control de personal.</p>
+        <p>Gestión central de usuarios del sistema, asignación de roles, auditoría y control.</p>
         <span class="action-link">Ingresar como Admin <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></span>
       </div>
     </div>

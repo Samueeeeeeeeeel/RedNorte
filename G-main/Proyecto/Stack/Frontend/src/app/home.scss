@@ -6,12 +6,12 @@
   align-items: center;
   justify-content: center;
   font-family: 'Inter', sans-serif;
-  padding: 20px;
+  padding: 30px 20px;
 }
 
 .brand-header {
   text-align: center;
-  margin-bottom: 50px;
+  margin-bottom: 45px;
 
   .logo-icon {
     width: 60px;
@@ -29,85 +29,122 @@
   }
 
   h1 {
-    font-size: 32px;
+    font-size: 34px;
     color: #1e293b;
     margin: 0 0 10px 0;
     letter-spacing: -0.5px;
+    font-weight: 800;
   }
 
   p {
-    font-size: 18px;
+    font-size: 17px;
     color: #64748b;
     margin: 0;
   }
 }
 
 .split-cards {
-  display: flex;
-  gap: 30px;
-  max-width: 900px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 25px;
+  max-width: 1100px;
   width: 100%;
 
-  @media (max-width: 768px) {
-    flex-direction: column;
+  @media (max-width: 960px) {
+    grid-template-columns: 1fr;
+    max-width: 480px;
   }
 }
 
 .role-card {
-  flex: 1;
   background: white;
   border-radius: 24px;
-  padding: 40px;
+  padding: 35px 30px;
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   border: 2px solid transparent;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
   position: relative;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+
+  .card-content {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
 
   .icon-wrapper {
-    font-size: 48px;
-    margin-bottom: 25px;
+    font-size: 42px;
+    margin-bottom: 20px;
     display: inline-block;
-    padding: 20px;
-    border-radius: 20px;
-    background: #f1f5f9;
+    padding: 16px;
+    border-radius: 18px;
+    width: fit-content;
     transition: transform 0.3s ease;
   }
 
   h2 {
-    font-size: 24px;
+    font-size: 22px;
     color: #1e293b;
-    margin: 0 0 15px 0;
+    margin: 0 0 12px 0;
+    font-weight: 800;
   }
 
   p {
     color: #64748b;
-    line-height: 1.6;
-    margin: 0 0 30px 0;
-    font-size: 15px;
+    line-height: 1.5;
+    margin: 0 0 25px 0;
+    font-size: 14px;
+    flex-grow: 1;
   }
 
   .action-link {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-weight: 600;
-    font-size: 16px;
+    font-weight: 700;
+    font-size: 15px;
     transition: gap 0.2s;
+    margin-top: auto;
 
-    svg { width: 20px; height: 20px; }
+    svg { width: 18px; height: 18px; }
   }
 
   &.medico {
     .icon-wrapper { background: #eff6ff; }
     .action-link { color: #3b82f6; }
-    &:hover { border-color: #bfdbfe; transform: translateY(-10px); box-shadow: 0 20px 40px rgba(59, 130, 246, 0.15); .icon-wrapper { transform: scale(1.1); } .action-link { gap: 12px; } }
+    &:hover {
+      border-color: #bfdbfe;
+      transform: translateY(-8px);
+      box-shadow: 0 20px 40px rgba(59, 130, 246, 0.15);
+      .icon-wrapper { transform: scale(1.1); }
+      .action-link { gap: 12px; }
+    }
+  }
+
+  &.admision {
+    .icon-wrapper { background: #e0f2fe; }
+    .action-link { color: #0284c7; }
+    &:hover {
+      border-color: #7dd3fc;
+      transform: translateY(-8px);
+      box-shadow: 0 20px 40px rgba(2, 132, 199, 0.15);
+      .icon-wrapper { transform: scale(1.1); }
+      .action-link { gap: 12px; }
+    }
   }
 
   &.admin {
     .icon-wrapper { background: #f0fdf4; }
     .action-link { color: #22c55e; }
-    &:hover { border-color: #bbf7d0; transform: translateY(-10px); box-shadow: 0 20px 40px rgba(34, 197, 94, 0.15); .icon-wrapper { transform: scale(1.1); } .action-link { gap: 12px; } }
+    &:hover {
+      border-color: #bbf7d0;
+      transform: translateY(-8px);
+      box-shadow: 0 20px 40px rgba(34, 197, 94, 0.15);
+      .icon-wrapper { transform: scale(1.1); }
+      .action-link { gap: 12px; }
+    }
   }
 }

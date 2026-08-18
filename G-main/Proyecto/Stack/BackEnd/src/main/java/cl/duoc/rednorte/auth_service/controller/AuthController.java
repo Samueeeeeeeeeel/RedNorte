@@ -39,7 +39,7 @@ public class AuthController {
 
     // Registra un nuevo paciente y su ficha médica
     @PostMapping("/registro")
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_ADMISION', 'ADMIN', 'ADMISION', 'Admisión', 'Administrador')")
     public ResponseEntity<?> registrarPaciente(@RequestBody RegistroRequestDTO request) {
         try {
             String mensaje = authService.registrarPaciente(request);

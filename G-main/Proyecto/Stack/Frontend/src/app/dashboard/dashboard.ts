@@ -12,9 +12,10 @@ import { Router } from '@angular/router';
 })
 export class Dashboard implements OnInit {
   // Variable para controlar qué pantalla se ve
-  vistaActual: 'listado' | 'registro' | 'detalle' = 'listado';
+  vistaActual: 'listado' | 'registro' | 'detalle' | 'triage' | 'reportes' = 'listado';
 
   mensajeError: string = '';
+  mensajeExito: string = '';
 
   // Variable para saber quién inició sesión
   rolActual: string = 'Administrador';
@@ -41,7 +42,7 @@ export class Dashboard implements OnInit {
   // Término de búsqueda para filtrar la tabla
   terminoBusqueda: string = '';
 
-  // Objeto temporal para guardar los datos del formulario
+  // Objeto temporal para guardar los datos del formulario de registro
   nuevoPaciente: any = {
     rut: '',
     nombre: '',
@@ -69,6 +70,47 @@ export class Dashboard implements OnInit {
     alturaCm: ''
   };
 
+  // ══════════════════════════════════════════════════════════════
+  //   PROCESO: TRIAGE Y LISTA DE ESPERA
+  // ══════════════════════════════════════════════════════════════
+  listaTriage: any[] = [];
+  historialTriage: any[] = [];
+  filtroUrgenciaTriage: string = 'TODAS';
+  filtroEspecialidadTriage: string = 'TODAS';
+  busquedaTriage: string = '';
+
+  modalTriageAbierto: boolean = false;
+  modalAltaAbierto: boolean = false;
+  itemTriageSeleccionado: any = null;
+
+  nuevoIngresoTriage = {
+    rutPaciente: '',
+    especialidad: 'Medicina General',
+    nivelUrgencia: 'ALTA',
+    motivoConsulta: ''
+  };
+
+  datosAtencion = {
+    diagnostico: '',
+    observaciones: '',
+    medicoTratante: ''
+  };
+
+  // ══════════════════════════════════════════════════════════════
+  //   REPORTE Y ESTADÍSTICAS POR PANTALLA
+  // ══════════════════════════════════════════════════════════════
+  reportesData: any = {
+    totalPacientes: 0,
+    pacientesActivos: 0,
+    totalEnEspera: 0,
+    totalEnAtencion: 0,
+    totalAtendidos: 0,
+    tiempoPromedioEsperaMinutos: 0,
+    distribucionPorUrgencia: { ALTA: 0, MEDIA: 0, BAJA: 0 },
+    distribucionPorPrevision: {},
+    distribucionPorEspecialidad: {}
+  };
+
   // Calculan automáticamente las estadísticas para el panel superior
   get totalPacientes() {
     return this.pacientes.length;
@@ -88,6 +130,20 @@ export class Dashboard implements OnInit {
     );
   }
 
+  // Lista de triage filtrada por urgencia, especialidad y búsqueda
+  get triageFiltrado() {
+    return this.listaTriage.filter(item => {
+      const cumpleUrgencia = this.filtroUrgenciaTriage === 'TODAS' || item.nivelUrgencia === this.filtroUrgenciaTriage;
+      const cumpleEspecialidad = this.filtroEspecialidadTriage === 'TODAS' || item.especialidad === this.filtroEspecialidadTriage;
+      const busq = this.busquedaTriage.toLowerCase().trim();
+      const cumpleBusqueda = !busq || 
+        item.nombrePaciente?.toLowerCase().includes(busq) || 
+        item.rutPaciente?.toLowerCase().includes(busq) ||
+        item.motivoConsulta?.toLowerCase().includes(busq);
+      return cumpleUrgencia && cumpleEspecialidad && cumpleBusqueda;
+    });
+  }
+
   // Obtenemos el token guardado en el login para enviarlo en cada petición
   private getHttpOptions() {
     const token = localStorage.getItem('token_clinica');
@@ -101,7 +157,7 @@ export class Dashboard implements OnInit {
   constructor(private http: HttpClient, private cdr: ChangeDetectorRef, private router: Router) {}
 
   ngOnInit() {
-    // Leemos el rol temporal que guardamos en la pantalla de Inicio
+    // Leemos el rol guardado en la sesión
     const guardado = localStorage.getItem('portalSeleccionado');
     if (guardado) {
       this.rolActual = guardado;
@@ -109,26 +165,24 @@ export class Dashboard implements OnInit {
     
     // Cargar pacientes reales al iniciar el Dashboard
     this.cargarPacientes();
+    this.cargarTriage();
   }
 
   cargarPacientes() {
     this.http.get<any[]>('http://localhost:8080/api/pacientes', this.getHttpOptions()).subscribe({
       next: (data) => {
-        // Adaptamos la estructura del backend a la estructura visual de tu tabla
         this.pacientes = data.map(p => ({
           rut: p.rut,
           nombre: p.nombre,
           email: p.email,
           prevision: p.prevision,
           estado: p.estado,
-          grupoSanguineo: p.datosClinicosSensibles.grupoSanguineo || '',
-          pesoKg: p.datosClinicosSensibles.pesoKg || null,
-          alturaCm: p.datosClinicosSensibles.alturaCm || null,
-          alergias: p.datosClinicosSensibles.alergias || [],
-          enfermedadesCronicas: p.datosClinicosSensibles.enfermedadesCronicas || []
+          grupoSanguineo: p.datosClinicosSensibles?.grupoSanguineo || '',
+          pesoKg: p.datosClinicosSensibles?.pesoKg || null,
+          alturaCm: p.datosClinicosSensibles?.alturaCm || null,
+          alergias: p.datosClinicosSensibles?.alergias || [],
+          enfermedadesCronicas: p.datosClinicosSensibles?.enfermedadesCronicas || []
         }));
-        console.log('Pacientes cargados con éxito:', this.pacientes);
-        // Forzar a Angular a dibujar la tabla inmediatamente
         this.cdr.detectChanges();
       },
       error: (error) => {
@@ -138,14 +192,174 @@ export class Dashboard implements OnInit {
     });
   }
 
-  cambiarVista(vista: 'listado' | 'registro' | 'detalle') {
+  cambiarVista(vista: 'listado' | 'registro' | 'detalle' | 'triage' | 'reportes') {
     this.vistaActual = vista;
+    this.mensajeError = '';
+    this.mensajeExito = '';
+
     if (vista === 'listado') {
       this.cargarPacientes();
+    } else if (vista === 'triage') {
+      this.cargarTriage();
+    } else if (vista === 'reportes') {
+      this.cargarReportes();
+      this.cargarHistorialTriage();
     } else if (vista === 'registro') {
-      // Limpiamos los errores al entrar a la pantalla
       this.erroresRegistro = { rut: '', nombre: '', email: '', pesoKg: '', alturaCm: '', prevision: '', grupoSanguineo: '' };
     }
+  }
+
+  // ══════════════════════════════════════════════════════════════
+  //   CRUD: ACTIVAR / DESACTIVAR PACIENTE (DELETE LÓGICO)
+  // ══════════════════════════════════════════════════════════════
+  toggleEstadoPaciente(paciente: any) {
+    const accion = paciente.estado ? 'desactivar' : 'activar';
+    const confirmacion = confirm(`¿Estás seguro de que deseas ${accion} al paciente ${paciente.nombre} (${paciente.rut})?`);
+    if (!confirmacion) return;
+
+    const endpoint = `http://localhost:8080/api/pacientes/rut/${paciente.rut}/${accion}`;
+    this.http.patch<any>(endpoint, {}, this.getHttpOptions()).subscribe({
+      next: (res) => {
+        paciente.estado = !paciente.estado;
+        this.mensajeExito = res.mensaje || `Paciente ${paciente.nombre} ${accion}do exitosamente.`;
+        setTimeout(() => this.mensajeExito = '', 4000);
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        alert('Error al cambiar estado del paciente: ' + (err.error?.mensaje || err.error?.error || 'Error desconocido'));
+      }
+    });
+  }
+
+  // ══════════════════════════════════════════════════════════════
+  //   PROCESO: GESTIÓN DE TRIAGE Y LISTA DE ESPERA
+  // ══════════════════════════════════════════════════════════════
+  cargarTriage() {
+    this.http.get<any[]>('http://localhost:8080/api/triage/activos', this.getHttpOptions()).subscribe({
+      next: (data) => {
+        this.listaTriage = data;
+        this.cdr.detectChanges();
+      },
+      error: (err) => console.error('Error al cargar lista de triage:', err)
+    });
+  }
+
+  cargarHistorialTriage() {
+    this.http.get<any[]>('http://localhost:8080/api/triage/todos', this.getHttpOptions()).subscribe({
+      next: (data) => {
+        this.historialTriage = data;
+        this.cdr.detectChanges();
+      },
+      error: (err) => console.error('Error al cargar historial de triage:', err)
+    });
+  }
+
+  abrirModalIngresoTriage(paciente?: any) {
+    if (paciente) {
+      this.nuevoIngresoTriage.rutPaciente = paciente.rut;
+    } else {
+      this.nuevoIngresoTriage.rutPaciente = this.pacientes.length > 0 ? this.pacientes[0].rut : '';
+    }
+    this.nuevoIngresoTriage.especialidad = 'Medicina General';
+    this.nuevoIngresoTriage.nivelUrgencia = 'ALTA';
+    this.nuevoIngresoTriage.motivoConsulta = '';
+    this.modalTriageAbierto = true;
+  }
+
+  cerrarModalTriage() {
+    this.modalTriageAbierto = false;
+  }
+
+  guardarIngresoTriage() {
+    if (!this.nuevoIngresoTriage.rutPaciente || !this.nuevoIngresoTriage.especialidad) {
+      alert('Por favor selecciona el paciente y la especialidad requerida.');
+      return;
+    }
+
+    this.http.post<any>('http://localhost:8080/api/triage/ingreso', this.nuevoIngresoTriage, this.getHttpOptions()).subscribe({
+      next: (res) => {
+        this.modalTriageAbierto = false;
+        this.mensajeExito = `Paciente ${res.nombrePaciente} ingresado a Lista de Espera con Urgencia ${res.nivelUrgencia}.`;
+        setTimeout(() => this.mensajeExito = '', 4000);
+        this.cargarTriage();
+        if (this.vistaActual !== 'triage') {
+          this.cambiarVista('triage');
+        }
+      },
+      error: (err) => {
+        alert('Error al ingresar a Triage:\n' + (err.error?.mensaje || err.error?.error || 'Verifique que el paciente esté activo'));
+      }
+    });
+  }
+
+  iniciarAtencion(item: any) {
+    const confirmacion = confirm(`¿Iniciar atención médica para el paciente ${item.nombrePaciente}?`);
+    if (!confirmacion) return;
+
+    const medico = this.rolActual === 'Médico' ? 'Dr. Juan Pérez' : 'Personal Clínico';
+    const payload = { medicoTratante: medico, observaciones: 'Atención iniciada en box clínico' };
+
+    this.http.put<any>(`http://localhost:8080/api/triage/${item.idListaEspera}/atender`, payload, this.getHttpOptions()).subscribe({
+      next: (res) => {
+        item.estado = 'EN_ATENCION';
+        item.medicoTratante = medico;
+        this.mensajeExito = `Atención iniciada para ${item.nombrePaciente}.`;
+        setTimeout(() => this.mensajeExito = '', 4000);
+        this.cargarTriage();
+      },
+      error: (err) => alert('Error al iniciar atención: ' + (err.error?.mensaje || 'Error desconocido'))
+    });
+  }
+
+  abrirModalAlta(item: any) {
+    this.itemTriageSeleccionado = item;
+    this.datosAtencion = {
+      diagnostico: item.diagnostico || '',
+      observaciones: item.observaciones || '',
+      medicoTratante: item.medicoTratante || (this.rolActual === 'Médico' ? 'Dr. Juan Pérez' : 'Personal Médico')
+    };
+    this.modalAltaAbierto = true;
+  }
+
+  cerrarModalAlta() {
+    this.modalAltaAbierto = false;
+    this.itemTriageSeleccionado = null;
+  }
+
+  confirmarAlta() {
+    if (!this.itemTriageSeleccionado) return;
+    if (!this.datosAtencion.diagnostico.trim()) {
+      alert('Es obligatorio ingresar el diagnóstico médico para dar de alta.');
+      return;
+    }
+
+    this.http.put<any>(`http://localhost:8080/api/triage/${this.itemTriageSeleccionado.idListaEspera}/alta`, this.datosAtencion, this.getHttpOptions()).subscribe({
+      next: (res) => {
+        this.modalAltaAbierto = false;
+        this.mensajeExito = `Paciente ${res.nombrePaciente} dado de alta exitosamente. Proceso completado.`;
+        setTimeout(() => this.mensajeExito = '', 4000);
+        this.cargarTriage();
+      },
+      error: (err) => alert('Error al registrar alta: ' + (err.error?.mensaje || 'Error desconocido'))
+    });
+  }
+
+  // ══════════════════════════════════════════════════════════════
+  //   REPORTE Y ESTADÍSTICAS
+  // ══════════════════════════════════════════════════════════════
+  cargarReportes() {
+    this.http.get<any>('http://localhost:8080/api/triage/reportes', this.getHttpOptions()).subscribe({
+      next: (data) => {
+        this.reportesData = data;
+        this.cdr.detectChanges();
+      },
+      error: (err) => console.error('Error al cargar reportes:', err)
+    });
+  }
+
+  // Obtiene llaves de un objeto para iterar en plantillas (@for)
+  objectKeys(obj: any): string[] {
+    return obj ? Object.keys(obj) : [];
   }
 
   // Formatea el RUT automáticamente (ej: 123456789 -> 12345678-9)
@@ -154,9 +368,7 @@ export class Dashboard implements OnInit {
       this.nuevoPaciente.rut = '';
       return;
     }
-    // Quita todo lo que no sea número o K, y lo pasa a mayúscula
     let rutLimpio = valor.replace(/[^0-9kK]/g, '').toUpperCase();
-    
     if (rutLimpio.length > 1) {
       const cuerpo = rutLimpio.slice(0, -1);
       const dv = rutLimpio.slice(-1);
@@ -167,24 +379,14 @@ export class Dashboard implements OnInit {
   }
 
   verDetalle(paciente: any) {
-    console.log('Clic en el ojo. Abriendo ficha médica de:', paciente.nombre);
     this.pacienteSeleccionado = paciente;
-    this.modoEdicion = false; // Siempre que abrimos, entra en modo lectura
+    this.modoEdicion = false;
     this.cambiarVista('detalle');
-  }
-
-  editarPrevision(paciente: any) {
-    const nuevaPrevision = prompt(`Editar previsión de ${paciente.nombre} (FONASA, ISAPRE, PARTICULAR):`, paciente.prevision);
-    if (nuevaPrevision) {
-      paciente.prevision = nuevaPrevision.toUpperCase();
-      console.log('Previsión actualizada:', paciente);
-    }
   }
 
   activarEdicion() {
     this.modoEdicion = true;
     this.erroresEdicion = { pesoKg: '', alturaCm: '' };
-    // Copiamos las listas para poder editarlas sin afectar el original hasta guardar
     this.alergiasEditList = this.pacienteSeleccionado.alergias ? [...this.pacienteSeleccionado.alergias] : [];
     this.enfermedadesEditList = this.pacienteSeleccionado.enfermedadesCronicas ? [...this.pacienteSeleccionado.enfermedadesCronicas] : [];
     this.nuevaAlergia = '';
@@ -217,7 +419,6 @@ export class Dashboard implements OnInit {
     this.erroresEdicion = { pesoKg: '', alturaCm: '' };
     let hasError = false;
 
-    // Validaciones de Peso y Altura al Editar
     if (this.pacienteSeleccionado.pesoKg === null || this.pacienteSeleccionado.pesoKg === undefined || this.pacienteSeleccionado.pesoKg === '') {
       this.erroresEdicion.pesoKg = 'Falta información: El peso es obligatorio.';
       hasError = true;
@@ -251,9 +452,7 @@ export class Dashboard implements OnInit {
     this.modoEdicion = false;
     this.pacienteSeleccionado.alergias = [...this.alergiasEditList];
     this.pacienteSeleccionado.enfermedadesCronicas = [...this.enfermedadesEditList];
-    console.log('Ficha médica actualizada:', this.pacienteSeleccionado);
 
-    // Preparamos los datos
     const payload = {
       prevision: this.pacienteSeleccionado.prevision,
       email: this.pacienteSeleccionado.email,
@@ -266,10 +465,11 @@ export class Dashboard implements OnInit {
       }
     };
 
-    // Enviamos los cambios al Backend
     this.http.put(`http://localhost:8080/api/pacientes/rut/${this.pacienteSeleccionado.rut}/clinicos`, payload, this.getHttpOptions()).subscribe({
       next: (res) => {
-        this.cargarPacientes(); // Recargamos para reflejar cambios
+        this.mensajeExito = 'Ficha clínica actualizada exitosamente.';
+        setTimeout(() => this.mensajeExito = '', 4000);
+        this.cargarPacientes();
       },
       error: (err) => alert('Hubo un error al guardar los cambios en la BD.')
     });
@@ -298,7 +498,6 @@ export class Dashboard implements OnInit {
   }
 
   registrar() {
-    console.log('Registrando paciente:', this.nuevoPaciente);
     this.erroresRegistro = { rut: '', nombre: '', email: '', pesoKg: '', alturaCm: '', prevision: '', grupoSanguineo: '' };
     let hasError = false;
     
@@ -369,14 +568,13 @@ export class Dashboard implements OnInit {
       hasError = true;
     }
 
-    if (hasError) return; // Detenemos el envío si hay algún error
+    if (hasError) return;
 
-    // Preparamos los datos tal como los exige tu backend
     const payload = {
       rut: rutLimpio,
       nombre: this.nuevoPaciente.nombre,
       email: this.nuevoPaciente.email,
-      contrasena: 'Paciente1234!', // Contraseña temporal por defecto
+      contrasena: 'Paciente1234!',
       prevision: this.nuevoPaciente.prevision,
       datosClinicosSensibles: {
         grupoSanguineo: this.nuevoPaciente.grupoSanguineo,
@@ -387,48 +585,36 @@ export class Dashboard implements OnInit {
       }
     };
 
-    // Enviamos el paciente a Spring Boot para guardarlo en la Base de Datos
     this.http.post('http://localhost:8080/api/auth/registro', payload, this.getHttpOptions()).subscribe({
       next: (res) => {
-        console.log('¡Paciente guardado exitosamente en BD!', res);
-        this.cargarPacientes(); // Pedimos al backend la lista actualizada de inmediato
-        
-        // Limpiamos el formulario y volvemos a la vista principal
+        this.mensajeExito = 'Paciente registrado exitosamente.';
+        setTimeout(() => this.mensajeExito = '', 4000);
+        this.cargarPacientes();
         this.nuevoPaciente = { rut: '', nombre: '', email: '', prevision: '', pesoKg: null, alturaCm: null, grupoSanguineo: '' };
         this.alergiasRegList = [];
         this.enfermedadesRegList = [];
         this.cambiarVista('listado');
       },
       error: (err) => {
-        console.error('Error al guardar en BD:', err);
-        
-        // 2. Extraer el mensaje exacto de error que manda el Backend
         let mensajeDetallado = 'Hubo un error al registrar. Es posible que el RUT o Correo ya estén ocupados.';
         if (err.error) {
           if (typeof err.error === 'string') {
             mensajeDetallado = err.error;
           } else if (err.error.errors && Array.isArray(err.error.errors)) {
-            // Atrapa los errores de la anotación @Valid del Backend de Spring Boot
             mensajeDetallado = err.error.errors.map((e: any) => e.defaultMessage || 'Dato inválido').join('\n');
           } else if (err.error.mensaje) {
             mensajeDetallado = err.error.mensaje;
           } else if (err.error.error) {
             mensajeDetallado = err.error.error;
-          } else if (typeof err.error === 'object') {
-            const erroresExtraidos = Object.values(err.error).filter(val => typeof val === 'string').join('\n');
-            if (erroresExtraidos) mensajeDetallado = erroresExtraidos;
           }
         }
-        
         alert('Error al registrar:\n' + mensajeDetallado);
       }
     });
   }
 
   cerrarSesion() {
-    // Borramos el token de seguridad para cerrar la sesión real
     localStorage.removeItem('token_clinica');
-    // Devolvemos al usuario a la pantalla de inicio
     this.router.navigate(['/']);
   }
 }
