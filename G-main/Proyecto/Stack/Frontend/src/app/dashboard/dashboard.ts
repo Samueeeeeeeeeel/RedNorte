@@ -139,20 +139,42 @@ export class Dashboard implements OnInit {
     });
   }
 
-  registrarNuevoPaciente(nuevoPaciente: any) {
+  registrarNuevoPaciente(data: any) {
+    if (data.tipo === 'MEDICO' || data.tipo === 'ADMISION') {
+      const payload = {
+        rut: data.rut,
+        nombre: data.nombre,
+        email: data.email,
+        contrasena: data.contrasena
+      };
+
+      this.pacienteService.registrarPersonalAdmin(payload, data.rol).subscribe({
+        next: () => {
+          const cargo = data.tipo === 'MEDICO' ? 'Médico Institucional' : 'Personal de Admisión';
+          this.mostrarExito(`¡${cargo} (${data.nombre}) dado de alta exitosamente!`);
+          this.vistaActual = 'listado';
+        },
+        error: (err) => {
+          this.mostrarError(err.error?.mensaje || err.error?.error || 'Error al registrar funcionario.');
+        }
+      });
+      return;
+    }
+
+    // Registro de Paciente Clínico
     const payload = {
-      email: nuevoPaciente.email,
-      contrasena: 'Paciente1234!',
-      nombre: nuevoPaciente.nombre,
+      email: data.email,
+      contrasena: data.contrasena || 'Paciente1234!',
+      nombre: data.nombre,
       rol: 'ROLE_PACIENTE',
-      rut: nuevoPaciente.rut,
-      prevision: nuevoPaciente.prevision,
-      sexoBiologico: nuevoPaciente.sexoBiologico || 'OTRO',
-      grupoSanguineo: nuevoPaciente.grupoSanguineo || 'N/R',
-      pesoKg: nuevoPaciente.pesoKg || null,
-      alturaCm: nuevoPaciente.alturaCm || null,
-      alergias: nuevoPaciente.alergias || [],
-      enfermedadesCronicas: nuevoPaciente.enfermedadesCronicas || []
+      rut: data.rut,
+      prevision: data.prevision,
+      sexoBiologico: data.sexoBiologico || 'OTRO',
+      grupoSanguineo: data.grupoSanguineo || 'N/R',
+      pesoKg: data.pesoKg || null,
+      alturaCm: data.alturaCm || null,
+      alergias: data.alergias || [],
+      enfermedadesCronicas: data.enfermedadesCronicas || []
     };
 
     this.pacienteService.registrarPaciente(payload).subscribe({

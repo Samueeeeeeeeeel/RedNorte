@@ -58,7 +58,7 @@
         Reportes Clínicos
       </a>
 
-      <!-- Módulo 4: Nuevo Paciente (Administrador y Admisión) -->
+      <!-- Módulo 4: Nuevo Usuario (Administrador) / Nuevo Paciente (Admisión) -->
       @if (rolActual === 'Administrador' || rolActual === 'Admisión') {
       <a class="nav-item" [class.active]="vistaActual === 'registro'"
         (click)="cambiarVista('registro')">
@@ -68,7 +68,7 @@
             d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle
             cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20"
             y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
-        Nuevo Paciente
+        {{ rolActual === 'Administrador' ? 'Nuevo Usuario' : 'Nuevo Paciente' }}
       </a>
       }
     </nav>
@@ -156,9 +156,10 @@
         </app-reportes-clinicos>
       }
 
-      <!-- 4. Vista: Registro de Nuevo Paciente -->
+      <!-- 4. Vista: Registro de Nuevo Paciente / Usuario -->
       @if (vistaActual === 'registro') {
         <app-paciente-registro
+          [rolActual]="rolActual"
           (onRegistrar)="registrarNuevoPaciente($event)"
           (onCancelar)="cambiarVista('listado')">
         </app-paciente-registro>

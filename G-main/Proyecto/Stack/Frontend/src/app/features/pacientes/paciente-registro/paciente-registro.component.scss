@@ -39,6 +39,70 @@
   gap: 6px;
 }
 
+/* Selector de Perfiles (Exclusivo Administrador) */
+.role-selector-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 22px;
+
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .tab-btn {
+    background: #f8fafc;
+    border: 2px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s ease;
+
+    .tab-icon {
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .tab-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+
+      strong {
+        font-size: 14px;
+        color: #1e293b;
+        font-weight: 700;
+      }
+
+      small {
+        font-size: 11px;
+        color: #64748b;
+      }
+    }
+
+    &:hover {
+      background: #ffffff;
+      border-color: #cbd5e1;
+      transform: translateY(-2px);
+    }
+
+    &.active {
+      background: #ffffff;
+      border-color: #3b82f6;
+      box-shadow: 0 4px 15px rgba(59, 130, 246, 0.12);
+
+      .tab-info strong {
+        color: #2563eb;
+      }
+    }
+  }
+}
+
 .legal-notice-banner {
   background: #f8fafc;
   border: 1px solid #e2e8f0;
@@ -49,6 +113,13 @@
   display: flex;
   gap: 15px;
   align-items: flex-start;
+
+  &.staff-banner {
+    border-left-color: #10b981;
+    background: #f0fdf4;
+    border-color: #dcfce7;
+    border-left: 4px solid #10b981;
+  }
 
   .notice-icon {
     font-size: 24px;

@@ -1,4 +1,4 @@
-import { Component, Output, EventEmitter } from '@angular/core';
+import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -9,18 +9,32 @@ import { FormsModule } from '@angular/forms';
   styleUrl: './paciente-registro.component.scss'
 })
 export class PacienteRegistroComponent {
+  @Input() rolActual: string = 'Administrador';
   @Output() onRegistrar = new EventEmitter<any>();
   @Output() onCancelar = new EventEmitter<void>();
 
-  nuevoPaciente: any = {
+  tipoUsuario: 'PACIENTE' | 'MEDICO' | 'ADMISION' = 'PACIENTE';
+
+  nuevoUsuario: any = {
     rut: '',
     nombre: '',
     email: '',
+    contrasena: '',
     prevision: '',
     sexoBiologico: 'FEMENINO'
   };
 
   erroresRegistro: { [key: string]: string } = {};
+
+  seleccionarTipo(tipo: 'PACIENTE' | 'MEDICO' | 'ADMISION') {
+    this.tipoUsuario = tipo;
+    this.erroresRegistro = {};
+    if (tipo === 'MEDICO' && !this.nuevoUsuario.contrasena) {
+      this.nuevoUsuario.contrasena = 'Medico1234!';
+    } else if (tipo === 'ADMISION' && !this.nuevoUsuario.contrasena) {
+      this.nuevoUsuario.contrasena = 'Admision1234!';
+    }
+  }
 
   formatearRutIngreso(valor: string) {
     if (!valor) return;
@@ -29,15 +43,15 @@ export class PacienteRegistroComponent {
     if (limpio.length > 1) {
       const cuerpo = limpio.slice(0, -1);
       const dv = limpio.slice(-1).toUpperCase();
-      this.nuevoPaciente.rut = `${cuerpo}-${dv}`;
+      this.nuevoUsuario.rut = `${cuerpo}-${dv}`;
     } else {
-      this.nuevoPaciente.rut = limpio.toUpperCase();
+      this.nuevoUsuario.rut = limpio.toUpperCase();
     }
     this.validarRutEnTiempoReal();
   }
 
   validarRutEnTiempoReal() {
-    const rut = this.nuevoPaciente.rut;
+    const rut = this.nuevoUsuario.rut;
     if (!rut) {
       this.erroresRegistro['rut'] = 'El RUT es obligatorio';
       return;
@@ -70,18 +84,33 @@ export class PacienteRegistroComponent {
     this.validarRutEnTiempoReal();
     if (this.erroresRegistro['rut']) return;
 
-    // Conforme a la Ley 19.628 y 20.584, el registro administrativo crea la ficha inicial
-    // Los datos clínicos sensibles serán completados por el médico durante la anamnesis
-    const payload = {
-      ...this.nuevoPaciente,
-      grupoSanguineo: 'N/R',
-      pesoKg: null,
-      alturaCm: null,
-      alergias: [],
-      enfermedadesCronicas: []
-    };
-
-    this.onRegistrar.emit(payload);
+    if (this.tipoUsuario === 'PACIENTE') {
+      const payload = {
+        tipo: 'PACIENTE',
+        rut: this.nuevoUsuario.rut,
+        nombre: this.nuevoUsuario.nombre,
+        email: this.nuevoUsuario.email,
+        prevision: this.nuevoUsuario.prevision,
+        sexoBiologico: this.nuevoUsuario.sexoBiologico,
+        contrasena: this.nuevoUsuario.contrasena || 'Paciente1234!',
+        grupoSanguineo: 'N/R',
+        pesoKg: null,
+        alturaCm: null,
+        alergias: [],
+        enfermedadesCronicas: []
+      };
+      this.onRegistrar.emit(payload);
+    } else {
+      const payload = {
+        tipo: this.tipoUsuario,
+        rol: this.tipoUsuario === 'MEDICO' ? 'ROLE_MEDICO' : 'ROLE_ADMISION',
+        rut: this.nuevoUsuario.rut,
+        nombre: this.nuevoUsuario.nombre,
+        email: this.nuevoUsuario.email,
+        contrasena: this.nuevoUsuario.contrasena || (this.tipoUsuario === 'MEDICO' ? 'Medico1234!' : 'Admision1234!')
+      };
+      this.onRegistrar.emit(payload);
+    }
   }
 
   cancelar() {

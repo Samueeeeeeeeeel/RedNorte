@@ -31,6 +31,10 @@ export class PacienteService {
     return this.http.post<any>(`${this.baseUrl}/auth/registro`, payload, this.getHttpOptions());
   }
 
+  registrarPersonalAdmin(payload: any, rol: string): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/auth/admin/registro?rol=${rol}`, payload, this.getHttpOptions());
+  }
+
   actualizarDatosClinicos(rut: string, payload: any): Observable<any> {
     return this.http.put<any>(`${this.baseUrl}/pacientes/rut/${rut}/clinicos`, payload, this.getHttpOptions());
   }

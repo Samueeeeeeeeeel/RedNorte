@@ -1,27 +1,68 @@
 <div class="card">
   <div class="table-header">
     <div>
-      <h2>Admisión y Registro de Paciente</h2>
-      <p class="section-desc">Filiación administrativa e ingreso de paciente al sistema hospitalario.</p>
+      <h2>{{ rolActual === 'Administrador' ? 'Gestión y Registro de Usuarios' : 'Admisión y Registro de Paciente' }}</h2>
+      <p class="section-desc">
+        {{ rolActual === 'Administrador' 
+          ? 'Creación centralizada de cuentas institucionales para médicos, admisión y pacientes.' 
+          : 'Filiación administrativa e ingreso de paciente al sistema hospitalario.' }}
+      </p>
     </div>
     <div class="compliance-badge" title="Cumplimiento con Ley N° 19.628 y Ley N° 20.584">
       🛡️ Protección de Datos en Salud
     </div>
   </div>
 
-  <div class="legal-notice-banner">
-    <div class="notice-icon">📋</div>
+  <!-- Selector de Perfil a Crear (Exclusivo Administrador) -->
+  @if (rolActual === 'Administrador') {
+  <div class="role-selector-tabs">
+    <button type="button" class="tab-btn" [class.active]="tipoUsuario === 'PACIENTE'" (click)="seleccionarTipo('PACIENTE')">
+      <span class="tab-icon">👤</span>
+      <div class="tab-info">
+        <strong>Paciente Clínico</strong>
+        <small>Ficha médica y triage</small>
+      </div>
+    </button>
+    <button type="button" class="tab-btn" [class.active]="tipoUsuario === 'MEDICO'" (click)="seleccionarTipo('MEDICO')">
+      <span class="tab-icon">🩺</span>
+      <div class="tab-info">
+        <strong>Médico Institucional</strong>
+        <small>Acceso a Portal Médico</small>
+      </div>
+    </button>
+    <button type="button" class="tab-btn" [class.active]="tipoUsuario === 'ADMISION'" (click)="seleccionarTipo('ADMISION')">
+      <span class="tab-icon">📋</span>
+      <div class="tab-info">
+        <strong>Personal de Admisión</strong>
+        <small>Acceso a Portal Admisión</small>
+      </div>
+    </button>
+  </div>
+  }
+
+  <!-- Banner Normativo Contextual -->
+  <div class="legal-notice-banner" [class.staff-banner]="tipoUsuario !== 'PACIENTE'">
+    <div class="notice-icon">{{ tipoUsuario === 'PACIENTE' ? '📋' : '🔐' }}</div>
     <div class="notice-text">
-      <strong>Registro de Filiación Administrativa (Leyes 19.628 y 20.584)</strong>
-      <p>Este formulario recolecta únicamente los datos de contacto y previsión del paciente. Los antecedentes clínicos sensibles (alergias, enfermedades crónicas y examen físico) son levantados de forma confidencial por el <strong>Personal Médico</strong> durante la anamnesis en box.</p>
+      @if (tipoUsuario === 'PACIENTE') {
+        <strong>Registro de Filiación Administrativa (Leyes 19.628 y 20.584)</strong>
+        <p>Este formulario recolecta únicamente los datos de contacto y previsión del paciente. Los antecedentes clínicos sensibles son levantados de forma confidencial por el <strong>Personal Médico</strong> durante la anamnesis.</p>
+      } @else if (tipoUsuario === 'MEDICO') {
+        <strong>Alta de Profesional Médico (ROLE_MEDICO)</strong>
+        <p>Se creará un usuario habilitado para ingresar exclusivamente a través del <strong>Portal Médico</strong> con acceso a fichas clínicas, anamnesis, diagnóstico y alta de triage.</p>
+      } @else {
+        <strong>Alta de Personal de Admisión (ROLE_ADMISION)</strong>
+        <p>Se creará un usuario habilitado para ingresar exclusivamente a través del <strong>Portal Admisión</strong> para gestionar lista de espera y admisión de pacientes.</p>
+      }
     </div>
   </div>
 
   <form class="registro-form" #registroForm="ngForm" (ngSubmit)="registroForm.form.valid && submitRegistro()">
     <div class="form-grid">
+      <!-- RUT -->
       <div class="form-group">
-        <label>RUT del Paciente</label>
-        <input type="text" name="rut" [(ngModel)]="nuevoPaciente.rut"
+        <label>{{ tipoUsuario === 'PACIENTE' ? 'RUT del Paciente' : 'RUT del Funcionario' }}</label>
+        <input type="text" name="rut" [(ngModel)]="nuevoUsuario.rut"
           (ngModelChange)="formatearRutIngreso($event)"
           placeholder="Ej: 11111111-1" pattern="^[0-9]+-[0-9kK]{1}$"
           required #rutInput="ngModel"
@@ -31,11 +72,12 @@
         }
       </div>
 
+      <!-- Nombre Completo -->
       <div class="form-group">
         <label>Nombre Completo</label>
         <input type="text" name="nombre"
-          [(ngModel)]="nuevoPaciente.nombre" placeholder="Ej: Juan Pérez"
-          required pattern="^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$"
+          [(ngModel)]="nuevoUsuario.nombre" [placeholder]="tipoUsuario === 'MEDICO' ? 'Ej: Dr. Roberto Silva' : 'Ej: Juan Pérez'"
+          required pattern="^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\.\s]+$"
           #nombreInput="ngModel"
           [ngClass]="{'has-error': (nombreInput.invalid && nombreInput.touched) || erroresRegistro['nombre']}">
         @if ((nombreInput.invalid && nombreInput.touched) || erroresRegistro['nombre']) {
@@ -43,10 +85,11 @@
         }
       </div>
 
+      <!-- Correo Electrónico -->
       <div class="form-group">
-        <label>Correo Electrónico de Contacto</label>
-        <input type="email" name="email" [(ngModel)]="nuevoPaciente.email"
-          placeholder="Ej: juan@correo.cl" required
+        <label>{{ tipoUsuario === 'PACIENTE' ? 'Correo Electrónico de Contacto' : 'Correo Electrónico Institucional' }}</label>
+        <input type="email" name="email" [(ngModel)]="nuevoUsuario.email"
+          [placeholder]="tipoUsuario === 'PACIENTE' ? 'Ej: juan@correo.cl' : 'Ej: funcionario@rednorte.cl'" required
           pattern="^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$"
           #emailInput="ngModel"
           [ngClass]="{'has-error': (emailInput.invalid && emailInput.touched) || erroresRegistro['email']}">
@@ -55,9 +98,25 @@
         }
       </div>
 
+      <!-- Contraseña (Para Personal o Paciente) -->
+      @if (tipoUsuario !== 'PACIENTE') {
+      <div class="form-group">
+        <label>Contraseña Inicial de Acceso</label>
+        <input type="password" name="contrasena" [(ngModel)]="nuevoUsuario.contrasena"
+          placeholder="Mínimo 6 caracteres" required minlength="6"
+          #passInput="ngModel"
+          [ngClass]="{'has-error': passInput.invalid && passInput.touched}">
+        @if (passInput.invalid && passInput.touched) {
+        <span class="error-text">La contraseña debe tener al menos 6 caracteres</span>
+        }
+      </div>
+      }
+
+      <!-- Previsión (Solo Pacientes) -->
+      @if (tipoUsuario === 'PACIENTE') {
       <div class="form-group">
         <label>Previsión de Salud</label>
-        <select name="prevision" [(ngModel)]="nuevoPaciente.prevision" required #previsionInput="ngModel"
+        <select name="prevision" [(ngModel)]="nuevoUsuario.prevision" required #previsionInput="ngModel"
           [ngClass]="{'has-error': (previsionInput.invalid && previsionInput.touched) || erroresRegistro['prevision']}">
           <option value disabled selected>Seleccione previsión...</option>
           <option value="FONASA">FONASA</option>
@@ -69,20 +128,22 @@
         }
       </div>
 
+      <!-- Sexo Registral (Solo Pacientes) -->
       <div class="form-group">
         <label>Sexo Registral (Cédula de Identidad)</label>
-        <select name="sexoBiologico" [(ngModel)]="nuevoPaciente.sexoBiologico" required>
+        <select name="sexoBiologico" [(ngModel)]="nuevoUsuario.sexoBiologico" required>
           <option value="FEMENINO">Femenino</option>
           <option value="MASCULINO">Masculino</option>
           <option value="OTRO">Otro / No Determinado</option>
         </select>
       </div>
+      }
     </div>
 
     <div class="form-actions">
       <button type="button" class="btn-cancel" (click)="cancelar()">Cancelar</button>
       <button type="submit" class="btn-save" [disabled]="!registroForm.valid">
-        ✓ Registrar y Crear Ficha Administrativa
+        {{ tipoUsuario === 'PACIENTE' ? '✓ Registrar y Crear Ficha Administrativa' : (tipoUsuario === 'MEDICO' ? '✓ Dar de Alta Médico Institucional' : '✓ Dar de Alta Personal de Admisión') }}
       </button>
     </div>
   </form>
