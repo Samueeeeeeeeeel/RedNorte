@@ -3,6 +3,27 @@
   min-height: 100vh;
   background-color: #f8fafc;
   font-family: 'Inter', sans-serif;
+  position: relative;
+}
+
+/* ══════════════════════════════════════════════════════════
+   OVERLAY MÓVIL (BACKDROP)
+══════════════════════════════════════════════════════════ */
+.sidebar-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(3px);
+  z-index: 998;
+  animation: fadeIn 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* ══════════════════════════════════════════════════════════
@@ -15,8 +36,8 @@
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  transition: all 0.3s ease;
-  z-index: 10;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 999;
 }
 
 .sidebar-header {
@@ -25,6 +46,7 @@
   align-items: center;
   gap: 12px;
   border-bottom: 1px solid #f1f5f9;
+  position: relative;
 
   .logo-icon {
     width: 38px;
@@ -54,6 +76,20 @@
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.5px;
+  }
+
+  .btn-close-sidebar {
+    display: none;
+    margin-left: auto;
+    background: none;
+    border: none;
+    font-size: 26px;
+    color: #94a3b8;
+    cursor: pointer;
+    line-height: 1;
+    padding: 4px;
+
+    &:hover { color: #0f172a; }
   }
 }
 
@@ -168,6 +204,32 @@
   justify-content: space-between;
   padding: 0 35px;
   flex-shrink: 0;
+  gap: 15px;
+
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .btn-hamburger {
+    display: none;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 8px;
+    cursor: pointer;
+    color: #334155;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+
+    &:hover {
+      background: #eff6ff;
+      color: #2563eb;
+      border-color: #bfdbfe;
+    }
+  }
 
   .search-top {
     display: flex;
@@ -177,7 +239,7 @@
     padding: 8px 16px;
     border-radius: 20px;
     border: 1px solid #e2e8f0;
-    width: 300px;
+    width: 280px;
 
     svg { color: #94a3b8; }
     input {
@@ -194,10 +256,11 @@
     display: flex;
     align-items: center;
     gap: 12px;
+    flex-shrink: 0;
 
     .avatar {
-      width: 42px;
-      height: 42px;
+      width: 40px;
+      height: 40px;
       background: linear-gradient(135deg, #3498db, #2ecc71);
       color: white;
       font-weight: 700;
@@ -228,7 +291,7 @@
 }
 
 .content-area {
-  padding: 35px;
+  padding: 30px;
   flex-grow: 1;
   max-width: 1350px;
   margin: 0 auto;
@@ -238,7 +301,7 @@
 
 /* Alertas y Notificaciones */
 .alert-banner {
-  margin: 20px 35px 0 35px;
+  margin: 15px 30px 0 30px;
   padding: 14px 20px;
   border-radius: 12px;
   font-size: 14px;
@@ -256,5 +319,58 @@
     background-color: #fee2e2;
     color: #b91c1c;
     border: 1px solid #fecaca;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
+   MEDIA QUERIES RESPONSIVAS (MÓVILES Y TABLETS)
+══════════════════════════════════════════════════════════ */
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: -290px;
+    height: 100vh;
+    width: 280px;
+    box-shadow: none;
+
+    &.open {
+      left: 0;
+      box-shadow: 10px 0 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .sidebar-header .btn-close-sidebar {
+      display: block;
+    }
+  }
+
+  .topbar {
+    padding: 0 16px;
+    height: 65px;
+
+    .btn-hamburger {
+      display: flex;
+    }
+
+    .search-top {
+      display: none; // Ocultar buscador decorativo en móviles para dar espacio al perfil
+    }
+
+    .user-profile {
+      .user-details {
+        .user-name { font-size: 13px; }
+        .role { font-size: 11px; }
+      }
+    }
+  }
+
+  .content-area {
+    padding: 16px 12px;
+  }
+
+  .alert-banner {
+    margin: 10px 12px 0 12px;
+    padding: 10px 14px;
+    font-size: 13px;
   }
 }

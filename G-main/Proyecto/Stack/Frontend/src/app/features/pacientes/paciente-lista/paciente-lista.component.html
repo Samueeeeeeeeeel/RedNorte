@@ -52,9 +52,12 @@
         </thead>
         <tbody>
           @for (paciente of pacientesFiltrados; track paciente.rut) {
-          <tr>
-            <td class="font-mono">{{ paciente.rut }}</td>
-            <td>
+          <tr class="patient-row">
+            <td class="col-rut">
+              <span class="mobile-label">RUT</span>
+              <span class="font-mono rut-value">{{ paciente.rut }}</span>
+            </td>
+            <td class="col-patient">
               <div class="patient-info">
                 <div class="patient-name-row">
                   <span class="name">{{ paciente.nombre }}</span>
@@ -67,32 +70,36 @@
                 <span class="email">{{ paciente.email }}</span>
               </div>
             </td>
-            <td>
+            <td class="col-prevision">
+              <span class="mobile-label">Previsión</span>
               <span class="badge" [ngClass]="paciente.prevision.toLowerCase()">{{ paciente.prevision }}</span>
             </td>
-            <td>
+            <td class="col-blood">
+              <span class="mobile-label">Grupo Sang.</span>
               @if (rolActual === 'Médico') {
                 <span class="blood-badge">{{ paciente.grupoSanguineo || 'N/R' }}</span>
               } @else {
                 <span class="confidential-badge" title="Información clínica reservada a médicos">🔒 Protegido</span>
               }
             </td>
-            <td>
+            <td class="col-status">
+              <span class="mobile-label">Estado</span>
               <span class="status-badge" [class.active]="paciente.estado" [class.inactive]="!paciente.estado">
                 {{ paciente.estado ? 'Activo' : 'Bloqueado' }}
               </span>
             </td>
-            <td>
+            <td class="col-actions">
               <div class="actions">
-                <button class="btn-action-icon" title="Ver Ficha Clínica" (click)="verDetalle(paciente)">
-                  👁️
+                <button class="btn-action-icon btn-ficha" title="Ver Ficha Clínica" (click)="verDetalle(paciente)">
+                  <span>👁️</span> <span class="btn-text">Ficha</span>
                 </button>
                 <button class="btn-action-icon triage-btn" title="Derivar a Lista de Espera" (click)="ingresarTriage(paciente)">
-                  🏥
+                  <span>🏥</span> <span class="btn-text">Triage</span>
                 </button>
                 @if (rolActual === 'Administrador') {
-                <button class="btn-action-icon" [title]="paciente.estado ? 'Desactivar paciente' : 'Activar paciente'" (click)="toggleEstado(paciente)">
-                  {{ paciente.estado ? '🚫' : '✅' }}
+                <button class="btn-action-icon btn-toggle" [title]="paciente.estado ? 'Desactivar paciente' : 'Activar paciente'" (click)="toggleEstado(paciente)">
+                  <span>{{ paciente.estado ? '🚫' : '✅' }}</span>
+                  <span class="btn-text">{{ paciente.estado ? 'Bloquear' : 'Activar' }}</span>
                 </button>
                 }
               </div>

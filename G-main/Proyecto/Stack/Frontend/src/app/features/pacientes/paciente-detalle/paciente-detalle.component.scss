@@ -625,3 +625,61 @@
     border: 1px solid #c7d2fe;
   }
 }
+
+/* ══════════════════════════════════════════════════════════
+   RESPONSIVIDAD MÓVIL
+══════════════════════════════════════════════════════════ */
+@media (max-width: 600px) {
+  .patient-hero-card {
+    padding: 16px;
+    border-radius: 16px;
+
+    .hero-top-nav {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+
+      .btn-back {
+        justify-content: center;
+      }
+    }
+
+    .hero-actions {
+      flex-direction: column;
+      align-items: stretch;
+      width: 100%;
+
+      button {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+
+    .hero-profile-area {
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+    }
+
+    .hero-name-row {
+      justify-content: center;
+    }
+
+    .hero-subdata {
+      justify-content: center;
+    }
+  }
+
+  .info-card {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .data-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+}
+

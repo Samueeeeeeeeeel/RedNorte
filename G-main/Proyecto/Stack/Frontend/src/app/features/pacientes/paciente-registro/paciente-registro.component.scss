@@ -152,3 +152,38 @@
     }
   }
 }
+
+/* ══════════════════════════════════════════════════════════
+   RESPONSIVIDAD MÓVIL
+══════════════════════════════════════════════════════════ */
+@media (max-width: 600px) {
+  .card {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .table-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .compliance-badge {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .legal-notice-banner {
+    flex-direction: column;
+    padding: 14px;
+  }
+
+  .form-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+
+    button {
+      width: 100%;
+    }
+  }
+}
+

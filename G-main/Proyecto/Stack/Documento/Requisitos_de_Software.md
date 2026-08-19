@@ -105,7 +105,7 @@ Los requisitos no funcionales definen los atributos de calidad, rendimiento, seg
 | Código | Requisito No Funcional | Criterio de Aceptación / Estándar |
 | :--- | :--- | :--- |
 | **RNF-08** | **Diseño de Alto Contraste para Triage** | Las prioridades de urgencia clínica deben ser fácilmente identificables mediante código de colores estándar hospitalario: Rojo (Alta), Amarillo (Media) y Verde (Baja). |
-| **RNF-09** | **Diseño Adaptativo (Responsive Design)** | La interfaz debe adaptarse fluidamente a pantallas de escritorio, tablets y dispositivos móviles mediante CSS Grid y Flexbox. |
+| **RNF-09** | **Diseño 100% Adaptativo y Mobile-First** | La interfaz debe adaptarse fluidamente a pantallas de escritorio, tablets y smartphones mediante CSS Grid, Flexbox, menú hamburguesa táctil y Drawer lateral con overlay en resoluciones inferiores a 900px. |
 | **RNF-10** | **Feedback Visual Inmediato** | Toda acción de guardado, actualización o error debe notificar al usuario mediante banners informativos (Toast alerts) con tiempo de autocierre. |
 
 ---

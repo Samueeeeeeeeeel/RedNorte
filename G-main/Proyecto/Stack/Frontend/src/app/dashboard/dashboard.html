@@ -1,6 +1,11 @@
 <div class="dashboard-layout">
+  <!-- Overlay para móviles cuando el menú está abierto -->
+  @if (menuMovilAbierto) {
+    <div class="sidebar-overlay" (click)="cerrarMenuMovil()"></div>
+  }
+
   <!-- Barra lateral (Sidebar) -->
-  <aside class="sidebar">
+  <aside class="sidebar" [class.open]="menuMovilAbierto">
     <div class="sidebar-header">
       <div class="logo-icon">
         <svg viewBox="0 0 24 24" width="24" height="24" stroke="white"
@@ -12,6 +17,7 @@
         <h2>RedNorte</h2>
         <span class="system-subtitle">Listas de Espera</span>
       </div>
+      <button type="button" class="btn-close-sidebar" (click)="cerrarMenuMovil()">×</button>
     </div>
 
     <nav class="sidebar-nav">
@@ -83,12 +89,17 @@
   <!-- Contenido Principal -->
   <main class="main-content">
     <header class="topbar">
-      <div class="search-top">
-        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor"
-          stroke-width="2" fill="none" stroke-linecap="round"
-          stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line
-            x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-        <input type="text" placeholder="RedNorte Hospital Digital..." readonly>
+      <div class="topbar-left">
+        <button type="button" class="btn-hamburger" (click)="toggleMenuMovil()" aria-label="Abrir menú">
+          <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2.5" fill="none"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+        </button>
+        <div class="search-top">
+          <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor"
+            stroke-width="2" fill="none" stroke-linecap="round"
+            stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line
+              x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="text" placeholder="RedNorte Hospital Digital..." readonly>
+        </div>
       </div>
 
       <div class="user-profile">

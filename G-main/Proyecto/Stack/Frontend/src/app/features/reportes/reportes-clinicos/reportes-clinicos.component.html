@@ -112,24 +112,33 @@
         </thead>
         <tbody>
           @for (hist of historialTriage; track hist.idListaEspera) {
-            <tr>
-              <td>{{ hist.fechaIngreso | date:'dd/MM/yyyy HH:mm' }}</td>
-              <td>
+            <tr class="history-row">
+              <td class="col-date">
+                <span class="mobile-label">Fecha</span>
+                <span>{{ hist.fechaIngreso | date:'dd/MM/yyyy HH:mm' }}</span>
+              </td>
+              <td class="col-patient">
                 <strong>{{ hist.nombrePaciente }}</strong>
                 <div class="font-mono text-muted">{{ hist.rutPaciente }}</div>
               </td>
-              <td>{{ hist.especialidad }}</td>
-              <td>
+              <td class="col-especialidad">
+                <span class="mobile-label">Especialidad</span>
+                <span class="especialidad-text">{{ hist.especialidad }}</span>
+              </td>
+              <td class="col-urgencia">
+                <span class="mobile-label">Urgencia</span>
                 <span class="urgencia-mini-tag" [ngClass]="hist.nivelUrgencia.toLowerCase()">
                   {{ hist.nivelUrgencia }}
                 </span>
               </td>
-              <td>
+              <td class="col-estado">
+                <span class="mobile-label">Estado</span>
                 <span class="status-badge" [class.active]="hist.estado === 'ATENDIDO'" [class.inactive]="hist.estado === 'PENDIENTE'">
                   {{ hist.estado }}
                 </span>
               </td>
-              <td>
+              <td class="col-diag">
+                <span class="mobile-label">Diagnóstico</span>
                 @if (rolActual === 'Médico') {
                   <div class="diag-text">{{ hist.diagnostico || hist.motivoConsulta || 'En evaluación' }}</div>
                 } @else {

@@ -48,6 +48,7 @@ export class Dashboard implements OnInit {
 
   mensajeExito: string = '';
   mensajeError: string = '';
+  menuMovilAbierto: boolean = false;
 
   constructor(
     private pacienteService: PacienteService,
@@ -65,8 +66,17 @@ export class Dashboard implements OnInit {
     this.cargarReportes();
   }
 
+  toggleMenuMovil() {
+    this.menuMovilAbierto = !this.menuMovilAbierto;
+  }
+
+  cerrarMenuMovil() {
+    this.menuMovilAbierto = false;
+  }
+
   cambiarVista(vista: 'listado' | 'registro' | 'detalle' | 'triage' | 'reportes') {
     this.vistaActual = vista;
+    this.cerrarMenuMovil();
     this.limpiarAlertas();
     if (vista === 'listado') this.cargarPacientes();
     if (vista === 'triage') this.cargarTriage();
