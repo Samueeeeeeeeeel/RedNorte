@@ -1,0 +1,99 @@
+<div>
+  @if (rolActual === 'Administrador') {
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon blue">
+        <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+      </div>
+      <div class="stat-info">
+        <h3>Total Pacientes Registrados</h3>
+        <p class="stat-value">{{ totalPacientes }}</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon green">
+        <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none"><polyline points="20 6 9 17 4 12"></polyline></svg>
+      </div>
+      <div class="stat-info">
+        <h3>Pacientes Activos</h3>
+        <p class="stat-value">{{ pacientesActivos }}</p>
+      </div>
+    </div>
+  </div>
+  }
+
+  <div class="card">
+    <div class="table-header">
+      <div>
+        <h2>Directorio General de Pacientes</h2>
+        <p class="section-desc">Consulta, edición clínica y gestión de estado de pacientes.</p>
+      </div>
+      <div class="header-actions">
+        <div class="search-bar">
+          <input type="text" placeholder="Buscar por RUT o Nombre..." [(ngModel)]="terminoBusqueda">
+        </div>
+        <button class="btn-primary" (click)="ingresarTriage()">
+          🏥 Ingresar a Triage
+        </button>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="modern-table">
+        <thead>
+          <tr>
+            <th>RUT</th>
+            <th>Paciente</th>
+            <th>Previsión</th>
+            <th>Grupo Sang.</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (paciente of pacientesFiltrados; track paciente.rut) {
+          <tr>
+            <td class="font-mono">{{ paciente.rut }}</td>
+            <td>
+              <div class="patient-info">
+                <span class="name">{{ paciente.nombre }}</span>
+                <span class="email">{{ paciente.email }}</span>
+              </div>
+            </td>
+            <td>
+              <span class="badge" [ngClass]="paciente.prevision.toLowerCase()">{{ paciente.prevision }}</span>
+            </td>
+            <td>
+              @if (rolActual === 'Médico') {
+                <span class="blood-badge">{{ paciente.grupoSanguineo || 'N/R' }}</span>
+              } @else {
+                <span class="confidential-badge" title="Información clínica reservada a médicos">🔒 Protegido</span>
+              }
+            </td>
+            <td>
+              <span class="status-badge" [class.active]="paciente.estado" [class.inactive]="!paciente.estado">
+                {{ paciente.estado ? 'Activo' : 'Bloqueado' }}
+              </span>
+            </td>
+            <td>
+              <div class="actions">
+                <button class="btn-action-icon" title="Ver Ficha Clínica" (click)="verDetalle(paciente)">
+                  👁️
+                </button>
+                <button class="btn-action-icon triage-btn" title="Derivar a Lista de Espera" (click)="ingresarTriage(paciente)">
+                  🏥
+                </button>
+                @if (rolActual === 'Administrador') {
+                <button class="btn-action-icon" [title]="paciente.estado ? 'Desactivar paciente' : 'Activar paciente'" (click)="toggleEstado(paciente)">
+                  {{ paciente.estado ? '🚫' : '✅' }}
+                </button>
+                }
+              </div>
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

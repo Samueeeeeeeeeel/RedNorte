@@ -1,0 +1,201 @@
+.reportes-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.card {
+  background: white;
+  border-radius: 18px;
+  padding: 25px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.02);
+}
+
+.section-title-card {
+  h2 { margin: 0; font-size: 20px; color: #0f172a; font-weight: 800; }
+  .section-desc { color: #64748b; font-size: 13px; margin: 4px 0 0 0; }
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px;
+}
+
+.kpi-card {
+  background: white;
+  padding: 24px;
+  border-radius: 18px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.02);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  .kpi-title { font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; }
+  .kpi-number { font-size: 34px; font-weight: 800; line-height: 1; }
+  .kpi-sub { font-size: 12px; color: #94a3b8; }
+
+  .text-orange { color: #ea580c; }
+  .text-blue { color: #2563eb; }
+  .text-green { color: #16a34a; }
+  .text-purple { color: #7c3aed; }
+}
+
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.chart-card {
+  h3 { margin: 0 0 20px 0; font-size: 16px; color: #0f172a; font-weight: 800; }
+}
+
+.bar-chart-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  .bar-item {
+    .bar-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .progress-bar-bg {
+      height: 12px;
+      background: #f1f5f9;
+      border-radius: 6px;
+      overflow: hidden;
+
+      .progress-fill {
+        height: 100%;
+        border-radius: 6px;
+        min-width: 6px;
+        transition: width 0.6s ease;
+
+        &.red { background: #ef4444; }
+        &.yellow { background: #eab308; }
+        &.green { background: #22c55e; }
+      }
+    }
+  }
+}
+
+.label-urgencia {
+  font-weight: 700;
+  &.alta { color: #dc2626; }
+  &.media { color: #ca8a04; }
+  &.baja { color: #15803d; }
+}
+
+.prevision-summary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  .prev-summary-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px;
+    background: #f8fafc;
+    border-radius: 10px;
+
+    .prev-badge {
+      font-weight: 800;
+      font-size: 13px;
+      &.fonasa { color: #1d4ed8; }
+      &.isapre { color: #be185d; }
+      &.particular { color: #475569; }
+    }
+    .prev-count { font-weight: 700; color: #0f172a; font-size: 14px; }
+  }
+}
+
+.history-card {
+  h3 { margin: 0 0 20px 0; font-size: 16px; color: #0f172a; font-weight: 800; }
+}
+
+.table-responsive {
+  overflow-x: auto;
+}
+
+.modern-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+
+  th {
+    padding: 14px 18px;
+    background-color: #f8fafc;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 700;
+    border-bottom: 2px solid #e2e8f0;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+
+    &:first-child { border-top-left-radius: 10px; border-bottom-left-radius: 10px; }
+    &:last-child { border-top-right-radius: 10px; border-bottom-right-radius: 10px; }
+  }
+
+  td {
+    padding: 16px 18px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #334155;
+    font-size: 13px;
+    vertical-align: middle;
+  }
+
+  tbody tr {
+    transition: background-color 0.15s;
+    &:hover { background-color: #f8fafc; }
+  }
+}
+
+.font-mono { font-family: monospace; font-weight: 700; color: #0f172a; }
+.text-muted { color: #64748b; font-size: 11px; }
+
+.urgencia-mini-tag {
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  &.alta { background: #fee2e2; color: #dc2626; }
+  &.media { background: #fef9c3; color: #ca8a04; }
+  &.baja { background: #dcfce7; color: #15803d; }
+}
+
+.status-badge {
+  padding: 6px 12px;
+  border-radius: 16px;
+  font-size: 11px;
+  font-weight: 700;
+  &.active { background-color: #dcfce7; color: #15803d; }
+  &.inactive { background-color: #fee2e2; color: #b91c1c; }
+}
+
+.diag-text {
+  font-size: 13px;
+  color: #334155;
+  max-width: 300px;
+}
+
+.diag-confidential {
+  font-size: 12px;
+  color: #64748b;
+  font-style: italic;
+  background: #f1f5f9;
+  padding: 4px 10px;
+  border-radius: 6px;
+  display: inline-block;
+  border: 1px dashed #cbd5e1;
+}

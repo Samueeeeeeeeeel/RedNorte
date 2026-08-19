@@ -1,0 +1,131 @@
+<div class="reportes-section">
+  <div class="section-title-card card">
+    <h2>Panel de Reportes y Estadísticas Clínicas</h2>
+    <p class="section-desc">Métricas operacionales en tiempo real, distribución de criticidad y tiempos de respuesta hospitalaria.</p>
+  </div>
+
+  <!-- Métricas Resumen -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <span class="kpi-title">En Lista de Espera</span>
+      <span class="kpi-number text-orange">{{ reportesData.totalEnEspera }}</span>
+      <span class="kpi-sub">Pacientes clasificados</span>
+    </div>
+
+    <div class="kpi-card">
+      <span class="kpi-title">En Atención Actual</span>
+      <span class="kpi-number text-blue">{{ reportesData.totalEnAtencion }}</span>
+      <span class="kpi-sub">En boxes médicos</span>
+    </div>
+
+    <div class="kpi-card">
+      <span class="kpi-title">Total Atendidos / Altas</span>
+      <span class="kpi-number text-green">{{ reportesData.totalAtendidos }}</span>
+      <span class="kpi-sub">Procesos finalizados</span>
+    </div>
+
+    <div class="kpi-card">
+      <span class="kpi-title">Tiempo Promedio Espera</span>
+      <span class="kpi-number text-purple">{{ reportesData.tiempoPromedioEsperaMinutos }} min</span>
+      <span class="kpi-sub">Promedio histórico</span>
+    </div>
+  </div>
+
+  <!-- Gráficos y Distribución -->
+  <div class="charts-grid">
+    <div class="chart-card card">
+      <h3>Distribución por Nivel de Urgencia (Triage)</h3>
+      <div class="bar-chart-container">
+        <div class="bar-item">
+          <div class="bar-header">
+            <span class="label-urgencia alta">🔴 Alta (C1/C2)</span>
+            <span class="bar-count">{{ reportesData.distribucionPorUrgencia?.ALTA || 0 }}</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-fill red" [style.width.%]="(reportesData.distribucionPorUrgencia?.ALTA || 0) * 20"></div>
+          </div>
+        </div>
+
+        <div class="bar-item">
+          <div class="bar-header">
+            <span class="label-urgencia media">🟡 Media (C3)</span>
+            <span class="bar-count">{{ reportesData.distribucionPorUrgencia?.MEDIA || 0 }}</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-fill yellow" [style.width.%]="(reportesData.distribucionPorUrgencia?.MEDIA || 0) * 20"></div>
+          </div>
+        </div>
+
+        <div class="bar-item">
+          <div class="bar-header">
+            <span class="label-urgencia baja">🟢 Baja (C4)</span>
+            <span class="bar-count">{{ reportesData.distribucionPorUrgencia?.BAJA || 0 }}</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-fill green" [style.width.%]="(reportesData.distribucionPorUrgencia?.BAJA || 0) * 20"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-card card">
+      <h3>Distribución de Pacientes por Previsión</h3>
+      <div class="prevision-summary-list">
+        @for (key of objectKeys(reportesData.distribucionPorPrevision); track key) {
+          <div class="prev-summary-item">
+            <span class="prev-badge" [ngClass]="key.toLowerCase()">{{ key }}</span>
+            <span class="prev-count">{{ reportesData.distribucionPorPrevision[key] }} pacientes</span>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Historial Consolidado de Atenciones -->
+  <div class="card history-card">
+    <h3>Historial Consolidado de Atenciones Médicas</h3>
+    <div class="table-responsive">
+      <table class="modern-table">
+        <thead>
+          <tr>
+            <th>Fecha Ingreso</th>
+            <th>RUT / Paciente</th>
+            <th>Especialidad</th>
+            <th>Urgencia</th>
+            <th>Estado</th>
+            <th>Diagnóstico / Observaciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (hist of historialTriage; track hist.idListaEspera) {
+            <tr>
+              <td>{{ hist.fechaIngreso | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td>
+                <strong>{{ hist.nombrePaciente }}</strong>
+                <div class="font-mono text-muted">{{ hist.rutPaciente }}</div>
+              </td>
+              <td>{{ hist.especialidad }}</td>
+              <td>
+                <span class="urgencia-mini-tag" [ngClass]="hist.nivelUrgencia.toLowerCase()">
+                  {{ hist.nivelUrgencia }}
+                </span>
+              </td>
+              <td>
+                <span class="status-badge" [class.active]="hist.estado === 'ATENDIDO'" [class.inactive]="hist.estado === 'PENDIENTE'">
+                  {{ hist.estado }}
+                </span>
+              </td>
+              <td>
+                @if (rolActual === 'Médico') {
+                  <div class="diag-text">{{ hist.diagnostico || hist.motivoConsulta || 'En evaluación' }}</div>
+                } @else {
+                  <div class="diag-confidential">🔒 Diagnóstico Confidencial (Secreto Médico)</div>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,192 @@
+<div class="triage-section">
+  <div class="triage-header card">
+    <div class="triage-title-area">
+      <h2>Tablero de Triage & Lista de Espera Hospitalaria</h2>
+      <p class="section-desc">Proceso de priorización clínica según nivel de criticidad (Rojo = Alta, Amarillo = Media, Verde = Baja).</p>
+    </div>
+    
+    <div class="triage-controls">
+      <div class="filter-group">
+        <label>Urgencia:</label>
+        <select [(ngModel)]="filtroUrgenciaTriage">
+          <option value="TODAS">Todas las prioridades</option>
+          <option value="ALTA">Alta (C1 / C2)</option>
+          <option value="MEDIA">Media (C3)</option>
+          <option value="BAJA">Baja (C4)</option>
+        </select>
+      </div>
+
+      <div class="search-bar">
+        <input type="text" placeholder="Buscar en lista de espera..." [(ngModel)]="busquedaTriage">
+      </div>
+
+      <button class="btn-primary" (click)="abrirModalIngreso()">
+        ➕ Ingresar Nuevo a Espera
+      </button>
+    </div>
+  </div>
+
+  <!-- Grilla de Pacientes en Espera (Tarjetas de alto contraste) -->
+  <div class="triage-grid">
+    @for (item of triageFiltrado; track item.idListaEspera) {
+      <div class="triage-card" [ngClass]="'urgencia-' + item.nivelUrgencia.toLowerCase()">
+        <div class="triage-card-header">
+          <span class="urgencia-badge" [ngClass]="item.nivelUrgencia.toLowerCase()">
+            URGENCIA {{ item.nivelUrgencia }}
+          </span>
+          <span class="estado-tag" [ngClass]="item.estado.toLowerCase()">
+            {{ item.estado === 'PENDIENTE' ? '⏳ EN ESPERA' : '👨‍⚕️ EN ATENCIÓN' }}
+          </span>
+        </div>
+
+        <div class="triage-card-body">
+          <h3 class="paciente-name">{{ item.nombrePaciente }}</h3>
+          <div class="patient-subdata">
+            <span class="rut-tag">{{ item.rutPaciente }}</span>
+            <span class="prev-tag">{{ item.prevision }}</span>
+            <span class="blood-tag">{{ item.grupoSanguineo }}</span>
+          </div>
+
+          <div class="triage-meta-row">
+            <span class="meta-label">Especialidad:</span>
+            <span class="meta-val especialidad-val">{{ item.especialidad }}</span>
+          </div>
+
+          <div class="triage-meta-row">
+            <span class="meta-label">Tiempo en Espera:</span>
+            <span class="meta-val wait-time">{{ item.minutosEnEspera }} min</span>
+          </div>
+
+          <div class="motivo-box">
+            <strong>Motivo de Consulta:</strong>
+            <p>{{ item.motivoConsulta || 'Sin motivo especificado' }}</p>
+          </div>
+
+          @if (item.alergias && item.alergias.length > 0) {
+            <div class="alerta-alergias">
+              ⚠️ Alergias: {{ item.alergias.join(', ') }}
+            </div>
+          }
+        </div>
+
+        <div class="triage-card-footer">
+          @if (rolActual === 'Médico' || rolActual === 'Administrador') {
+            @if (item.estado === 'PENDIENTE') {
+              <button class="btn-attend" (click)="iniciarAtencion(item)">
+                ▶ Iniciar Atención
+              </button>
+            } @else if (item.estado === 'EN_ATENCION') {
+              <button class="btn-alta" (click)="abrirModalAlta(item)">
+                ✓ Dar de Alta Médica
+              </button>
+            }
+          } @else {
+            <div class="triage-status-info">
+              {{ item.estado === 'PENDIENTE' ? '⏳ En espera de box médico' : '👨‍⚕️ Paciente en atención' }}
+            </div>
+          }
+        </div>
+      </div>
+    } @empty {
+      <div class="empty-state card full-width">
+        <p>🎉 No hay pacientes pendientes en lista de espera con los filtros seleccionados.</p>
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Modal: Ingreso a Triage -->
+@if (modalTriageAbierto) {
+  <div class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Ingresar Paciente a Triage / Lista de Espera</h3>
+        <button class="btn-close" (click)="cerrarModalIngreso()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Paciente a Categorizar:</label>
+          <select [(ngModel)]="nuevoIngresoTriage.rutPaciente">
+            <option value="" disabled>Seleccione paciente...</option>
+            @for (p of pacientes; track p.rut) {
+              <option [value]="p.rut" [disabled]="!p.estado">
+                {{ p.nombre }} (RUT: {{ p.rut }}) - {{ p.prevision }} {{ !p.estado ? '[BLOQUEADO]' : '' }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Especialidad Requerida:</label>
+          <select [(ngModel)]="nuevoIngresoTriage.especialidad">
+            <option value="Medicina General">Medicina General</option>
+            <option value="Cardiología">Cardiología</option>
+            <option value="Traumatología">Traumatología</option>
+            <option value="Pediatría">Pediatría</option>
+            <option value="Medicina Interna">Medicina Interna</option>
+            <option value="Cirugía General">Cirugía General</option>
+            <option value="Neurología">Neurología</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Nivel de Urgencia (Triage):</label>
+          <div class="urgencia-selector">
+            <label class="radio-urgencia alta" [class.selected]="nuevoIngresoTriage.nivelUrgencia === 'ALTA'">
+              <input type="radio" name="urgencia" [(ngModel)]="nuevoIngresoTriage.nivelUrgencia" value="ALTA">
+              🔴 Alta Criticidad (C1 / C2 - Atención Inmediata)
+            </label>
+            <label class="radio-urgencia media" [class.selected]="nuevoIngresoTriage.nivelUrgencia === 'MEDIA'">
+              <input type="radio" name="urgencia" [(ngModel)]="nuevoIngresoTriage.nivelUrgencia" value="MEDIA">
+              🟡 Media Criticidad (C3 - Urgencia Relativa)
+            </label>
+            <label class="radio-urgencia baja" [class.selected]="nuevoIngresoTriage.nivelUrgencia === 'BAJA'">
+              <input type="radio" name="urgencia" [(ngModel)]="nuevoIngresoTriage.nivelUrgencia" value="BAJA">
+              🟢 Baja Criticidad (C4 / C5 - Atención No Urgente)
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Motivo de Consulta y Observaciones:</label>
+          <textarea class="modal-textarea" rows="3" [(ngModel)]="nuevoIngresoTriage.motivoConsulta" placeholder="Ej: Dolor torácico agudo de inicio súbito..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" (click)="cerrarModalIngreso()">Cancelar</button>
+        <button class="btn-primary" [disabled]="!nuevoIngresoTriage.rutPaciente" (click)="submitIngresoTriage()">
+          Confirmar Ingreso
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Modal: Alta Médica -->
+@if (modalAltaAbierto && itemSeleccionadoAlta) {
+  <div class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Finalizar Atención y Dar de Alta Médica</h3>
+        <button class="btn-close" (click)="cerrarModalAlta()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="patient-summary-box">
+          <h4>{{ itemSeleccionadoAlta.nombrePaciente }}</h4>
+          <p>RUT: {{ itemSeleccionadoAlta.rutPaciente }} | Especialidad: {{ itemSeleccionadoAlta.especialidad }}</p>
+        </div>
+
+        <div class="form-group">
+          <label>Diagnóstico de Alta / Indicaciones Médicas:</label>
+          <textarea class="modal-textarea" rows="4" [(ngModel)]="diagnosticoAlta" placeholder="Detalla el diagnóstico definitivo, tratamiento farmacológico y recomendaciones de seguimiento..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" (click)="cerrarModalAlta()">Cancelar</button>
+        <button class="btn-alta" [disabled]="!diagnosticoAlta.trim()" (click)="submitAlta()">
+          ✓ Registrar Alta Médica
+        </button>
+      </div>
+    </div>
+  </div>
+}
