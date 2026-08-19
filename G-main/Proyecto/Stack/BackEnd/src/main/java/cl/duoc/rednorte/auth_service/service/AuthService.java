@@ -108,6 +108,7 @@ public class AuthService {
         Paciente paciente = new Paciente();
         paciente.setUsuario(usuarioGuardado);
         paciente.setPrevision(request.getPrevision());
+        paciente.setSexoBiologico(request.getSexoBiologico() != null && !request.getSexoBiologico().isBlank() ? request.getSexoBiologico() : "OTRO");
         
         if (request.getDatosClinicosSensibles() != null) {
             paciente.setDatosClinicosSensibles(request.getDatosClinicosSensibles());

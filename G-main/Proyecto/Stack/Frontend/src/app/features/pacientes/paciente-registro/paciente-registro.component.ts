@@ -16,7 +16,8 @@ export class PacienteRegistroComponent {
     rut: '',
     nombre: '',
     email: '',
-    prevision: ''
+    prevision: '',
+    sexoBiologico: 'FEMENINO'
   };
 
   erroresRegistro: { [key: string]: string } = {};

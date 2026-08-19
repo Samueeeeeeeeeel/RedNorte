@@ -23,4 +23,5 @@ public class ReporteEstadisticasDTO {
     private Map<String, Long> distribucionPorUrgencia;
     private Map<String, Long> distribucionPorPrevision;
     private Map<String, Long> distribucionPorEspecialidad;
+    private Map<String, Long> distribucionPorSexo;
 }

@@ -529,6 +529,24 @@
   &.fonasa { background-color: #dbeafe; color: #1d4ed8; }
   &.isapre { background-color: #fce7f3; color: #be185d; }
   &.particular { background-color: #f1f5f9; color: #475569; }
+
+  &.sex-badge {
+    background-color: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+
+    &.femenino {
+      background-color: #fdf2f8;
+      color: #db2777;
+      border-color: #fbcfe8;
+    }
+
+    &.masculino {
+      background-color: #eff6ff;
+      color: #2563eb;
+      border-color: #bfdbfe;
+    }
+  }
 }
 
 .status-badge {

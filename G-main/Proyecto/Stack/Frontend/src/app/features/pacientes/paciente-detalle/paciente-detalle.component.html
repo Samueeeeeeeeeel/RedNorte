@@ -39,6 +39,11 @@
         <div class="hero-name-row">
           <h2>{{ paciente.nombre }}</h2>
           <span class="badge" [ngClass]="paciente.prevision.toLowerCase()">{{ paciente.prevision }}</span>
+          @if (rolActual === 'Médico') {
+            <span class="badge sex-badge" [ngClass]="paciente.sexoBiologico?.toLowerCase()">
+              {{ paciente.sexoBiologico === 'FEMENINO' ? '♀️ Femenino' : paciente.sexoBiologico === 'MASCULINO' ? '♂️ Masculino' : '⚧️ ' + (paciente.sexoBiologico || 'Otro') }}
+            </span>
+          }
           <span class="status-pill" [class.active]="paciente.estado" [class.inactive]="!paciente.estado">
             {{ paciente.estado ? '● Paciente Activo' : '● Bloqueado' }}
           </span>
@@ -84,6 +89,10 @@
               <option value="PARTICULAR">PARTICULAR</option>
             </select>
           }
+        </div>
+        <div class="data-row">
+          <span class="label">Sexo Registral (Cédula)</span>
+          <span class="value">{{ paciente.sexoBiologico === 'FEMENINO' ? 'Femenino' : paciente.sexoBiologico === 'MASCULINO' ? 'Masculino' : 'Otro / Intersexual' }}</span>
         </div>
         <div class="data-row">
           <span class="label">Estado en Plataforma</span>

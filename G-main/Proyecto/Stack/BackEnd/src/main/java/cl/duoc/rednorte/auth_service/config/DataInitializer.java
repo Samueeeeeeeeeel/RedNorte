@@ -57,9 +57,23 @@ public class DataInitializer implements CommandLineRunner {
         crearAdmisionSiNoExiste(rolAdmision);
         crearPacienteSiNoExiste(rolPaciente);
         crearPaciente2SiNoExiste(rolPaciente);
+        actualizarSexoPacientesExistentes();
         sembrarTriageInicial();
 
         log.info("Datos Iniciados exitosamente");
+    }
+
+    private void actualizarSexoPacientesExistentes() {
+        pacienteRepository.findAll().forEach(p -> {
+            if (p.getSexoBiologico() == null || p.getSexoBiologico().isBlank()) {
+                if (p.getUsuario() != null && "11111111-1".equals(p.getUsuario().getRut())) {
+                    p.setSexoBiologico("FEMENINO");
+                } else {
+                    p.setSexoBiologico("MASCULINO");
+                }
+                pacienteRepository.save(p);
+            }
+        });
     }
 
     private Rol crearRolSiNoExiste(String nombre, String descripcion) {
@@ -166,6 +180,7 @@ public class DataInitializer implements CommandLineRunner {
         Paciente ficha = new Paciente();
         ficha.setUsuario(usuarioGuardado);
         ficha.setPrevision("FONASA");
+        ficha.setSexoBiologico("FEMENINO");
 
         DatosClinicos datosClinicos = new DatosClinicos();
         datosClinicos.setGrupoSanguineo("O+");
@@ -204,6 +219,7 @@ public class DataInitializer implements CommandLineRunner {
         Paciente ficha = new Paciente();
         ficha.setUsuario(usuarioGuardado);
         ficha.setPrevision("ISAPRE");
+        ficha.setSexoBiologico("MASCULINO");
 
         DatosClinicos datosClinicos = new DatosClinicos();
         datosClinicos.setGrupoSanguineo("A+");

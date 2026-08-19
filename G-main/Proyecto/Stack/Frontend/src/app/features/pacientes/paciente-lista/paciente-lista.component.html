@@ -56,7 +56,14 @@
             <td class="font-mono">{{ paciente.rut }}</td>
             <td>
               <div class="patient-info">
-                <span class="name">{{ paciente.nombre }}</span>
+                <div class="patient-name-row">
+                  <span class="name">{{ paciente.nombre }}</span>
+                  @if (rolActual === 'Médico') {
+                    <span class="sex-pill" [ngClass]="paciente.sexoBiologico?.toLowerCase()">
+                      {{ paciente.sexoBiologico === 'FEMENINO' ? '♀️ Femenino' : paciente.sexoBiologico === 'MASCULINO' ? '♂️ Masculino' : '⚧️ ' + (paciente.sexoBiologico || 'Otro') }}
+                    </span>
+                  }
+                </div>
                 <span class="email">{{ paciente.email }}</span>
               </div>
             </td>

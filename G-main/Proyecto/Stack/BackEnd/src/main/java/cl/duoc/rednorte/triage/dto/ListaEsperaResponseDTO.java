@@ -20,6 +20,7 @@ public class ListaEsperaResponseDTO {
     private String nombrePaciente;
     private String emailPaciente;
     private String prevision;
+    private String sexoBiologico;
     private String grupoSanguineo;
     private List<String> alergias;
     private List<String> enfermedadesCronicas;

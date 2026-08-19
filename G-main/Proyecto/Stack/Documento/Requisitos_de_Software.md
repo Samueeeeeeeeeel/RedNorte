@@ -38,11 +38,11 @@ Los requisitos funcionales definen los servicios, procesos de negocio y comporta
 
 | Código | Nombre del Requisito | Descripción Detallada | Roles Autorizados |
 | :--- | :--- | :--- | :--- |
-| **RF-05** | **Registro de Filiación Administrativa (Create)** | Conforme a la Ley N° 19.628 y Ley N° 20.584, el personal de admisión/administración registra únicamente datos de contacto y previsión (RUT, nombre, email, previsión). Los antecedentes clínicos sensibles son delegados a la anamnesis médica en box. | Admin / Admisión |
+| **RF-05** | **Registro de Filiación Administrativa (Create)** | Conforme a la Ley N° 19.628, Ley N° 20.584 y estándares MINSAL/DEIS, el personal de admisión/administración registra datos de contacto, previsión y sexo registral/biológico (RUT, nombre, email, previsión, sexo). Los antecedentes clínicos sensibles son delegados a la anamnesis médica en box. | Admin / Admisión |
 | **RF-06** | **Validación de RUT Chileno** | El sistema debe formatear automáticamente el RUT con guión y verificar la validez matemática del dígito verificador mediante el algoritmo Módulo 11 en tiempo real. | Admin / Admisión |
-| **RF-07** | **Directorio General y Búsqueda (Read)** | El sistema debe listar los pacientes registrados en una tabla moderna, permitiendo filtrado instantáneo por nombre o RUT y visualizando badges de previsión y estado. | Todos |
-| **RF-08** | **Consulta Detallada de Ficha Clínica (Read)** | El sistema debe desplegar la ficha completa del paciente, incluyendo datos personales, indicadores antropométricos (peso, altura) y antecedentes médicos relevantes. | Todos |
-| **RF-09** | **Edición de Antecedentes Clínicos (Update)** | El médico debe poder actualizar peso, altura y gestionar dinámicamente listas de alergias y enfermedades crónicas de la ficha médica. | Médico |
+| **RF-07** | **Directorio General y Búsqueda (Read)** | El sistema debe listar los pacientes registrados en una tabla moderna, permitiendo filtrado instantáneo por nombre o RUT y visualizando badges de previsión, sexo y estado. | Todos |
+| **RF-08** | **Consulta Detallada de Ficha Clínica (Read)** | El sistema debe desplegar la ficha completa del paciente, incluyendo datos personales, sexo biológico, indicadores antropométricos (peso, altura, IMC) y antecedentes médicos relevantes. | Todos |
+| **RF-09** | **Edición de Antecedentes Clínicos (Update)** | El médico debe poder actualizar peso, altura, grupo sanguíneo y gestionar dinámicamente listas de alergias y enfermedades crónicas de la ficha médica. | Médico |
 | **RF-10** | **Edición de Datos Administrativos (Update)** | El personal administrativo y de admisión debe poder corregir el correo electrónico y la previsión de salud del paciente. | Admin / Admisión |
 | **RF-11** | **Desactivación / Reactivación Lógica (Delete/Toggle)** | El administrador debe poder suspender o reactivar el estado de un paciente en el sistema (`activo = true/false`) sin eliminar físicamente sus registros clínicos históricos. | Administrador |
 
@@ -68,7 +68,8 @@ Los requisitos funcionales definen los servicios, procesos de negocio y comporta
 | **RF-18** | **Métricas Operacionales en Pantalla (KPIs)** | El sistema debe calcular y presentar en tiempo real: total de pacientes en lista de espera, total en atención actual, total de altas médicas y tiempo promedio histórico de espera en minutos. | Todos |
 | **RF-19** | **Distribución Gráfica por Nivel de Urgencia** | El sistema debe mostrar barras de distribución visual de pacientes clasificados según urgencia Alta (C1/C2), Media (C3) y Baja (C4/C5). | Todos |
 | **RF-20** | **Distribución de Pacientes por Previsión** | El sistema debe calcular y desglosar la cantidad de pacientes atendidos según su cobertura de salud (FONASA, ISAPRE, PARTICULAR). | Todos |
-| **RF-21** | **Historial Consolidado de Atenciones** | El sistema debe desplegar una tabla histórica con el registro de todas las atenciones médicas realizadas, fecha, paciente, especialidad, urgencia y diagnósticos emitidos. | Todos |
+| **RF-21** | **Distribución Demográfica por Sexo Biológico** | El sistema debe calcular y presentar el desglose demográfico de pacientes según sexo registral / biológico (Femenino, Masculino, Otro) para fines epidemiológicos. | Todos |
+| **RF-22** | **Historial Consolidado de Atenciones** | El sistema debe desplegar una tabla histórica con el registro de todas las atenciones médicas realizadas, fecha, paciente, especialidad, urgencia y diagnósticos emitidos. | Todos |
 
 ---
 
@@ -84,8 +85,8 @@ Los requisitos no funcionales definen los atributos de calidad, rendimiento, seg
 | **RNF-02** | **Protección de Datos Clínicos Sensibles** | Los antecedentes médicos sensibles (alergias y enfermedades crónicas) deben ser persistidos en formato JSON estructurado mediante Hibernate `@JdbcTypeCode(SqlTypes.JSON)`. |
 | **RNF-03** | **Seguridad Stateless con Tokens JWT** | El backend no debe almacenar sesiones en memoria del servidor (Stateless); cada solicitud HTTP protegida debe validarse mediante token `Bearer JWT` con firma criptográfica HMAC-SHA256. |
 | **RNF-04** | **Protección contra Inyecciones SQL** | Toda consulta a base de datos debe implementarse a través de Spring Data JPA con consultas parametrizadas o métodos derivados de repositorio. |
-| **RNF-14** | **Privacidad y Redacción de Datos Clínicos por Rol** | Conforme a la Ley N° 20.584 y secreto médico, los antecedentes de salud, diagnósticos e indicadores físicos solo deben ser visibles para el rol Médico (`ROLE_MEDICO`), siendo redactados o protegidos para roles administrativos y de admisión. |
-| **RNF-15** | **Principio de Minimización de Datos en Admisión** | Conforme a la Ley N° 19.628 (Art. 2 y 10) y Ley N° 20.584 (Art. 5 y 12), el formulario de recepción en ventanilla limita la recolección a datos de filiación y cobertura, protegiendo el pudor y la intimidad del paciente en la sala de espera. |
+| **RNF-14** | **Privacidad y Redacción de Datos Clínicos por Rol** | Conforme a la Ley N° 20.584 y secreto médico, los antecedentes de salud, diagnósticos, indicadores físicos y el sexo biológico solo deben ser visibles para el rol Médico (`ROLE_MEDICO`), siendo redactados o protegidos para roles administrativos y de admisión. |
+| **RNF-15** | **Principio de Minimización y Resguardo de Identidad** | Conforme a la Ley N° 19.628 (Art. 2 y 10), Ley N° 20.584 (Art. 5 y 12), Ley N° 21.120 (Identidad de Género) y Circular N° 21 MINSAL, el personal de admisión recolecta el Sexo Registral (Cédula) con fines de cobertura previsional, manteniéndolo oculto de pantallas públicas y de sala de espera para resguardar la intimidad y no discriminación del paciente. |
 
 ---
 

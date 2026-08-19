@@ -45,6 +45,7 @@
             <span class="rut-tag">{{ item.rutPaciente }}</span>
             <span class="prev-tag">{{ item.prevision }}</span>
             @if (rolActual === 'Médico') {
+              <span class="sex-tag">{{ item.sexoBiologico === 'FEMENINO' ? '♀️ Fem' : item.sexoBiologico === 'MASCULINO' ? '♂️ Masc' : '⚧️ Otro' }}</span>
               <span class="blood-tag">{{ item.grupoSanguineo || 'N/R' }}</span>
             }
           </div>

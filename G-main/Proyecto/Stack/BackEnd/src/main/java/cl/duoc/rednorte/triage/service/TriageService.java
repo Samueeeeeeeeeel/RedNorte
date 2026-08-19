@@ -160,6 +160,12 @@ public class TriageService {
             especialidadMap.put(esp, especialidadMap.getOrDefault(esp, 0L) + 1);
         }
 
+        Map<String, Long> sexoMap = new LinkedHashMap<>();
+        for (Paciente p : pacientes) {
+            String sexo = p.getSexoBiologico() != null ? p.getSexoBiologico().toUpperCase() : "OTRO";
+            sexoMap.put(sexo, sexoMap.getOrDefault(sexo, 0L) + 1);
+        }
+
         return ReporteEstadisticasDTO.builder()
                 .totalPacientes(totalPacientes)
                 .pacientesActivos(pacientesActivos)
@@ -170,6 +176,7 @@ public class TriageService {
                 .distribucionPorUrgencia(urgenciaMap)
                 .distribucionPorPrevision(previsionMap)
                 .distribucionPorEspecialidad(especialidadMap)
+                .distribucionPorSexo(sexoMap)
                 .build();
     }
 
@@ -206,6 +213,7 @@ public class TriageService {
                 .nombrePaciente(usr != null ? usr.getNombre() : "N/A")
                 .emailPaciente(usr != null ? usr.getEmail() : "N/A")
                 .prevision(pac != null ? pac.getPrevision() : "N/A")
+                .sexoBiologico(pac != null && pac.getSexoBiologico() != null ? pac.getSexoBiologico() : "OTRO")
                 .grupoSanguineo(grupoSanguineo)
                 .alergias(alergias)
                 .enfermedadesCronicas(cronicas)

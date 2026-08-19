@@ -100,6 +100,7 @@ public class PacienteService {
         return new PacienteResponseDTO(
                 paciente.getIdPaciente(),
                 paciente.getPrevision(),
+                paciente.getSexoBiologico(),
                 paciente.getDatosClinicosSensibles(),
                 paciente.getUsuario().getIdUsuario(),
                 paciente.getUsuario().getRut(),

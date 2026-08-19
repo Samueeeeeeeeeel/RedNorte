@@ -79,6 +79,20 @@
         }
       </div>
     </div>
+
+    <div class="chart-card card">
+      <h3>Distribución por Sexo Biológico</h3>
+      <div class="prevision-summary-list">
+        @for (key of objectKeys(reportesData.distribucionPorSexo); track key) {
+          <div class="prev-summary-item">
+            <span class="prev-badge" [ngClass]="key.toLowerCase()">
+              {{ key === 'FEMENINO' ? '♀️ Femenino' : key === 'MASCULINO' ? '♂️ Masculino' : '⚧️ ' + key }}
+            </span>
+            <span class="prev-count">{{ reportesData.distribucionPorSexo[key] }} pacientes</span>
+          </div>
+        }
+      </div>
+    </div>
   </div>
 
   <!-- Historial Consolidado de Atenciones -->

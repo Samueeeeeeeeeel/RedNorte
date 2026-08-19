@@ -14,6 +14,7 @@ import cl.duoc.rednorte.datos_clinicos.model.DatosClinicos;
 public class PacienteResponseDTO {
     private Long idPaciente;
     private String prevision;
+    private String sexoBiologico;
     private DatosClinicos datosClinicosSensibles;
     private Long idUsuario;
     private String rut;

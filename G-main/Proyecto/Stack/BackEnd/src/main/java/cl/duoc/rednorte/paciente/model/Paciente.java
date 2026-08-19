@@ -32,6 +32,9 @@ public class Paciente {
     @Column(name = "prevision", length = 100)
     private String prevision;
 
+    @Column(name = "sexo_biologico", length = 20)
+    private String sexoBiologico; // FEMENINO, MASCULINO, OTRO
+
     // Datos clínicos almacenados como objeto JSON nativo
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "datos_clinicos_sensibles", columnDefinition = "json")

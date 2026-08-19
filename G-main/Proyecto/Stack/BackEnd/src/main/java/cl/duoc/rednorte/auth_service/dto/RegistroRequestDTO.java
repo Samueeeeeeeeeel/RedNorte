@@ -10,5 +10,6 @@ public class RegistroRequestDTO {
     private String email;
     private String contrasena;
     private String prevision;
+    private String sexoBiologico;
     private DatosClinicos datosClinicosSensibles;
 }

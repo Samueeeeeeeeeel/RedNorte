@@ -137,6 +137,7 @@ export class Dashboard implements OnInit {
       rol: 'ROLE_PACIENTE',
       rut: nuevoPaciente.rut,
       prevision: nuevoPaciente.prevision,
+      sexoBiologico: nuevoPaciente.sexoBiologico || 'OTRO',
       grupoSanguineo: nuevoPaciente.grupoSanguineo || 'N/R',
       pesoKg: nuevoPaciente.pesoKg || null,
       alturaCm: nuevoPaciente.alturaCm || null,
