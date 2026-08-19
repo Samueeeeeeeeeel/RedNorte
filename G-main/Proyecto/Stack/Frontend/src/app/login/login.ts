@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
@@ -21,7 +21,18 @@ export class Login implements OnInit {
   // Variable para mostrar errores si pone mal la clave
   mensajeError: string = '';
 
-  constructor(private router: Router, private http: HttpClient) {}
+  // Mapeo estricto de roles permitidos para cada portal
+  private readonly ROLES_POR_PORTAL: { [key: string]: string[] } = {
+    'Médico': ['ROLE_MEDICO', 'MEDICO', 'Médico'],
+    'Admisión': ['ROLE_ADMISION', 'ADMISION', 'Admisión'],
+    'Administrador': ['ROLE_ADMIN', 'ADMIN', 'Administrador']
+  };
+
+  constructor(
+    private router: Router,
+    private http: HttpClient,
+    private cdr: ChangeDetectorRef
+  ) {}
 
   ngOnInit() {
     // Cuando la pantalla carga, leemos qué opción eligió en el Home
@@ -29,11 +40,22 @@ export class Login implements OnInit {
     if (guardado) this.portalSeleccionado = guardado;
   }
 
+  volverAlHome() {
+    this.router.navigate(['/']);
+  }
+
   // Función que se ejecuta al hacer clic en el botón
   iniciarSesion() {
     this.mensajeError = '';
+    this.cdr.detectChanges();
     
     const inputLimpio = this.emailOrRut ? this.emailOrRut.trim() : '';
+    if (!inputLimpio || !this.password) {
+      this.mensajeError = 'Por favor ingresa tu usuario/RUT y contraseña.';
+      this.cdr.detectChanges();
+      return;
+    }
+
     // 1. Armamos el paquete de datos para Spring Boot
     const body = {
       email: inputLimpio.includes('@') ? inputLimpio : null,
@@ -45,13 +67,32 @@ export class Login implements OnInit {
     this.http.post('http://localhost:8080/api/auth/login', body).subscribe({
       next: (respuesta: any) => {
         console.log('¡Conectado exitosamente!', respuesta);
-        // Guardamos el TOKEN real de seguridad en el navegador
+        
+        // 3. Validación estricta de exclusividad de portal:
+        const rolesUsuario: string[] = respuesta.roles || [];
+        const rolesPermitidos = this.ROLES_POR_PORTAL[this.portalSeleccionado] || [];
+
+        const tieneAcceso = rolesUsuario.some(r => rolesPermitidos.includes(r));
+
+        if (!tieneAcceso) {
+          console.warn(`Acceso bloqueado: roles [${rolesUsuario}] no coinciden con Portal [${this.portalSeleccionado}]`);
+          this.mensajeError = `No estás autorizado con estas credenciales en el Portal ${this.portalSeleccionado}.`;
+          this.cdr.detectChanges();
+          return;
+        }
+
+        // 4. Guardamos el TOKEN real de seguridad y datos verificados
         localStorage.setItem('token_clinica', respuesta.token);
+        if (respuesta.nombre) {
+          localStorage.setItem('nombre_usuario', respuesta.nombre);
+        }
+        localStorage.setItem('portalSeleccionado', this.portalSeleccionado);
         this.router.navigate(['/dashboard']);
       },
       error: (error) => {
         console.error('El backend rechazó el acceso:', error);
         this.mensajeError = 'Credenciales incorrectas. Revisa tu usuario y contraseña.';
+        this.cdr.detectChanges();
       }
     });
   }
