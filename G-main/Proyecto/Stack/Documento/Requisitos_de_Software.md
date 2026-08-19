@@ -38,7 +38,7 @@ Los requisitos funcionales definen los servicios, procesos de negocio y comporta
 
 | Código | Nombre del Requisito | Descripción Detallada | Roles Autorizados |
 | :--- | :--- | :--- | :--- |
-| **RF-05** | **Registro de Paciente (Create)** | El sistema debe permitir dar de alta a nuevos pacientes registrando datos obligatorios: RUT chileno, nombre completo, email, previsión de salud (FONASA, ISAPRE, PARTICULAR), grupo sanguíneo, peso, altura, alergias y enfermedades crónicas. | Admin / Admisión |
+| **RF-05** | **Registro de Filiación Administrativa (Create)** | Conforme a la Ley N° 19.628 y Ley N° 20.584, el personal de admisión/administración registra únicamente datos de contacto y previsión (RUT, nombre, email, previsión). Los antecedentes clínicos sensibles son delegados a la anamnesis médica en box. | Admin / Admisión |
 | **RF-06** | **Validación de RUT Chileno** | El sistema debe formatear automáticamente el RUT con guión y verificar la validez matemática del dígito verificador mediante el algoritmo Módulo 11 en tiempo real. | Admin / Admisión |
 | **RF-07** | **Directorio General y Búsqueda (Read)** | El sistema debe listar los pacientes registrados en una tabla moderna, permitiendo filtrado instantáneo por nombre o RUT y visualizando badges de previsión y estado. | Todos |
 | **RF-08** | **Consulta Detallada de Ficha Clínica (Read)** | El sistema debe desplegar la ficha completa del paciente, incluyendo datos personales, indicadores antropométricos (peso, altura) y antecedentes médicos relevantes. | Todos |
@@ -85,6 +85,7 @@ Los requisitos no funcionales definen los atributos de calidad, rendimiento, seg
 | **RNF-03** | **Seguridad Stateless con Tokens JWT** | El backend no debe almacenar sesiones en memoria del servidor (Stateless); cada solicitud HTTP protegida debe validarse mediante token `Bearer JWT` con firma criptográfica HMAC-SHA256. |
 | **RNF-04** | **Protección contra Inyecciones SQL** | Toda consulta a base de datos debe implementarse a través de Spring Data JPA con consultas parametrizadas o métodos derivados de repositorio. |
 | **RNF-14** | **Privacidad y Redacción de Datos Clínicos por Rol** | Conforme a la Ley N° 20.584 y secreto médico, los antecedentes de salud, diagnósticos e indicadores físicos solo deben ser visibles para el rol Médico (`ROLE_MEDICO`), siendo redactados o protegidos para roles administrativos y de admisión. |
+| **RNF-15** | **Principio de Minimización de Datos en Admisión** | Conforme a la Ley N° 19.628 (Art. 2 y 10) y Ley N° 20.584 (Art. 5 y 12), el formulario de recepción en ventanilla limita la recolección a datos de filiación y cobertura, protegiendo el pudor y la intimidad del paciente en la sala de espera. |
 
 ---
 

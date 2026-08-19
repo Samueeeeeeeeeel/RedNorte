@@ -79,7 +79,21 @@
         <div class="card-body grid-2">
           <div class="data-item">
             <span class="label">Grupo Sang.</span>
+            @if (!modoEdicion) {
             <span class="value blood-type">{{ paciente.grupoSanguineo || 'N/R' }}</span>
+            } @else {
+            <select class="edit-input" [(ngModel)]="paciente.grupoSanguineo">
+              <option value="A+">A+</option>
+              <option value="A-">A-</option>
+              <option value="B+">B+</option>
+              <option value="B-">B-</option>
+              <option value="AB+">AB+</option>
+              <option value="AB-">AB-</option>
+              <option value="O+">O+</option>
+              <option value="O-">O-</option>
+              <option value="N/R">N/R</option>
+            </select>
+            }
           </div>
           <div class="data-item">
             <span class="label">Peso</span>

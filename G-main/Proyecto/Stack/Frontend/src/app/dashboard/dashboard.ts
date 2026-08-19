@@ -91,20 +91,25 @@ export class Dashboard implements OnInit {
   }
 
   guardarEdicionPaciente(pacienteEditado: any) {
-    const payload = {
-      pesoKg: pacienteEditado.pesoKg,
-      alturaCm: pacienteEditado.alturaCm,
-      alergias: pacienteEditado.alergias,
-      enfermedadesCronicas: pacienteEditado.enfermedadesCronicas
+    const payload: any = {
+      email: pacienteEditado.email,
+      prevision: pacienteEditado.prevision,
+      datosClinicosSensibles: {
+        grupoSanguineo: (pacienteEditado.grupoSanguineo && pacienteEditado.grupoSanguineo !== 'N/R') ? pacienteEditado.grupoSanguineo : null,
+        pesoKg: pacienteEditado.pesoKg,
+        alturaCm: pacienteEditado.alturaCm,
+        alergias: pacienteEditado.alergias || [],
+        enfermedadesCronicas: pacienteEditado.enfermedadesCronicas || []
+      }
     };
 
     this.pacienteService.actualizarDatosClinicos(pacienteEditado.rut, payload).subscribe({
       next: (resp) => {
-        this.mostrarExito('Ficha clínica actualizada exitosamente.');
+        this.mostrarExito('Ficha actualizada exitosamente.');
         this.cargarPacientes();
       },
       error: (err) => {
-        this.mostrarError(err.error?.mensaje || 'Error al actualizar la ficha clínica.');
+        this.mostrarError(err.error?.mensaje || err.error?.error || 'Error al actualizar la ficha clínica.');
       }
     });
   }
@@ -132,11 +137,11 @@ export class Dashboard implements OnInit {
       rol: 'ROLE_PACIENTE',
       rut: nuevoPaciente.rut,
       prevision: nuevoPaciente.prevision,
-      grupoSanguineo: nuevoPaciente.grupoSanguineo,
-      pesoKg: nuevoPaciente.pesoKg,
-      alturaCm: nuevoPaciente.alturaCm,
-      alergias: nuevoPaciente.alergias,
-      enfermedadesCronicas: nuevoPaciente.enfermedadesCronicas
+      grupoSanguineo: nuevoPaciente.grupoSanguineo || 'N/R',
+      pesoKg: nuevoPaciente.pesoKg || null,
+      alturaCm: nuevoPaciente.alturaCm || null,
+      alergias: nuevoPaciente.alergias || [],
+      enfermedadesCronicas: nuevoPaciente.enfermedadesCronicas || []
     };
 
     this.pacienteService.registrarPaciente(payload).subscribe({
@@ -146,7 +151,7 @@ export class Dashboard implements OnInit {
         this.vistaActual = 'listado';
       },
       error: (err) => {
-        this.mostrarError(err.error?.mensaje || 'Error al registrar paciente.');
+        this.mostrarError(err.error?.mensaje || err.error?.error || 'Error al registrar paciente.');
       }
     });
   }

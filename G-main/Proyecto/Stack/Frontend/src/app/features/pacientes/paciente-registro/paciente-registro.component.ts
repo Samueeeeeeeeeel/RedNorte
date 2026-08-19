@@ -16,18 +16,8 @@ export class PacienteRegistroComponent {
     rut: '',
     nombre: '',
     email: '',
-    prevision: '',
-    grupoSanguineo: '',
-    pesoKg: null,
-    alturaCm: null,
-    alergias: [],
-    enfermedadesCronicas: []
+    prevision: ''
   };
-
-  alergiasRegList: string[] = [];
-  enfermedadesRegList: string[] = [];
-  nuevaAlergiaReg: string = '';
-  nuevaEnfermedadReg: string = '';
 
   erroresRegistro: { [key: string]: string } = {};
 
@@ -75,36 +65,22 @@ export class PacienteRegistroComponent {
     }
   }
 
-  agregarAlergiaReg() {
-    if (this.nuevaAlergiaReg.trim()) {
-      this.alergiasRegList.push(this.nuevaAlergiaReg.trim());
-      this.nuevaAlergiaReg = '';
-    }
-  }
-
-  removerAlergiaReg(index: number) {
-    this.alergiasRegList.splice(index, 1);
-  }
-
-  agregarEnfermedadReg() {
-    if (this.nuevaEnfermedadReg.trim()) {
-      this.enfermedadesRegList.push(this.nuevaEnfermedadReg.trim());
-      this.nuevaEnfermedadReg = '';
-    }
-  }
-
-  removerEnfermedadReg(index: number) {
-    this.enfermedadesRegList.splice(index, 1);
-  }
-
   submitRegistro() {
     this.validarRutEnTiempoReal();
     if (this.erroresRegistro['rut']) return;
 
-    this.nuevoPaciente.alergias = [...this.alergiasRegList];
-    this.nuevoPaciente.enfermedadesCronicas = [...this.enfermedadesRegList];
+    // Conforme a la Ley 19.628 y 20.584, el registro administrativo crea la ficha inicial
+    // Los datos clínicos sensibles serán completados por el médico durante la anamnesis
+    const payload = {
+      ...this.nuevoPaciente,
+      grupoSanguineo: 'N/R',
+      pesoKg: null,
+      alturaCm: null,
+      alergias: [],
+      enfermedadesCronicas: []
+    };
 
-    this.onRegistrar.emit({ ...this.nuevoPaciente });
+    this.onRegistrar.emit(payload);
   }
 
   cancelar() {

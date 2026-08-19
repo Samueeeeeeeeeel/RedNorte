@@ -1,7 +1,20 @@
 <div class="card">
   <div class="table-header">
-    <h2>Registrar Nuevo Paciente</h2>
-    <p class="section-desc">Ingreso administrativo de paciente con datos clínicos iniciales.</p>
+    <div>
+      <h2>Admisión y Registro de Paciente</h2>
+      <p class="section-desc">Filiación administrativa e ingreso de paciente al sistema hospitalario.</p>
+    </div>
+    <div class="compliance-badge" title="Cumplimiento con Ley N° 19.628 y Ley N° 20.584">
+      🛡️ Protección de Datos en Salud
+    </div>
+  </div>
+
+  <div class="legal-notice-banner">
+    <div class="notice-icon">📋</div>
+    <div class="notice-text">
+      <strong>Registro de Filiación Administrativa (Leyes 19.628 y 20.584)</strong>
+      <p>Este formulario recolecta únicamente los datos de contacto y previsión del paciente. Los antecedentes clínicos sensibles (alergias, enfermedades crónicas y examen físico) son levantados de forma confidencial por el <strong>Personal Médico</strong> durante la anamnesis en box.</p>
+    </div>
   </div>
 
   <form class="registro-form" #registroForm="ngForm" (ngSubmit)="registroForm.form.valid && submitRegistro()">
@@ -31,7 +44,7 @@
       </div>
 
       <div class="form-group">
-        <label>Correo Electrónico</label>
+        <label>Correo Electrónico de Contacto</label>
         <input type="email" name="email" [(ngModel)]="nuevoPaciente.email"
           placeholder="Ej: juan@correo.cl" required
           pattern="^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$"
@@ -43,10 +56,10 @@
       </div>
 
       <div class="form-group">
-        <label>Previsión Médica</label>
+        <label>Previsión de Salud</label>
         <select name="prevision" [(ngModel)]="nuevoPaciente.prevision" required #previsionInput="ngModel"
           [ngClass]="{'has-error': (previsionInput.invalid && previsionInput.touched) || erroresRegistro['prevision']}">
-          <option value disabled selected>Seleccione...</option>
+          <option value disabled selected>Seleccione previsión...</option>
           <option value="FONASA">FONASA</option>
           <option value="ISAPRE">ISAPRE</option>
           <option value="PARTICULAR">PARTICULAR</option>
@@ -55,82 +68,13 @@
         <span class="error-text">{{ erroresRegistro['prevision'] || 'Selecciona una previsión' }}</span>
         }
       </div>
-
-      <div class="form-group">
-        <label>Grupo Sanguíneo</label>
-        <select name="grupoSanguineo" [(ngModel)]="nuevoPaciente.grupoSanguineo" required #grupoInput="ngModel"
-          [ngClass]="{'has-error': (grupoInput.invalid && grupoInput.touched) || erroresRegistro['grupoSanguineo']}">
-          <option value disabled selected>Seleccione...</option>
-          <option value="A+">A+</option>
-          <option value="A-">A-</option>
-          <option value="B+">B+</option>
-          <option value="B-">B-</option>
-          <option value="AB+">AB+</option>
-          <option value="AB-">AB-</option>
-          <option value="O+">O+</option>
-          <option value="O-">O-</option>
-        </select>
-        @if ((grupoInput.invalid && grupoInput.touched) || erroresRegistro['grupoSanguineo']) {
-        <span class="error-text">{{ erroresRegistro['grupoSanguineo'] || 'Selecciona un grupo sanguíneo' }}</span>
-        }
-      </div>
-
-      <div class="form-group">
-        <label>Peso (Kg)</label>
-        <input type="number" name="pesoKg" [(ngModel)]="nuevoPaciente.pesoKg" placeholder="Ej: 70.5"
-          min="0.1" max="999.9" step="0.1" required #pesoInput="ngModel"
-          [ngClass]="{'has-error': (pesoInput.invalid && pesoInput.touched) || erroresRegistro['pesoKg']}">
-        @if ((pesoInput.invalid && pesoInput.touched) || erroresRegistro['pesoKg']) {
-        <span class="error-text">{{ erroresRegistro['pesoKg'] || 'Ingresa un peso válido (Ej: 70.5)' }}</span>
-        }
-      </div>
-
-      <div class="form-group">
-        <label>Altura (cm)</label>
-        <input type="number" name="alturaCm" [(ngModel)]="nuevoPaciente.alturaCm" placeholder="Ej: 170"
-          min="2" max="250" step="1" required #alturaInput="ngModel"
-          [ngClass]="{'has-error': (alturaInput.invalid && alturaInput.touched) || erroresRegistro['alturaCm']}">
-        @if ((alturaInput.invalid && alturaInput.touched) || erroresRegistro['alturaCm']) {
-        <span class="error-text">{{ erroresRegistro['alturaCm'] || 'Ingresa una altura válida (Ej: 170)' }}</span>
-        }
-      </div>
-
-      <div></div>
-
-      <div class="form-group">
-        <label>Alergias</label>
-        <div class="tags-edit-container">
-          <div class="tags-container mb-2">
-            @for (alergia of alergiasRegList; track alergia; let i = $index) {
-            <span class="tag allergy edit-tag">{{ alergia }} <button type="button" class="btn-remove" (click)="removerAlergiaReg(i)">×</button></span>
-            }
-          </div>
-          <div class="add-tag-group">
-            <input type="text" class="edit-input" name="nuevaAlergiaReg" [(ngModel)]="nuevaAlergiaReg" placeholder="Agregar alergia..." (keydown.enter)="$event.preventDefault(); agregarAlergiaReg()">
-            <button type="button" class="btn-add" (click)="agregarAlergiaReg()">+</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label>Enfermedades Crónicas</label>
-        <div class="tags-edit-container">
-          <div class="tags-container mb-2">
-            @for (enf of enfermedadesRegList; track enf; let i = $index) {
-            <span class="tag chronic edit-tag">{{ enf }} <button type="button" class="btn-remove" (click)="removerEnfermedadReg(i)">×</button></span>
-            }
-          </div>
-          <div class="add-tag-group">
-            <input type="text" class="edit-input" name="nuevaEnfermedadReg" [(ngModel)]="nuevaEnfermedadReg" placeholder="Agregar enfermedad..." (keydown.enter)="$event.preventDefault(); agregarEnfermedadReg()">
-            <button type="button" class="btn-add" (click)="agregarEnfermedadReg()">+</button>
-          </div>
-        </div>
-      </div>
     </div>
 
     <div class="form-actions">
       <button type="button" class="btn-cancel" (click)="cancelar()">Cancelar</button>
-      <button type="submit" class="btn-save" [disabled]="!registroForm.valid">Guardar Paciente</button>
+      <button type="submit" class="btn-save" [disabled]="!registroForm.valid">
+        ✓ Registrar y Crear Ficha Administrativa
+      </button>
     </div>
   </form>
 </div>
