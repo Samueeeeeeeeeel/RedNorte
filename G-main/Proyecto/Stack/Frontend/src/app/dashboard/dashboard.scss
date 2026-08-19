@@ -157,8 +157,38 @@
 }
 
 .sidebar-footer {
-  padding: 20px 16px;
+  padding: 16px;
   border-top: 1px solid #f1f5f9;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  .btn-account {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 11px 14px;
+    background-color: #f0f9ff;
+    color: #0284c7;
+    border: 1px solid #bae6fd;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    svg {
+      color: #0284c7;
+    }
+
+    &:hover {
+      background-color: #e0f2fe;
+      border-color: #7dd3fc;
+      transform: translateY(-1px);
+    }
+  }
 
   .btn-logout {
     width: 100%;
@@ -179,6 +209,184 @@
     &:hover {
       background-color: #fee2e2;
       transform: translateY(-1px);
+    }
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
+   MODAL GESTIONAR TU CUENTA
+══════════════════════════════════════════════════════════ */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal-card.account-modal {
+  background: white;
+  width: 90%;
+  max-width: 480px;
+  border-radius: 20px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  .modal-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid #f1f5f9;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    .modal-title-group {
+      h3 { margin: 0 0 2px 0; font-size: 18px; font-weight: 800; color: #0f172a; }
+      .modal-subtitle { margin: 0; font-size: 12px; color: #64748b; }
+    }
+
+    .btn-close {
+      background: transparent;
+      border: none;
+      font-size: 26px;
+      cursor: pointer;
+      color: #94a3b8;
+      &:hover { color: #0f172a; }
+    }
+  }
+
+  .modal-body {
+    padding: 22px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-height: 75vh;
+    overflow-y: auto;
+  }
+
+  .account-summary-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+
+    .account-avatar {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, #3498db, #2ecc71);
+      color: white;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .account-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+
+      strong { font-size: 14px; color: #0f172a; }
+      .account-email { font-size: 12px; color: #64748b; }
+      .role-pill {
+        width: fit-content;
+        margin-top: 2px;
+        background: #eff6ff;
+        color: #2563eb;
+        font-size: 10px;
+        font-weight: 800;
+        padding: 2px 6px;
+        border-radius: 6px;
+        border: 1px solid #bfdbfe;
+      }
+    }
+  }
+
+  .info-alert-box {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e40af;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .modal-error-alert {
+    background: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #fca5a5;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .account-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+
+      label { font-size: 12px; font-weight: 700; color: #334155; }
+      input {
+        padding: 10px 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        font-size: 13px;
+        outline: none;
+        background: #f8fafc;
+        &:focus { border-color: #3b82f6; background: white; }
+      }
+    }
+  }
+
+  .modal-footer {
+    padding: 16px 24px;
+    border-top: 1px solid #f1f5f9;
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+
+    button {
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .btn-cancel {
+      background: transparent;
+      border: 1px solid #e2e8f0;
+      color: #64748b;
+      &:hover { background: #f1f5f9; }
+    }
+
+    .btn-save-pass {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: white;
+      border: none;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+      &:hover { background: #047857; transform: translateY(-1px); }
+      &:disabled { background: #cbd5e1; cursor: not-allowed; transform: none; box-shadow: none; }
     }
   }
 }

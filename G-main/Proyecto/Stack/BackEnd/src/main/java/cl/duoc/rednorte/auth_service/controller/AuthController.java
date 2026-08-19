@@ -99,4 +99,27 @@ public class AuthController {
                     ));
         }
     }
+
+    // Permite al usuario autenticado cambiar su contraseña temporal
+    @PutMapping("/cambiar-password")
+    public ResponseEntity<?> cambiarPassword(
+            @RequestBody cl.duoc.rednorte.auth_service.dto.CambioPasswordDTO request,
+            org.springframework.security.core.Authentication authentication) {
+        try {
+            if (authentication == null || authentication.getName() == null) {
+                return ResponseEntity
+                        .status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of("error", "No autorizado", "mensaje", "Sesión inválida o expirada"));
+            }
+            authService.cambiarPassword(authentication.getName(), request);
+            return ResponseEntity.ok(Map.of("mensaje", "Contraseña actualizada exitosamente"));
+        } catch (Exception e) {
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of(
+                            "error", "Error al cambiar contraseña",
+                            "mensaje", e.getMessage() != null ? e.getMessage() : "Error desconocido"
+                    ));
+        }
+    }
 }

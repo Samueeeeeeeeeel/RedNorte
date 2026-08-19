@@ -127,5 +127,9 @@ npm run build
 ```bash
 cd /Users/camnr/Documents/GitHub/RedNorte/G-main/Proyecto/Stack/BackEnd
 ./mvnw clean package -DskipTests
+
+java -jar target/auth-service.jar
+
+
 ```
 *(El archivo ejecutable quedará generado en `target/auth-service-0.0.1-SNAPSHOT.jar`)*

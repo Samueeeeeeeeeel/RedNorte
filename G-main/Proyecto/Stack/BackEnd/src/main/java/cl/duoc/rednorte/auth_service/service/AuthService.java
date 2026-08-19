@@ -177,6 +177,25 @@ public class AuthService {
         );
     }
 
+    public void cambiarPassword(String email, cl.duoc.rednorte.auth_service.dto.CambioPasswordDTO dto) {
+        if (dto.getContrasenaActual() == null || dto.getContrasenaActual().isBlank()) {
+            throw new RuntimeException("Debe ingresar la contraseña actual");
+        }
+        if (dto.getNuevaContrasena() == null || dto.getNuevaContrasena().length() < 6) {
+            throw new RuntimeException("La nueva contraseña debe tener al menos 6 caracteres");
+        }
+
+        Usuario usuario = usuarioRepository.findByEmailAndEstadoTrue(email)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado o inactivo"));
+
+        if (!passwordEncoder.matches(dto.getContrasenaActual(), usuario.getContrasena())) {
+            throw new RuntimeException("La contraseña actual ingresada es incorrecta");
+        }
+
+        usuario.setContrasena(passwordEncoder.encode(dto.getNuevaContrasena()));
+        usuarioRepository.save(usuario);
+    }
+
     private String resolverEmail(LoginRequestDTO request) {
         if (request.getEmail() != null && !request.getEmail().isBlank()) {
             return request.getEmail();

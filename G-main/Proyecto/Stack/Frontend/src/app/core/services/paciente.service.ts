@@ -46,4 +46,8 @@ export class PacienteService {
   activarPaciente(rut: string): Observable<any> {
     return this.http.patch<any>(`${this.baseUrl}/pacientes/rut/${rut}/activar`, {}, this.getHttpOptions());
   }
+
+  cambiarPassword(payload: { contrasenaActual: string; nuevaContrasena: string }): Observable<any> {
+    return this.http.put<any>(`${this.baseUrl}/auth/cambiar-password`, payload, this.getHttpOptions());
+  }
 }

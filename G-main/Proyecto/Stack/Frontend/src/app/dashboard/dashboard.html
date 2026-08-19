@@ -74,6 +74,15 @@
     </nav>
 
     <div class="sidebar-footer">
+      @if (rolActual === 'Médico' || rolActual === 'Admisión') {
+      <button type="button" class="btn-account" (click)="abrirGestionCuenta()">
+        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+        Gestionar tu cuenta
+      </button>
+      }
       <button class="btn-logout" (click)="cerrarSesion()">
         <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor"
           stroke-width="2" fill="none" stroke-linecap="round"
@@ -177,4 +186,62 @@
       }
     </div>
   </main>
+
+  <!-- Modal de Gestión de Cuenta y Cambio de Contraseña -->
+  @if (modalGestionCuentaAbierto) {
+  <div class="modal-overlay" (click)="cerrarGestionCuenta()">
+    <div class="modal-card account-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h3>Gestionar tu Cuenta</h3>
+          <p class="modal-subtitle">Actualización de credencial de acceso institucional</p>
+        </div>
+        <button type="button" class="btn-close" (click)="cerrarGestionCuenta()">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="account-summary-card">
+          <div class="account-avatar">{{ rolActual === 'Médico' ? 'MD' : 'RC' }}</div>
+          <div class="account-meta">
+            <strong>{{ nombreUsuario || (rolActual === 'Médico' ? 'Dr. Juan Pérez' : 'Recepcionista Central') }}</strong>
+            <span class="account-email">{{ rolActual === 'Médico' ? 'medico@rednorte.cl' : 'admision@rednorte.cl' }}</span>
+            <span class="role-pill">{{ rolActual }}</span>
+          </div>
+        </div>
+
+        <div class="info-alert-box">
+          🔐 <strong>Seguridad Hospitalaria:</strong> Reemplaza la contraseña temporal entregada por el administrador por una clave personal y segura.
+        </div>
+
+        @if (errorCambioPass) {
+          <div class="modal-error-alert">{{ errorCambioPass }}</div>
+        }
+
+        <form class="account-form" (ngSubmit)="ejecutarCambioPassword()">
+          <div class="form-group">
+            <label>Contraseña Actual (Temporal)</label>
+            <input type="password" [(ngModel)]="formPassword.actual" name="passActual" placeholder="Ingresa tu contraseña actual" required autocomplete="current-password">
+          </div>
+
+          <div class="form-group">
+            <label>Nueva Contraseña</label>
+            <input type="password" [(ngModel)]="formPassword.nueva" name="passNueva" placeholder="Mínimo 6 caracteres" required minlength="6" autocomplete="new-password">
+          </div>
+
+          <div class="form-group">
+            <label>Confirmar Nueva Contraseña</label>
+            <input type="password" [(ngModel)]="formPassword.confirmacion" name="passConfirm" placeholder="Repite tu nueva contraseña" required autocomplete="new-password">
+          </div>
+        </form>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="cerrarGestionCuenta()">Cancelar</button>
+        <button type="button" class="btn-save-pass" (click)="ejecutarCambioPassword()" [disabled]="guardandoPass">
+          {{ guardandoPass ? 'Actualizando...' : '✓ Actualizar Contraseña' }}
+        </button>
+      </div>
+    </div>
+  </div>
+  }
 </div>

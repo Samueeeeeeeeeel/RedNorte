@@ -46,9 +46,20 @@ export class Dashboard implements OnInit {
     distribucionPorPrevision: {}
   };
 
+  nombreUsuario: string = '';
   mensajeExito: string = '';
   mensajeError: string = '';
   menuMovilAbierto: boolean = false;
+
+  // Estado del Modal "Gestionar tu Cuenta"
+  modalGestionCuentaAbierto: boolean = false;
+  guardandoPass: boolean = false;
+  errorCambioPass: string = '';
+  formPassword = {
+    actual: '',
+    nueva: '',
+    confirmacion: ''
+  };
 
   constructor(
     private pacienteService: PacienteService,
@@ -60,6 +71,10 @@ export class Dashboard implements OnInit {
     const rolGuardado = localStorage.getItem('portalSeleccionado');
     if (rolGuardado) {
       this.rolActual = rolGuardado;
+    }
+    const nombreGuardado = localStorage.getItem('nombre_usuario');
+    if (nombreGuardado) {
+      this.nombreUsuario = nombreGuardado;
     }
     this.cargarPacientes();
     this.cargarTriage();
@@ -258,6 +273,56 @@ export class Dashboard implements OnInit {
     });
   }
 
+  // ── Gestión de Cuenta y Cambio de Contraseña ──────────────
+  abrirGestionCuenta() {
+    this.modalGestionCuentaAbierto = true;
+    this.errorCambioPass = '';
+    this.formPassword = { actual: '', nueva: '', confirmacion: '' };
+  }
+
+  cerrarGestionCuenta() {
+    this.modalGestionCuentaAbierto = false;
+    this.errorCambioPass = '';
+    this.formPassword = { actual: '', nueva: '', confirmacion: '' };
+  }
+
+  ejecutarCambioPassword() {
+    this.errorCambioPass = '';
+
+    if (!this.formPassword.actual) {
+      this.errorCambioPass = 'Por favor ingresa tu contraseña actual (temporal).';
+      return;
+    }
+
+    if (!this.formPassword.nueva || this.formPassword.nueva.length < 6) {
+      this.errorCambioPass = 'La nueva contraseña debe tener al menos 6 caracteres.';
+      return;
+    }
+
+    if (this.formPassword.nueva !== this.formPassword.confirmacion) {
+      this.errorCambioPass = 'La nueva contraseña y su confirmación no coinciden.';
+      return;
+    }
+
+    this.guardandoPass = true;
+    const payload = {
+      contrasenaActual: this.formPassword.actual,
+      nuevaContrasena: this.formPassword.nueva
+    };
+
+    this.pacienteService.cambiarPassword(payload).subscribe({
+      next: (resp) => {
+        this.guardandoPass = false;
+        this.cerrarGestionCuenta();
+        this.mostrarExito('¡Contraseña actualizada exitosamente! Usa tu nueva clave en tu próximo inicio de sesión.');
+      },
+      error: (err) => {
+        this.guardandoPass = false;
+        this.errorCambioPass = err.error?.mensaje || err.error?.error || 'Error al cambiar la contraseña. Verifica que la contraseña actual sea correcta.';
+      }
+    });
+  }
+
   // ── Utilidades ──────────────────────────────────────────────
   mostrarExito(msg: string) {
     this.mensajeExito = msg;
@@ -279,6 +344,7 @@ export class Dashboard implements OnInit {
   cerrarSesion() {
     localStorage.removeItem('token_clinica');
     localStorage.removeItem('portalSeleccionado');
+    localStorage.removeItem('nombre_usuario');
     this.router.navigate(['/']);
   }
 }
