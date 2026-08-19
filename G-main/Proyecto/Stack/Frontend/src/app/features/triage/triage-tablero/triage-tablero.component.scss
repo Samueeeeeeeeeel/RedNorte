@@ -212,6 +212,12 @@
     border-radius: 6px;
     font-size: 11px;
     font-weight: 700;
+
+    &.general {
+      background: #fff7ed;
+      color: #c2410c;
+      border: 1px dashed #fed7aa;
+    }
   }
 }
 
@@ -249,10 +255,17 @@
     font-weight: 700;
     color: #475569;
     background: #f1f5f9;
-    padding: 8px 12px;
-    border-radius: 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
     text-align: center;
     width: 100%;
+    border: 1px solid #e2e8f0;
+
+    &.in-progress {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-color: #bfdbfe;
+    }
   }
 }
 

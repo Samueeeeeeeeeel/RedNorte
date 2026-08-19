@@ -68,9 +68,9 @@ public class TriageController {
         }
     }
 
-    // Iniciar atención de un paciente (Cambio de estado a EN_ATENCION)
+    // Iniciar atención de un paciente en box (Exclusivo Personal Médico)
     @PutMapping("/{id}/atender")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ADMIN', 'MEDICO', 'Administrador')")
+    @PreAuthorize("hasAnyAuthority('ROLE_MEDICO', 'MEDICO', 'Médico')")
     public ResponseEntity<?> iniciarAtencion(@PathVariable Long id, @RequestBody(required = false) AtencionTriageDTO request) {
         try {
             ListaEsperaResponseDTO response = triageService.iniciarAtencion(id, request);
@@ -83,9 +83,9 @@ public class TriageController {
         }
     }
 
-    // Finalizar atención y dar de alta médica (Cambio de estado a ATENDIDO)
+    // Finalizar atención y dar de alta médica con diagnóstico (Exclusivo Personal Médico)
     @PutMapping("/{id}/alta")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ADMIN', 'MEDICO', 'Administrador')")
+    @PreAuthorize("hasAnyAuthority('ROLE_MEDICO', 'MEDICO', 'Médico')")
     public ResponseEntity<?> darAlta(@PathVariable Long id, @RequestBody(required = false) AtencionTriageDTO request) {
         try {
             ListaEsperaResponseDTO response = triageService.darAlta(id, request);

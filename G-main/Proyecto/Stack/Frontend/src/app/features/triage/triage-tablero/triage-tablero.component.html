@@ -44,7 +44,9 @@
           <div class="patient-subdata">
             <span class="rut-tag">{{ item.rutPaciente }}</span>
             <span class="prev-tag">{{ item.prevision }}</span>
-            <span class="blood-tag">{{ item.grupoSanguineo }}</span>
+            @if (rolActual === 'Médico') {
+              <span class="blood-tag">{{ item.grupoSanguineo || 'N/R' }}</span>
+            }
           </div>
 
           <div class="triage-meta-row">
@@ -63,14 +65,20 @@
           </div>
 
           @if (item.alergias && item.alergias.length > 0) {
-            <div class="alerta-alergias">
-              ⚠️ Alergias: {{ item.alergias.join(', ') }}
-            </div>
+            @if (rolActual === 'Médico') {
+              <div class="alerta-alergias">
+                ⚠️ Alergias Clínicas: {{ item.alergias.join(', ') }}
+              </div>
+            } @else {
+              <div class="alerta-alergias general">
+                ⚠️ Alerta: Paciente con Alergia Registrada
+              </div>
+            }
           }
         </div>
 
         <div class="triage-card-footer">
-          @if (rolActual === 'Médico' || rolActual === 'Administrador') {
+          @if (rolActual === 'Médico') {
             @if (item.estado === 'PENDIENTE') {
               <button class="btn-attend" (click)="iniciarAtencion(item)">
                 ▶ Iniciar Atención
@@ -81,8 +89,8 @@
               </button>
             }
           } @else {
-            <div class="triage-status-info">
-              {{ item.estado === 'PENDIENTE' ? '⏳ En espera de box médico' : '👨‍⚕️ Paciente en atención' }}
+            <div class="triage-status-info" [class.in-progress]="item.estado === 'EN_ATENCION'">
+              {{ item.estado === 'PENDIENTE' ? '⏳ En espera de llamado a box' : '👨‍⚕️ Paciente en atención con médico' }}
             </div>
           }
         </div>

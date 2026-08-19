@@ -56,8 +56,8 @@ Los requisitos funcionales definen los servicios, procesos de negocio y comporta
 | **RF-13** | **Priorización Automática de Espera** | El sistema debe ordenar automáticamente la lista de espera priorizando criticidad clínica (`ALTA` > `MEDIA` > `BAJA`) y antigüedad de ingreso (`fechaIngreso ASC`). | Sistema |
 | **RF-14** | **Cálculo en Tiempo Real del Tiempo de Espera** | El sistema debe calcular y mostrar dinámicamente los minutos transcurridos de espera de cada paciente en sala. | Todos |
 | **RF-15** | **Filtros y Búsqueda en Tablero de Triage** | El usuario debe poder filtrar la lista de espera por nivel de urgencia (Todas, Alta, Media, Baja) o buscar por nombre, RUT o especialidad requerida. | Todos |
-| **RF-16** | **Inicio de Atención Médica en Box** | El médico debe poder tomar un paciente en estado `PENDIENTE` e iniciar su atención, cambiando el estado a `EN_ATENCION` y registrando el profesional y box asignado. | Médico / Admin |
-| **RF-17** | **Finalización de Atención y Alta Médica** | El médico debe poder dar el alta al paciente, registrando el diagnóstico definitivo y tratamiento, marcando el proceso como `ATENDIDO` y registrando fecha de egreso. | Médico / Admin |
+| **RF-16** | **Inicio de Atención Médica en Box** | El médico debe poder tomar un paciente en estado `PENDIENTE` e iniciar su atención en box, cambiando el estado a `EN_ATENCION` y registrando el profesional y box asignado. | Médico |
+| **RF-17** | **Finalización de Atención y Alta Médica** | El médico debe poder dar el alta al paciente, registrando el diagnóstico definitivo y tratamiento, marcando el proceso como `ATENDIDO` y registrando fecha de egreso. | Médico |
 
 ---
 
