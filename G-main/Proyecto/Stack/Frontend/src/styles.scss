@@ -1,3 +1,13 @@
+@import "tailwindcss";
+
+@theme {
+  --color-rednorte-teal: #007c89;
+  --color-rednorte-deep: #005965;
+  --color-rednorte-lime: #c4d600;
+  --color-rednorte-mint: #dff3ef;
+  --font-sans: "DM Sans", "Segoe UI", sans-serif;
+}
+
 /* Global Reset & Base Styles */
 *,
 *::before,
@@ -15,3 +25,4 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
