@@ -1,208 +1,490 @@
-.modern-login-container {
+// Paleta Oficial RedNorte
+$teal-primary: #007c89;
+$teal-deep: #005965;
+$lime-accent: #c4d600;
+$mint-soft: #dff3ef;
+$bg-hero: #eaf6f4;
+$slate-900: #0f172a;
+$slate-800: #1e293b;
+$slate-700: #334155;
+$slate-600: #475569;
+$slate-500: #64748b;
+$slate-400: #94a3b8;
+$slate-200: #e2e8f0;
+$slate-100: #f1f5f9;
+$slate-50: #f8fafc;
+
+.login-page-wrapper {
   display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 100vh;
-  background: linear-gradient(135deg, #e0eafc 0%, #cfdef3 100%);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  padding: 20px;
+  flex-direction: column;
+  min-height: 100vh;
+  background-color: $bg-hero;
+  color: $slate-800;
+  font-family: var(--font-sans, "DM Sans", "Segoe UI", sans-serif);
+  position: relative;
+  overflow-x: hidden;
 }
 
-.modern-login-card {
-  background: #ffffff;
+// ── Header Superior (Estilo Home) ──────────────────────────────
+.login-header {
+  background-color: #ffffff;
+  border-bottom: 1px solid rgba(0, 89, 101, 0.08);
+  position: relative;
+  z-index: 10;
+
+  .login-header-inner {
+    max-width: 80rem;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.5rem;
+
+    @media (min-width: 640px) {
+      padding: 1.25rem 2.5rem;
+    }
+  }
+
+  .brand-logo {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    text-decoration: none;
+    cursor: pointer;
+    user-select: none;
+
+    .brand-badge {
+      display: grid;
+      place-items: center;
+      width: 2.75rem;
+      height: 2.75rem;
+      border-radius: 0.75rem;
+      border-bottom-left-radius: 0.125rem;
+      background-color: $teal-primary;
+      color: #ffffff;
+      font-size: 1.5rem;
+      font-weight: 700;
+      box-shadow: 0 4px 10px rgba(0, 124, 137, 0.25);
+    }
+
+    .brand-title {
+      display: block;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: $teal-deep;
+      line-height: 1.1;
+    }
+
+    .brand-subtitle {
+      display: block;
+      font-size: 0.625rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.22em;
+      color: $slate-400;
+    }
+  }
+
+  .btn-home-return {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 1.1rem;
+    background-color: transparent;
+    border: 1.5px solid rgba(0, 89, 101, 0.15);
+    border-radius: 9999px;
+    color: $teal-deep;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+      background-color: $mint-soft;
+      border-color: $teal-primary;
+      color: $teal-primary;
+      transform: translateY(-1px);
+    }
+  }
+}
+
+// ── Main & Ambient Background ──────────────────────────────────
+.login-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem 1.25rem;
+  position: relative;
+  z-index: 1;
+
+  @media (min-width: 640px) {
+    padding: 3.5rem 2rem;
+  }
+}
+
+.ambient-circle {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: -1;
+
+  &.ambient-circle-1 {
+    width: 32rem;
+    height: 32rem;
+    top: -8rem;
+    right: -8rem;
+    background-color: rgba(255, 255, 255, 0.75);
+    filter: blur(40px);
+  }
+
+  &.ambient-circle-2 {
+    width: 24rem;
+    height: 24rem;
+    bottom: -6rem;
+    left: -6rem;
+    background-color: rgba(223, 243, 239, 0.85);
+    filter: blur(50px);
+  }
+}
+
+// ── Tarjeta de Login RedNorte ───────────────────────────────────
+.login-card-container {
   width: 100%;
-  max-width: 420px;
-  padding: 50px 40px;
-  border-radius: 24px;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+  max-width: 30rem;
+}
+
+.rednorte-login-card {
+  background: #ffffff;
+  border-radius: 1.75rem;
+  border-bottom-left-radius: 3rem;
+  padding: 2rem 1.5rem;
+  box-shadow: 0 20px 50px rgba(0, 89, 101, 0.12), 0 1px 3px rgba(0, 0, 0, 0.05);
+  border: 1px solid rgba(220, 231, 229, 0.8);
   position: relative;
   overflow: hidden;
 
-  /* Borde decorativo superior */
+  @media (min-width: 640px) {
+    padding: 2.5rem 2.25rem;
+  }
+
+  /* Línea superior con gradiente RedNorte */
   &::before {
     content: '';
     position: absolute;
     top: 0;
     left: 0;
     right: 0;
-    height: 6px;
-    background: linear-gradient(90deg, #3498db, #2ecc71);
+    height: 5px;
+    background: linear-gradient(90deg, $teal-primary 0%, $lime-accent 100%);
   }
 }
 
-.logo-container {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 20px;
+// ── Selector de Portales (Pestañas) ───────────────────────────
+.portal-selector-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.375rem;
+  background-color: $slate-100;
+  padding: 0.375rem;
+  border-radius: 1rem;
+  margin-bottom: 1.75rem;
 
-  .logo-icon {
-    width: 50px;
-    height: 50px;
-    background: linear-gradient(135deg, #3498db, #2ecc71);
-    color: white;
-    font-size: 32px;
-    font-weight: bold;
+  .portal-tab {
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    border-radius: 14px;
-    box-shadow: 0 8px 16px rgba(52, 152, 219, 0.3);
-  }
-}
-
-.header-text {
-  text-align: center;
-  margin-bottom: 40px;
-
-  h2 {
-    color: #1e293b;
-    font-size: 24px;
-    font-weight: 700;
-    margin: 0 0 8px 0;
-    letter-spacing: -0.5px;
-  }
-
-  p {
-    color: #64748b;
-    font-size: 15px;
-    margin: 0;
-  }
-}
-
-.error-alert {
-  background-color: #fef2f2;
-  color: #dc2626;
-  padding: 14px 16px;
-  border-radius: 12px;
-  margin-bottom: 20px;
-  font-size: 13px;
-  font-weight: 700;
-  border: 1.5px solid #fca5a5;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  line-height: 1.4;
-  text-align: left;
-  animation: shake 0.3s ease-in-out;
-
-  .alert-icon {
-    flex-shrink: 0;
-    color: #ef4444;
-  }
-}
-
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  20%, 60% { transform: translateX(-5px); }
-  40%, 80% { transform: translateX(5px); }
-}
-
-.modern-form {
-  display: flex;
-  flex-direction: column;
-  gap: 25px;
-}
-
-.input-group {
-  position: relative;
-
-  input {
-    width: 100%;
-    padding: 16px;
-    font-size: 15px;
-    color: #1e293b;
-    background-color: #f8fafc;
-    border: 2px solid transparent;
-    border-radius: 12px;
-    transition: all 0.3s ease;
-    box-sizing: border-box;
-    outline: none;
-
-    &:focus {
-      background-color: #ffffff;
-      border-color: #3498db;
-      box-shadow: 0 0 0 4px rgba(52, 152, 219, 0.1);
-    }
-
-    /* Efecto de label flotante */
-    &:focus ~ label,
-    &:not(:placeholder-shown) ~ label {
-      top: -10px;
-      left: 12px;
-      font-size: 12px;
-      color: #3498db;
-      background: white;
-      padding: 0 6px;
-      border-radius: 4px;
-    }
-  }
-
-  label {
-    position: absolute;
-    top: 16px;
-    left: 16px;
-    font-size: 15px;
-    color: #94a3b8;
-    pointer-events: none;
+    gap: 0.25rem;
+    padding: 0.5rem 0.25rem;
+    border: none;
+    border-radius: 0.75rem;
+    background: transparent;
+    color: $slate-600;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
     transition: all 0.2s ease;
+
+    .tab-icon {
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+
+    .tab-label {
+      font-size: 0.75rem;
+      letter-spacing: -0.01em;
+    }
+
+    &:hover:not(.active) {
+      background-color: rgba(223, 243, 239, 0.7);
+      color: $teal-deep;
+    }
+
+    &.active {
+      background-color: $teal-primary;
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(0, 124, 137, 0.25);
+    }
   }
 }
 
-.btn-submit {
-  margin-top: 10px;
-  background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
-  color: white;
-  border: none;
-  padding: 16px;
-  border-radius: 12px;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
+// ── Encabezado de la Tarjeta ──────────────────────────────────
+.card-header {
   display: flex;
-  justify-content: center;
   align-items: center;
-  gap: 10px;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-  box-shadow: 0 8px 20px rgba(52, 152, 219, 0.3);
+  gap: 1rem;
+  margin-bottom: 1.5rem;
 
-  svg {
-    width: 20px;
-    height: 20px;
-    transition: transform 0.2s ease;
+  .portal-icon-wrapper {
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 1rem;
+    border-bottom-left-radius: 0.25rem;
+    display: grid;
+    place-items: center;
+    background-color: $mint-soft;
+    color: $teal-deep;
+    font-size: 1.75rem;
+    flex-shrink: 0;
+    box-shadow: inset 0 0 0 1px rgba(0, 124, 137, 0.15);
+    transition: all 0.3s ease;
   }
 
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 25px rgba(52, 152, 219, 0.4);
+  .portal-heading {
+    flex: 1;
 
-    svg {
-      transform: translateX(4px);
+    .portal-kicker {
+      display: inline-block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: $teal-primary;
+      background-color: $mint-soft;
+      padding: 0.2rem 0.55rem;
+      border-radius: 9999px;
+      margin-bottom: 0.25rem;
+    }
+
+    .portal-title {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: $teal-deep;
+      line-height: 1.2;
+    }
+
+    .portal-desc {
+      margin: 0.2rem 0 0 0;
+      font-size: 0.8125rem;
+      color: $slate-500;
     }
   }
+}
 
-  &:active {
+// ── Alertas ───────────────────────────────────────────────────
+.rednorte-alert {
+  padding: 0.85rem 1rem;
+  border-radius: 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  line-height: 1.45;
+  margin-bottom: 1.25rem;
+  animation: slideDown 0.25s ease-out;
+
+  &.rednorte-alert-error {
+    background-color: #fef2f2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+
+    .alert-icon {
+      color: #ef4444;
+      flex-shrink: 0;
+      margin-top: 0.05rem;
+    }
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
     transform: translateY(0);
   }
 }
 
-.btn-back-portals {
-  background: transparent;
-  border: 1px dashed #cbd5e1;
-  color: #64748b;
-  padding: 12px 16px;
-  border-radius: 12px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
+// ── Formulario e Inputs ───────────────────────────────────────
+.rednorte-form {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.form-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+
+  .field-label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .field-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: $teal-deep;
+  }
+
+  .input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+
+    .input-icon {
+      position: absolute;
+      left: 1rem;
+      color: $slate-400;
+      display: flex;
+      align-items: center;
+      pointer-events: none;
+      transition: color 0.2s ease;
+    }
+
+    input {
+      width: 100%;
+      padding: 0.875rem 1rem 0.875rem 2.75rem;
+      font-size: 0.875rem;
+      font-family: inherit;
+      color: $slate-800;
+      background-color: $slate-50;
+      border: 1.5px solid #dce7e5;
+      border-radius: 0.875rem;
+      outline: none;
+      transition: all 0.2s ease;
+
+      &::placeholder {
+        color: $slate-400;
+        font-size: 0.8125rem;
+      }
+
+      &:focus {
+        background-color: #ffffff;
+        border-color: $teal-primary;
+        box-shadow: 0 0 0 4px rgba(0, 124, 137, 0.12);
+
+        & ~ .input-icon {
+          color: $teal-primary;
+        }
+      }
+    }
+  }
+}
+
+// ── Botón Principal de Ingreso ─────────────────────────────────
+.btn-rednorte-primary {
+  margin-top: 0.5rem;
+  display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.95rem 1.5rem;
+  background-color: $teal-primary;
+  color: #ffffff;
+  border: none;
+  border-radius: 9999px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 124, 137, 0.25);
   transition: all 0.2s ease;
 
-  &:hover {
-    background-color: #f8fafc;
-    color: #1e293b;
-    border-color: #94a3b8;
+  .arrow-icon {
+    font-size: 1.1rem;
+    font-weight: 700;
+    transition: transform 0.2s ease;
+  }
+
+  &:hover:not(:disabled) {
+    background-color: $teal-deep;
+    box-shadow: 0 10px 25px rgba(0, 89, 101, 0.35);
+    transform: translateY(-2px);
+
+    .arrow-icon {
+      transform: translate(2px, -2px);
+    }
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(0);
+  }
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+}
+
+.spinner-icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// ── Footer de Seguridad y Licencia ────────────────────────────
+.security-badge-footer {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgba(0, 89, 101, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  color: $slate-500;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  text-align: center;
+
+  .shield-icon {
+    font-size: 0.85rem;
+  }
+}
+
+.login-footer {
+  border-top: 1px solid rgba(0, 89, 101, 0.08);
+  background-color: #ffffff;
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  color: $slate-500;
+
+  @media (min-width: 640px) {
+    flex-direction: row;
+    padding: 1.25rem 2.5rem;
   }
 }

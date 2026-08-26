@@ -1,8 +1,27 @@
+// Paleta Oficial RedNorte
+$teal-primary: #007c89;
+$teal-deep: #005965;
+$lime-accent: #c4d600;
+$mint-soft: #dff3ef;
+$bg-hero: #eaf6f4;
+$slate-900: #0f172a;
+$slate-800: #1e293b;
+$slate-700: #334155;
+$slate-600: #475569;
+$slate-500: #64748b;
+$slate-400: #94a3b8;
+$slate-300: #cbd5e1;
+$slate-200: #e2e8f0;
+$slate-100: #f1f5f9;
+$slate-50: #f8fafc;
+
 .card {
   background: white;
-  border-radius: 18px;
-  padding: 25px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.02);
+  border-radius: 20px;
+  border-bottom-left-radius: 36px;
+  padding: 26px 30px;
+  box-shadow: 0 4px 25px rgba(0, 89, 101, 0.05);
+  border: 1px solid rgba(0, 89, 101, 0.08);
 }
 
 .table-header {
@@ -15,25 +34,26 @@
 
   h2 {
     font-size: 20px;
-    color: #0f172a;
+    color: $teal-deep;
     margin: 0 0 4px 0;
     font-weight: 800;
+    letter-spacing: -0.02em;
   }
   .section-desc {
-    color: #64748b;
+    color: $slate-500;
     font-size: 13px;
     margin: 0;
   }
 }
 
 .compliance-badge {
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: $mint-soft;
+  color: $teal-deep;
   font-size: 12px;
   font-weight: 700;
-  padding: 6px 12px;
-  border-radius: 8px;
-  border: 1px solid #bfdbfe;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  border: 1px solid rgba(0, 124, 137, 0.2);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -52,9 +72,9 @@
   }
 
   .tab-btn {
-    background: #f8fafc;
-    border: 2px solid #e2e8f0;
-    border-radius: 14px;
+    background: $slate-50;
+    border: 2px solid #dce7e5;
+    border-radius: 16px;
     padding: 14px 16px;
     display: flex;
     align-items: center;
@@ -75,38 +95,38 @@
 
       strong {
         font-size: 14px;
-        color: #1e293b;
+        color: $teal-deep;
         font-weight: 700;
       }
 
       small {
         font-size: 11px;
-        color: #64748b;
+        color: $slate-500;
       }
     }
 
     &:hover {
       background: #ffffff;
-      border-color: #cbd5e1;
+      border-color: $teal-primary;
       transform: translateY(-2px);
     }
 
     &.active {
       background: #ffffff;
-      border-color: #3b82f6;
-      box-shadow: 0 4px 15px rgba(59, 130, 246, 0.12);
+      border-color: $teal-primary;
+      box-shadow: 0 4px 18px rgba(0, 124, 137, 0.15);
 
       .tab-info strong {
-        color: #2563eb;
+        color: $teal-primary;
       }
     }
   }
 }
 
 .legal-notice-banner {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-left: 4px solid #3b82f6;
+  background: $bg-hero;
+  border: 1px solid rgba(0, 124, 137, 0.15);
+  border-left: 4px solid $teal-primary;
   border-radius: 12px;
   padding: 16px 20px;
   margin-bottom: 25px;
@@ -115,10 +135,9 @@
   align-items: flex-start;
 
   &.staff-banner {
-    border-left-color: #10b981;
-    background: #f0fdf4;
-    border-color: #dcfce7;
-    border-left: 4px solid #10b981;
+    border-left-color: $teal-deep;
+    background: $mint-soft;
+    border-color: rgba(0, 124, 137, 0.2);
   }
 
   .notice-icon {
@@ -129,13 +148,13 @@
   .notice-text {
     strong {
       display: block;
-      color: #1e293b;
+      color: $teal-deep;
       font-size: 14px;
       margin-bottom: 4px;
     }
     p {
       margin: 0;
-      color: #64748b;
+      color: $slate-600;
       font-size: 13px;
       line-height: 1.5;
     }
@@ -158,22 +177,22 @@
   flex-direction: column;
   gap: 8px;
 
-  label { font-size: 13px; font-weight: 700; color: #0f172a; }
+  label { font-size: 13px; font-weight: 700; color: $teal-deep; }
 
   input, select {
     padding: 12px 14px;
-    border: 1px solid #e2e8f0;
+    border: 1.5px solid #dce7e5;
     border-radius: 10px;
     font-size: 14px;
-    background-color: #f8fafc;
+    background-color: $slate-50;
     outline: none;
-    color: #0f172a;
+    color: $slate-800;
     transition: all 0.2s;
 
     &:focus {
-      border-color: #3b82f6;
+      border-color: $teal-primary;
       background-color: #ffffff;
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+      box-shadow: 0 0 0 3px rgba(0, 124, 137, 0.12);
     }
 
     &.has-error {
@@ -183,18 +202,18 @@
   }
 }
 
-.error-text { color: #ef4444; font-size: 11px; font-weight: 700; }
+.error-text { color: #dc2626; font-size: 11px; font-weight: 700; }
 
 .form-actions {
   display: flex;
   justify-content: flex-end;
   gap: 12px;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid rgba(0, 89, 101, 0.08);
   padding-top: 20px;
 
   button {
     padding: 12px 24px;
-    border-radius: 10px;
+    border-radius: 9999px;
     font-weight: 700;
     cursor: pointer;
     font-size: 14px;
@@ -202,21 +221,22 @@
   }
   .btn-cancel {
     background: transparent;
-    border: 1px solid #e2e8f0;
-    color: #64748b;
-    &:hover { background: #f1f5f9; }
+    border: 1.5px solid rgba(0, 89, 101, 0.15);
+    color: $slate-600;
+    &:hover { background: $mint-soft; color: $teal-deep; }
   }
   .btn-save {
-    background: linear-gradient(135deg, #3498db, #2ecc71);
+    background: $teal-primary;
     border: none;
     color: white;
-    box-shadow: 0 4px 15px rgba(52, 152, 219, 0.25);
+    box-shadow: 0 4px 15px rgba(0, 124, 137, 0.25);
     &:hover {
+      background: $teal-deep;
       transform: translateY(-2px);
-      box-shadow: 0 6px 20px rgba(52, 152, 219, 0.35);
+      box-shadow: 0 6px 20px rgba(0, 89, 101, 0.35);
     }
     &:disabled {
-      background: #cbd5e1;
+      background: $slate-200;
       cursor: not-allowed;
       box-shadow: none;
       transform: none;
@@ -257,4 +277,3 @@
     }
   }
 }
-

@@ -20,6 +20,7 @@ export class Login implements OnInit {
 
   // Variable para mostrar errores si pone mal la clave
   mensajeError: string = '';
+  cargando: boolean = false;
 
   // Mapeo estricto de roles permitidos para cada portal
   private readonly ROLES_POR_PORTAL: { [key: string]: string[] } = {
@@ -27,6 +28,12 @@ export class Login implements OnInit {
     'Admisión': ['ROLE_ADMISION', 'ADMISION', 'Admisión'],
     'Administrador': ['ROLE_ADMIN', 'ADMIN', 'Administrador']
   };
+
+  portalesDisponibles = [
+    { id: 'Médico', nombre: 'Médico', icono: '🩺', desc: 'Atención clínica', badge: 'Personal Médico' },
+    { id: 'Admisión', nombre: 'Admisión', icono: '▤', desc: 'Recepción y triage', badge: 'Admisión y Triage' },
+    { id: 'Administrador', nombre: 'Administrador', icono: '⚙', desc: 'Gestión del sistema', badge: 'Administración' }
+  ];
 
   constructor(
     private router: Router,
@@ -37,7 +44,20 @@ export class Login implements OnInit {
   ngOnInit() {
     // Cuando la pantalla carga, leemos qué opción eligió en el Home
     const guardado = localStorage.getItem('portalSeleccionado');
-    if (guardado) this.portalSeleccionado = guardado;
+    if (guardado && this.portalesDisponibles.some(p => p.id === guardado)) {
+      this.portalSeleccionado = guardado;
+    }
+  }
+
+  seleccionarPortal(portal: string) {
+    this.portalSeleccionado = portal;
+    localStorage.setItem('portalSeleccionado', portal);
+    this.mensajeError = '';
+    this.cdr.detectChanges();
+  }
+
+  get portalActualInfo() {
+    return this.portalesDisponibles.find(p => p.id === this.portalSeleccionado) || this.portalesDisponibles[0];
   }
 
   volverAlHome() {
@@ -56,6 +76,8 @@ export class Login implements OnInit {
       return;
     }
 
+    this.cargando = true;
+
     // 1. Armamos el paquete de datos para Spring Boot
     const body = {
       email: inputLimpio.includes('@') ? inputLimpio : null,
@@ -66,6 +88,7 @@ export class Login implements OnInit {
     // 2. Disparamos la petición real al Backend
     this.http.post('http://localhost:8080/api/auth/login', body).subscribe({
       next: (respuesta: any) => {
+        this.cargando = false;
         console.log('¡Conectado exitosamente!', respuesta);
         
         // 3. Validación estricta de exclusividad de portal:
@@ -90,6 +113,7 @@ export class Login implements OnInit {
         this.router.navigate(['/dashboard']);
       },
       error: (error) => {
+        this.cargando = false;
         console.error('El backend rechazó el acceso:', error);
         this.mensajeError = 'Credenciales incorrectas. Revisa tu usuario y contraseña.';
         this.cdr.detectChanges();

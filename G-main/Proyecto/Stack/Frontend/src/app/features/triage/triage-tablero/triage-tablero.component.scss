@@ -1,3 +1,20 @@
+// Paleta Oficial RedNorte
+$teal-primary: #007c89;
+$teal-deep: #005965;
+$lime-accent: #c4d600;
+$mint-soft: #dff3ef;
+$bg-hero: #eaf6f4;
+$slate-900: #0f172a;
+$slate-800: #1e293b;
+$slate-700: #334155;
+$slate-600: #475569;
+$slate-500: #64748b;
+$slate-400: #94a3b8;
+$slate-300: #cbd5e1;
+$slate-200: #e2e8f0;
+$slate-100: #f1f5f9;
+$slate-50: #f8fafc;
+
 .triage-section {
   display: flex;
   flex-direction: column;
@@ -6,9 +23,11 @@
 
 .card {
   background: white;
-  border-radius: 18px;
-  padding: 25px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.02);
+  border-radius: 20px;
+  border-bottom-left-radius: 36px;
+  padding: 25px 28px;
+  box-shadow: 0 4px 25px rgba(0, 89, 101, 0.05);
+  border: 1px solid rgba(0, 89, 101, 0.08);
 }
 
 .triage-header {
@@ -18,8 +37,8 @@
   flex-wrap: wrap;
   gap: 20px;
 
-  h2 { margin: 0; color: #0f172a; font-size: 20px; font-weight: 800; }
-  .section-desc { color: #64748b; font-size: 13px; margin: 4px 0 0 0; }
+  h2 { margin: 0; color: $teal-deep; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+  .section-desc { color: $slate-500; font-size: 13px; margin: 4px 0 0 0; }
 
   .triage-controls {
     display: flex;
@@ -35,15 +54,17 @@
   gap: 8px;
   font-weight: 700;
   font-size: 13px;
-  color: #334155;
+  color: $teal-deep;
 
   select {
-    padding: 8px 12px;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    background: #f8fafc;
+    padding: 8px 14px;
+    border: 1.5px solid #dce7e5;
+    border-radius: 9999px;
+    background: $slate-50;
     font-weight: 600;
     outline: none;
+    transition: all 0.2s;
+    &:focus { border-color: $teal-primary; }
   }
 }
 
@@ -54,38 +75,41 @@
   input {
     width: 100%;
     box-sizing: border-box;
-    padding: 8px 14px;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
+    padding: 8px 16px;
+    border: 1.5px solid #dce7e5;
+    border-radius: 9999px;
     font-size: 13px;
-    background-color: #f8fafc;
+    background-color: $slate-50;
     outline: none;
+    transition: all 0.2s;
 
     &:focus {
-      border-color: #3b82f6;
+      border-color: $teal-primary;
       background-color: #ffffff;
+      box-shadow: 0 0 0 3px rgba(0, 124, 137, 0.12);
     }
   }
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #3498db, #2ecc71);
+  background: $teal-primary;
   color: white;
   border: none;
-  padding: 10px 18px;
-  border-radius: 10px;
+  padding: 10px 20px;
+  border-radius: 9999px;
   font-weight: 700;
   font-size: 13px;
   cursor: pointer;
-  box-shadow: 0 4px 15px rgba(52, 152, 219, 0.25);
+  box-shadow: 0 4px 15px rgba(0, 124, 137, 0.25);
   transition: all 0.2s;
 
   &:hover {
+    background: $teal-deep;
     transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(52, 152, 219, 0.35);
+    box-shadow: 0 6px 20px rgba(0, 89, 101, 0.35);
   }
   &:disabled {
-    background: #cbd5e1;
+    background: $slate-200;
     cursor: not-allowed;
     transform: none;
     box-shadow: none;
@@ -100,30 +124,31 @@
 
 .triage-card {
   background: #ffffff;
-  border-radius: 18px;
+  border-radius: 20px;
+  border-bottom-left-radius: 30px;
   padding: 22px;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 4px 20px rgba(0, 89, 101, 0.05);
   display: flex;
   flex-direction: column;
   gap: 15px;
-  border: 2px solid transparent;
-  transition: all 0.3s;
+  border: 1.5px solid #dce7e5;
+  transition: all 0.3s ease;
 
   &:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.08);
+    transform: translateY(-3px);
+    box-shadow: 0 12px 30px rgba(0, 89, 101, 0.1);
   }
 
   &.urgencia-alta {
-    border-color: #f87171;
+    border-color: #fca5a5;
     background: linear-gradient(180deg, #fff5f5 0%, #ffffff 25%);
   }
   &.urgencia-media {
-    border-color: #facc15;
+    border-color: #fde047;
     background: linear-gradient(180deg, #fefce8 0%, #ffffff 25%);
   }
   &.urgencia-baja {
-    border-color: #4ade80;
+    border-color: #86efac;
     background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 25%);
   }
 }
@@ -134,22 +159,22 @@
   align-items: center;
 
   .urgencia-badge {
-    padding: 6px 14px;
-    border-radius: 8px;
+    padding: 5px 12px;
+    border-radius: 9999px;
     font-size: 11px;
     font-weight: 800;
     letter-spacing: 0.5px;
 
-    &.alta { background: #ef4444; color: white; box-shadow: 0 4px 10px rgba(239, 68, 68, 0.3); }
-    &.media { background: #eab308; color: white; box-shadow: 0 4px 10px rgba(234, 179, 8, 0.3); }
-    &.baja { background: #16a34a; color: white; box-shadow: 0 4px 10px rgba(22, 163, 74, 0.3); }
+    &.alta { background: #ef4444; color: white; }
+    &.media { background: #ca8a04; color: white; }
+    &.baja { background: #16a34a; color: white; }
   }
 
   .estado-tag {
     font-size: 12px;
     font-weight: 700;
     &.pendiente { color: #d97706; }
-    &.en_atencion { color: #2563eb; }
+    &.en_atencion { color: $teal-primary; }
   }
 }
 
@@ -160,9 +185,9 @@
 
   .paciente-name {
     margin: 0;
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 800;
-    color: #0f172a;
+    color: $teal-deep;
   }
 
   .patient-subdata {
@@ -176,8 +201,8 @@
       padding: 3px 8px;
       border-radius: 6px;
     }
-    .rut-tag { background: #f1f5f9; color: #475569; font-family: monospace; }
-    .prev-tag { background: #e0f2fe; color: #0284c7; }
+    .rut-tag { background: $slate-100; color: $slate-600; font-family: monospace; }
+    .prev-tag { background: $mint-soft; color: $teal-deep; }
     .sex-tag { background: #f3e8ff; color: #7e22ce; }
     .blood-tag { background: #fee2e2; color: #dc2626; }
   }
@@ -186,24 +211,25 @@
     display: flex;
     justify-content: space-between;
     font-size: 13px;
-    border-bottom: 1px dashed #f1f5f9;
+    border-bottom: 1px dashed rgba(0, 89, 101, 0.08);
     padding-bottom: 6px;
 
-    .meta-label { color: #64748b; font-weight: 600; }
-    .meta-val { font-weight: 700; color: #0f172a; }
-    .especialidad-val { color: #2563eb; }
+    .meta-label { color: $slate-500; font-weight: 600; }
+    .meta-val { font-weight: 700; color: $teal-deep; }
+    .especialidad-val { color: $teal-primary; }
     .wait-time { color: #dc2626; }
   }
 
   .motivo-box {
-    background: #f8fafc;
+    background: $slate-50;
     padding: 10px 12px;
-    border-radius: 8px;
+    border-radius: 10px;
     font-size: 12px;
-    color: #334155;
+    color: $slate-700;
     line-height: 1.4;
+    border: 1px solid #e2e8f0;
 
-    strong { display: block; margin-bottom: 4px; color: #0f172a; }
+    strong { display: block; margin-bottom: 4px; color: $teal-deep; }
     p { margin: 0; }
   }
 
@@ -232,7 +258,7 @@
   button {
     width: 100%;
     padding: 10px;
-    border-radius: 10px;
+    border-radius: 9999px;
     font-weight: 700;
     font-size: 13px;
     cursor: pointer;
@@ -241,9 +267,9 @@
   }
 
   .btn-attend {
-    background: #2563eb;
+    background: $teal-primary;
     color: white;
-    &:hover { background: #1d4ed8; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3); }
+    &:hover { background: $teal-deep; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0, 124, 137, 0.3); }
   }
 
   .btn-alta {
@@ -255,18 +281,18 @@
   .triage-status-info {
     font-size: 12px;
     font-weight: 700;
-    color: #475569;
-    background: #f1f5f9;
+    color: $slate-600;
+    background: $slate-100;
     padding: 10px 12px;
-    border-radius: 10px;
+    border-radius: 9999px;
     text-align: center;
     width: 100%;
-    border: 1px solid #e2e8f0;
+    border: 1px solid $slate-200;
 
     &.in-progress {
-      background: #eff6ff;
-      color: #1d4ed8;
-      border-color: #bfdbfe;
+      background: $mint-soft;
+      color: $teal-deep;
+      border-color: rgba(0, 124, 137, 0.2);
     }
   }
 }
@@ -274,7 +300,7 @@
 .empty-state {
   text-align: center;
   padding: 40px;
-  color: #64748b;
+  color: $slate-500;
   font-weight: 600;
 }
 
@@ -287,7 +313,7 @@
   left: 0;
   width: 100vw;
   height: 100vh;
-  background: rgba(15, 23, 42, 0.6);
+  background: rgba(0, 89, 101, 0.5);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
@@ -299,21 +325,23 @@
   background: white;
   width: 90%;
   max-width: 550px;
-  border-radius: 20px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  border-radius: 24px;
+  border-bottom-left-radius: 36px;
+  box-shadow: 0 20px 60px rgba(0, 89, 101, 0.2);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  border: 1px solid rgba(0, 89, 101, 0.1);
 }
 
 .modal-header {
   padding: 20px 25px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid rgba(0, 89, 101, 0.08);
   display: flex;
   justify-content: space-between;
   align-items: center;
 
-  h3 { margin: 0; font-size: 18px; font-weight: 800; color: #0f172a; }
+  h3 { margin: 0; font-size: 18px; font-weight: 800; color: $teal-deep; }
 
   .btn-close {
     background: transparent;
@@ -321,8 +349,8 @@
     font-size: 24px;
     font-weight: bold;
     cursor: pointer;
-    color: #94a3b8;
-    &:hover { color: #0f172a; }
+    color: $slate-400;
+    &:hover { color: $teal-deep; }
   }
 }
 
@@ -340,39 +368,40 @@
   flex-direction: column;
   gap: 8px;
 
-  label { font-size: 13px; font-weight: 700; color: #0f172a; }
+  label { font-size: 13px; font-weight: 700; color: $teal-deep; }
 
   select {
     padding: 12px 14px;
-    border: 1px solid #e2e8f0;
+    border: 1.5px solid #dce7e5;
     border-radius: 10px;
     font-size: 14px;
-    background-color: #f8fafc;
+    background-color: $slate-50;
     outline: none;
+    &:focus { border-color: $teal-primary; }
   }
 }
 
 .modal-textarea {
   width: 100%;
   padding: 12px 14px;
-  border: 1px solid #e2e8f0;
+  border: 1.5px solid #dce7e5;
   border-radius: 10px;
   outline: none;
   font-family: inherit;
   font-size: 14px;
   resize: vertical;
-  background: #f8fafc;
-  &:focus { border-color: #3b82f6; background: white; }
+  background: $slate-50;
+  &:focus { border-color: $teal-primary; background: white; }
 }
 
 .patient-summary-box {
-  background: #eff6ff;
+  background: $bg-hero;
   padding: 14px;
-  border-radius: 10px;
-  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 124, 137, 0.15);
 
-  h4 { margin: 0 0 4px 0; color: #1e40af; font-size: 16px; }
-  p { margin: 0; font-size: 13px; color: #3b82f6; }
+  h4 { margin: 0 0 4px 0; color: $teal-deep; font-size: 16px; }
+  p { margin: 0; font-size: 13px; color: $teal-primary; }
 }
 
 .urgencia-selector {
@@ -386,45 +415,47 @@
     gap: 10px;
     padding: 10px 14px;
     border-radius: 10px;
-    border: 1px solid #e2e8f0;
+    border: 1.5px solid #dce7e5;
     cursor: pointer;
     font-size: 13px;
     font-weight: 700;
     transition: all 0.2s;
 
     &.selected {
-      border-color: #3b82f6;
-      background: #eff6ff;
+      border-color: $teal-primary;
+      background: $mint-soft;
+      color: $teal-deep;
     }
   }
 }
 
 .modal-footer {
   padding: 18px 25px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid rgba(0, 89, 101, 0.08);
   display: flex;
   justify-content: flex-end;
   gap: 12px;
 
   button {
     padding: 10px 20px;
-    border-radius: 10px;
+    border-radius: 9999px;
     font-weight: 700;
     cursor: pointer;
     font-size: 14px;
+    transition: all 0.2s;
   }
   .btn-cancel {
     background: transparent;
-    border: 1px solid #e2e8f0;
-    color: #64748b;
-    &:hover { background: #f1f5f9; }
+    border: 1.5px solid rgba(0, 89, 101, 0.15);
+    color: $slate-600;
+    &:hover { background: $mint-soft; color: $teal-deep; }
   }
   .btn-alta {
-    background: #16a34a;
+    background: $teal-primary;
     color: white;
     border: none;
-    &:hover { background: #15803d; }
-    &:disabled { background: #cbd5e1; cursor: not-allowed; }
+    &:hover { background: $teal-deep; }
+    &:disabled { background: $slate-200; cursor: not-allowed; }
   }
 }
 
@@ -498,4 +529,3 @@
     }
   }
 }
-

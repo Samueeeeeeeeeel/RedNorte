@@ -1,42 +1,144 @@
-<div class="modern-login-container">
-    <div class="modern-login-card">
-        <div class="logo-container">
-            <div class="logo-icon">
-                <svg viewBox="0 0 24 24" width="28" height="28" stroke="white" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-            </div>
-        </div>
-        <div class="header-text">
-            <h2>Portal {{ portalSeleccionado }}</h2>
-            <p>Clínica RedNorte</p>
+<div class="login-page-wrapper">
+  <!-- Header de navegación superior similar al Home -->
+  <header class="login-header">
+    <div class="login-header-inner">
+      <a (click)="volverAlHome()" class="brand-logo" role="button" tabindex="0">
+        <span class="brand-badge">+</span>
+        <span>
+          <strong class="brand-title">RedNorte</strong>
+          <small class="brand-subtitle">Salud conectada</small>
+        </span>
+      </a>
+
+      <button type="button" class="btn-home-return" (click)="volverAlHome()">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        <span>Volver al inicio</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Contenedor Principal con estilo Hero RedNorte -->
+  <main class="login-main">
+    <!-- Círculos decorativos de fondo acordes al Home -->
+    <div class="ambient-circle ambient-circle-1"></div>
+    <div class="ambient-circle ambient-circle-2"></div>
+
+    <div class="login-card-container">
+      <div class="rednorte-login-card">
+        
+        <!-- Pestañas Selectoras de Portal (Médico / Admisión / Administrador) -->
+        <div class="portal-selector-tabs" role="tablist" aria-label="Seleccionar Portal">
+          @for (portal of portalesDisponibles; track portal.id) {
+            <button 
+              type="button" 
+              class="portal-tab" 
+              [class.active]="portalSeleccionado === portal.id"
+              (click)="seleccionarPortal(portal.id)"
+              role="tab"
+              [attr.aria-selected]="portalSeleccionado === portal.id">
+              <span class="tab-icon">{{ portal.icono }}</span>
+              <span class="tab-label">{{ portal.nombre }}</span>
+            </button>
+          }
         </div>
 
+        <!-- Encabezado de la Tarjeta con Identidad Visual RedNorte -->
+        <div class="card-header">
+          <div class="portal-icon-wrapper" [attr.data-portal]="portalSeleccionado">
+            <span class="portal-symbol">{{ portalActualInfo.icono }}</span>
+          </div>
+
+          <div class="portal-heading">
+            <span class="portal-kicker">{{ portalActualInfo.badge }}</span>
+            <h1 class="portal-title">Portal {{ portalSeleccionado }}</h1>
+            <p class="portal-desc">{{ portalActualInfo.desc }}</p>
+          </div>
+        </div>
+
+        <!-- Mensaje de Error con diseño RedNorte -->
         @if (mensajeError) {
-            <div class="error-alert">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="alert-icon"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                <span>{{ mensajeError }}</span>
-            </div>
+          <div class="rednorte-alert rednorte-alert-error" role="alert">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="alert-icon">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            <span>{{ mensajeError }}</span>
+          </div>
         }
 
-        <form class="modern-form" (ngSubmit)="iniciarSesion()">
-            <div class="input-group">
-                <input type="text" id="email" name="email" [(ngModel)]="emailOrRut" placeholder=" " autocomplete="username">
-                <label for="email">Correo electrónico o RUT</label>
+        <!-- Formulario de Acceso -->
+        <form class="rednorte-form" (ngSubmit)="iniciarSesion()">
+          <div class="form-field-group">
+            <label for="emailOrRut" class="field-label">Correo institucional o RUT</label>
+            <div class="input-wrapper">
+              <span class="input-icon">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+              </span>
+              <input 
+                type="text" 
+                id="emailOrRut" 
+                name="emailOrRut" 
+                [(ngModel)]="emailOrRut" 
+                placeholder="ej. usuario@rednorte.cl o 12345678-9" 
+                autocomplete="username"
+                required>
             </div>
+          </div>
 
-            <div class="input-group">
-                <input type="password" id="password" name="password" [(ngModel)]="password" placeholder=" " autocomplete="current-password">
-                <label for="password">Contraseña</label>
+          <div class="form-field-group">
+            <div class="field-label-row">
+              <label for="password" class="field-label">Contraseña</label>
             </div>
+            <div class="input-wrapper">
+              <span class="input-icon">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+              </span>
+              <input 
+                type="password" 
+                id="password" 
+                name="password" 
+                [(ngModel)]="password" 
+                placeholder="Ingresa tu contraseña" 
+                autocomplete="current-password"
+                required>
+            </div>
+          </div>
 
-            <button type="submit" class="btn-submit">
-                <span>Ingresar al sistema</span>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
-            </button>
-
-            <button type="button" class="btn-back-portals" (click)="volverAlHome()">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-                <span>Cambiar de Portal</span>
-            </button>
+          <!-- Botón de Ingreso Principal RedNorte -->
+          <button type="submit" class="btn-rednorte-primary" [disabled]="cargando">
+            @if (cargando) {
+              <span class="spinner-icon"></span>
+              <span>Validando acceso...</span>
+            } @else {
+              <span>Ingresar a {{ portalSeleccionado }}</span>
+              <span class="arrow-icon">↗</span>
+            }
+          </button>
         </form>
+
+        <!-- Indicador de Seguridad JWT -->
+        <div class="security-badge-footer">
+          <span class="shield-icon">🔒</span>
+          <span>Autenticación clínica segura con JWT & Spring Security</span>
+        </div>
+
+      </div>
     </div>
+  </main>
+
+  <!-- Footer inferior igual al Home -->
+  <footer class="login-footer">
+    <span>© 2026 RedNorte</span>
+    <span>Salud conectada para todos</span>
+  </footer>
 </div>
