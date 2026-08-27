@@ -135,7 +135,7 @@
           [rolActual]="rolActual"
           (onVerDetalle)="verDetallePaciente($event)"
           (onIngresarTriage)="ingresarTriage($event)"
-          (onToggleEstado)="toggleEstadoPaciente($event)">
+          (onToggleEstado)="solicitarCambioEstado($event)">
         </app-paciente-lista>
       }
 
@@ -164,6 +164,7 @@
       @if (vistaActual === 'registro') {
         <app-paciente-registro
           [rolActual]="rolActual"
+          [registroEnProceso]="registroEnProceso"
           (onRegistrar)="registrarNuevoPaciente($event)"
           (onCancelar)="cambiarVista('listado')">
         </app-paciente-registro>
@@ -181,6 +182,27 @@
       }
     </div>
   </main>
+
+  @if (modalCambioEstadoAbierto && pacienteCambioEstado) {
+  <div class="modal-overlay" (click)="cancelarCambioEstado()">
+    <div class="modal-card confirmation-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h3>{{ pacienteCambioEstado.estado ? 'Desactivar paciente' : 'Activar paciente' }}</h3>
+          <p class="modal-subtitle">Confirmación de cambio de estado</p>
+        </div>
+        <button type="button" class="btn-close" (click)="cancelarCambioEstado()">×</button>
+      </div>
+      <div class="modal-body">
+        <p>¿Deseas {{ pacienteCambioEstado.estado ? 'desactivar' : 'activar' }} a {{ pacienteCambioEstado.nombre }}?</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="cancelarCambioEstado()">Cancelar</button>
+        <button type="button" class="btn-save-pass" (click)="confirmarCambioEstado()">Confirmar</button>
+      </div>
+    </div>
+  </div>
+  }
 
   <!-- Modal de Gestión de Cuenta y Cambio de Contraseña -->
   @if (modalGestionCuentaAbierto) {

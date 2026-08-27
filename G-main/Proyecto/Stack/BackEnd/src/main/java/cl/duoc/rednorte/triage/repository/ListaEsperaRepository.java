@@ -1,6 +1,7 @@
 package cl.duoc.rednorte.triage.repository;
 
 import cl.duoc.rednorte.triage.model.ListaEspera;
+import cl.duoc.rednorte.paciente.model.Paciente;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
@@ -24,4 +25,6 @@ public interface ListaEsperaRepository extends JpaRepository<ListaEspera, Long> 
     long countByEstado(String estado);
 
     long countByNivelUrgenciaAndEstadoIn(String nivelUrgencia, List<String> estados);
+
+    void deleteByPaciente(Paciente paciente);
 }

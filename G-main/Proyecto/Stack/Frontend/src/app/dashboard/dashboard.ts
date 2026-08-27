@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { finalize, timeout } from 'rxjs';
 
 // Core Services
 import { PacienteService } from '../core/services/paciente.service';
@@ -47,12 +48,15 @@ export class Dashboard implements OnInit {
   };
 
   nombreUsuario: string = '';
+  registroEnProceso = false;
   mensajeExito: string = '';
   mensajeError: string = '';
   menuMovilAbierto: boolean = false;
 
   // Estado del Modal "Gestionar tu Cuenta"
   modalGestionCuentaAbierto: boolean = false;
+  modalCambioEstadoAbierto: boolean = false;
+  pacienteCambioEstado: any = null;
   guardandoPass: boolean = false;
   errorCambioPass: string = '';
   formPassword = {
@@ -102,7 +106,10 @@ export class Dashboard implements OnInit {
   cargarPacientes() {
     this.pacienteService.listarPacientes().subscribe({
       next: (data) => {
-        this.pacientes = data;
+        this.pacientes = data.map(paciente => ({
+          ...paciente,
+          estado: paciente.estado === true || paciente.estado === 1 || paciente.estado === '1'
+        }));
       },
       error: () => {
         this.mostrarError('Error al conectar con el servidor para cargar pacientes.');
@@ -139,22 +146,50 @@ export class Dashboard implements OnInit {
     });
   }
 
+  solicitarCambioEstado(paciente: any) {
+    this.pacienteCambioEstado = paciente;
+    this.modalCambioEstadoAbierto = true;
+  }
+
+  cancelarCambioEstado() {
+    this.modalCambioEstadoAbierto = false;
+    this.pacienteCambioEstado = null;
+  }
+
+  confirmarCambioEstado() {
+    const paciente = this.pacienteCambioEstado;
+    this.cancelarCambioEstado();
+    if (paciente) {
+      this.toggleEstadoPaciente(paciente);
+    }
+  }
+
   toggleEstadoPaciente(paciente: any) {
     const nuevoEstado = !paciente.estado;
     const accion = nuevoEstado ? this.pacienteService.activarPaciente(paciente.rut) : this.pacienteService.desactivarPaciente(paciente.rut);
+    this.actualizarEstadoEnLista(paciente.rut, nuevoEstado);
 
     accion.subscribe({
       next: () => {
-        paciente.estado = nuevoEstado;
         this.mostrarExito(`Paciente ${nuevoEstado ? 'activado' : 'desactivado'} correctamente.`);
       },
       error: (err) => {
+        this.actualizarEstadoEnLista(paciente.rut, !nuevoEstado);
         this.mostrarError(err.error?.mensaje || 'Error al cambiar estado del paciente.');
       }
     });
   }
 
+  private actualizarEstadoEnLista(rut: string, estado: boolean) {
+    this.pacientes = this.pacientes.map(paciente =>
+      paciente.rut === rut ? { ...paciente, estado } : paciente
+    );
+  }
+
   registrarNuevoPaciente(data: any) {
+    if (this.registroEnProceso) return;
+    this.registroEnProceso = true;
+
     if (data.tipo === 'MEDICO' || data.tipo === 'ADMISION') {
       const payload = {
         rut: data.rut,
@@ -163,14 +198,14 @@ export class Dashboard implements OnInit {
         contrasena: data.contrasena
       };
 
-      this.pacienteService.registrarPersonalAdmin(payload, data.rol).subscribe({
+      this.pacienteService.registrarPersonalAdmin(payload, data.rol).pipe(timeout(10000), finalize(() => this.registroEnProceso = false)).subscribe({
         next: () => {
           const cargo = data.tipo === 'MEDICO' ? 'Médico Institucional' : 'Personal de Admisión';
           this.mostrarExito(`¡${cargo} (${data.nombre}) dado de alta exitosamente!`);
           this.vistaActual = 'listado';
         },
         error: (err) => {
-          this.mostrarError(err.error?.mensaje || err.error?.error || 'Error al registrar funcionario.');
+          this.mostrarError(err.error?.mensaje || err.error?.error || 'La solicitud tardó demasiado o no se pudo registrar el funcionario.');
         }
       });
       return;
@@ -192,14 +227,14 @@ export class Dashboard implements OnInit {
       enfermedadesCronicas: data.enfermedadesCronicas || []
     };
 
-    this.pacienteService.registrarPaciente(payload).subscribe({
+    this.pacienteService.registrarPaciente(payload).pipe(timeout(10000), finalize(() => this.registroEnProceso = false)).subscribe({
       next: () => {
         this.mostrarExito('¡Paciente registrado con éxito!');
         this.cargarPacientes();
         this.vistaActual = 'listado';
       },
       error: (err) => {
-        this.mostrarError(err.error?.mensaje || err.error?.error || 'Error al registrar paciente.');
+        this.mostrarError(err.error?.mensaje || err.error?.error || 'La solicitud tardó demasiado o no se pudo registrar el paciente.');
       }
     });
   }

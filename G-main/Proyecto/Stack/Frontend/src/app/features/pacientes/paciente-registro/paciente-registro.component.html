@@ -57,7 +57,7 @@
     </div>
   </div>
 
-  <form class="registro-form" #registroForm="ngForm" (ngSubmit)="registroForm.form.valid && submitRegistro()">
+  <form class="registro-form" novalidate>
     <div class="form-grid">
       <!-- RUT -->
       <div class="form-group">
@@ -142,8 +142,8 @@
 
     <div class="form-actions">
       <button type="button" class="btn-cancel" (click)="cancelar()">Cancelar</button>
-      <button type="submit" class="btn-save" [disabled]="!registroForm.valid">
-        {{ tipoUsuario === 'PACIENTE' ? '✓ Registrar y Crear Ficha Administrativa' : (tipoUsuario === 'MEDICO' ? '✓ Dar de Alta Médico Institucional' : '✓ Dar de Alta Personal de Admisión') }}
+      <button type="button" class="btn-save" [disabled]="registroEnProceso" (click)="submitRegistro()">
+        {{ registroEnProceso ? 'Creando...' : (tipoUsuario === 'PACIENTE' ? 'Crear Paciente' : (tipoUsuario === 'MEDICO' ? 'Crear Medico' : 'Crear Personal')) }}
       </button>
     </div>
   </form>

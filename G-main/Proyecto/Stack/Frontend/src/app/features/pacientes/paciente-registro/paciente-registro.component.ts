@@ -10,6 +10,7 @@ import { FormsModule } from '@angular/forms';
 })
 export class PacienteRegistroComponent {
   @Input() rolActual: string = 'Administrador';
+  @Input() registroEnProceso = false;
   @Output() onRegistrar = new EventEmitter<any>();
   @Output() onCancelar = new EventEmitter<void>();
 
@@ -81,8 +82,18 @@ export class PacienteRegistroComponent {
   }
 
   submitRegistro() {
+    this.erroresRegistro = {};
     this.validarRutEnTiempoReal();
-    if (this.erroresRegistro['rut']) return;
+
+    const nombreValido = Boolean(this.nuevoUsuario.nombre?.trim());
+    const emailValido = Boolean(this.nuevoUsuario.email?.trim());
+    const contrasenaValida = this.tipoUsuario === 'PACIENTE' || Boolean(this.nuevoUsuario.contrasena?.trim());
+    const previsionValida = this.tipoUsuario !== 'PACIENTE' || Boolean(this.nuevoUsuario.prevision?.trim());
+
+    if (this.erroresRegistro['rut'] || !nombreValido || !emailValido || !contrasenaValida || !previsionValida) {
+      this.mostrarErroresCampos();
+      return;
+    }
 
     if (this.tipoUsuario === 'PACIENTE') {
       const payload = {
@@ -115,5 +126,27 @@ export class PacienteRegistroComponent {
 
   cancelar() {
     this.onCancelar.emit();
+  }
+
+  private mostrarErroresCampos() {
+    if (!this.nuevoUsuario.nombre?.trim()) {
+      this.erroresRegistro['nombre'] = 'El nombre es obligatorio';
+    } else if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ.\s]+$/.test(this.nuevoUsuario.nombre.trim())) {
+      this.erroresRegistro['nombre'] = 'Ingresa un nombre válido (solo letras)';
+    }
+
+    if (!this.nuevoUsuario.email?.trim()) {
+      this.erroresRegistro['email'] = 'El correo es obligatorio';
+    } else if (!/^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/.test(this.nuevoUsuario.email.trim())) {
+      this.erroresRegistro['email'] = 'Ingresa un correo válido con @';
+    }
+
+    if (this.tipoUsuario !== 'PACIENTE' && (this.nuevoUsuario.contrasena?.length || 0) < 6) {
+      this.erroresRegistro['contrasena'] = 'La contraseña debe tener al menos 6 caracteres';
+    }
+
+    if (this.tipoUsuario === 'PACIENTE' && !this.nuevoUsuario.prevision) {
+      this.erroresRegistro['prevision'] = 'Selecciona una previsión';
+    }
   }
 }

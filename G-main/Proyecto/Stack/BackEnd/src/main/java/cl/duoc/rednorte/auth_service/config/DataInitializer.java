@@ -16,8 +16,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -55,10 +55,8 @@ public class DataInitializer implements CommandLineRunner {
         crearAdminSiNoExiste(rolAdmin);
         crearMedicoSiNoExiste(rolMedico);
         crearAdmisionSiNoExiste(rolAdmision);
-        crearPacienteSiNoExiste(rolPaciente);
-        crearPaciente2SiNoExiste(rolPaciente);
+        eliminarPacientesPrecargados();
         actualizarSexoPacientesExistentes();
-        sembrarTriageInicial();
 
         log.info("Datos Iniciados exitosamente");
     }
@@ -74,6 +72,21 @@ public class DataInitializer implements CommandLineRunner {
                 pacienteRepository.save(p);
             }
         });
+    }
+
+    private void eliminarPacientesPrecargados() {
+        List.of("11111111-1", "22222222-2").forEach(rut ->
+            usuarioRepository.findByRut(rut).ifPresent(usuario -> {
+                pacienteRepository.findByUsuario_IdUsuario(usuario.getIdUsuario()).ifPresent(paciente -> {
+                    listaEsperaRepository.deleteByPaciente(paciente);
+                    pacienteRepository.delete(paciente);
+                });
+                usuario.getRoles().clear();
+                usuarioRepository.save(usuario);
+                usuarioRepository.delete(usuario);
+                log.info("  [PACIENTE PRECARGADO ELIMINADO]  {}", rut);
+            })
+        );
     }
 
     private Rol crearRolSiNoExiste(String nombre, String descripcion) {

@@ -90,16 +90,15 @@
             </td>
             <td class="col-actions">
               <div class="actions">
-                <button class="btn-action-icon btn-ficha" title="Ver Ficha Clínica" (click)="verDetalle(paciente)">
-                  <span>👁️</span> <span class="btn-text">Ficha</span>
+                <button class="btn-action-icon btn-ficha" title="Ver" (click)="verDetalle(paciente)">
+                  <span class="btn-text">Ver</span>
                 </button>
-                <button class="btn-action-icon triage-btn" title="Derivar a Lista de Espera" (click)="ingresarTriage(paciente)">
-                  <span>🏥</span> <span class="btn-text">Triage</span>
+                <button class="btn-action-icon triage-btn" title="Derivar" (click)="ingresarTriage(paciente)">
+                  <span class="btn-text">Derivar</span>
                 </button>
                 @if (rolActual === 'Administrador') {
-                <button class="btn-action-icon btn-toggle" [title]="paciente.estado ? 'Desactivar paciente' : 'Activar paciente'" (click)="toggleEstado(paciente)">
-                  <span>{{ paciente.estado ? '🚫' : '✅' }}</span>
-                  <span class="btn-text">{{ paciente.estado ? 'Bloquear' : 'Activar' }}</span>
+                <button class="btn-action-icon btn-toggle" [title]="paciente.estado ? 'Desactivar' : 'Activar'" (click)="toggleEstado(paciente)">
+                  <span class="btn-text">{{ paciente.estado ? 'Desactivar' : 'Activar' }}</span>
                 </button>
                 }
               </div>
