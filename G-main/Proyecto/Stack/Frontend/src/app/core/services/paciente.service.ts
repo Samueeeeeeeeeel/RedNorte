@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 @Injectable({
@@ -10,44 +10,35 @@ export class PacienteService {
 
   constructor(private http: HttpClient) {}
 
-  private getHttpOptions() {
-    const token = localStorage.getItem('token_clinica');
-    return {
-      headers: new HttpHeaders({
-        'Authorization': `Bearer ${token}`
-      })
-    };
-  }
-
   listarPacientes(): Observable<any[]> {
-    return this.http.get<any[]>(`${this.baseUrl}/pacientes`, this.getHttpOptions());
+    return this.http.get<any[]>(`${this.baseUrl}/pacientes`);
   }
 
   buscarPorRut(rut: string): Observable<any> {
-    return this.http.get<any>(`${this.baseUrl}/pacientes/rut/${rut}`, this.getHttpOptions());
+    return this.http.get<any>(`${this.baseUrl}/pacientes/rut/${rut}`);
   }
 
   registrarPaciente(payload: any): Observable<any> {
-    return this.http.post<any>(`${this.baseUrl}/auth/registro`, payload, this.getHttpOptions());
+    return this.http.post<any>(`${this.baseUrl}/auth/registro`, payload);
   }
 
   registrarPersonalAdmin(payload: any, rol: string): Observable<any> {
-    return this.http.post<any>(`${this.baseUrl}/auth/admin/registro?rol=${rol}`, payload, this.getHttpOptions());
+    return this.http.post<any>(`${this.baseUrl}/auth/admin/registro?rol=${rol}`, payload);
   }
 
   actualizarDatosClinicos(rut: string, payload: any): Observable<any> {
-    return this.http.put<any>(`${this.baseUrl}/pacientes/rut/${rut}/clinicos`, payload, this.getHttpOptions());
+    return this.http.put<any>(`${this.baseUrl}/pacientes/rut/${rut}/clinicos`, payload);
   }
 
   desactivarPaciente(rut: string): Observable<any> {
-    return this.http.patch<any>(`${this.baseUrl}/pacientes/rut/${rut}/desactivar`, {}, this.getHttpOptions());
+    return this.http.patch<any>(`${this.baseUrl}/pacientes/rut/${rut}/desactivar`, {});
   }
 
   activarPaciente(rut: string): Observable<any> {
-    return this.http.patch<any>(`${this.baseUrl}/pacientes/rut/${rut}/activar`, {}, this.getHttpOptions());
+    return this.http.patch<any>(`${this.baseUrl}/pacientes/rut/${rut}/activar`, {});
   }
 
   cambiarPassword(payload: { contrasenaActual: string; nuevaContrasena: string }): Observable<any> {
-    return this.http.put<any>(`${this.baseUrl}/auth/cambiar-password`, payload, this.getHttpOptions());
+    return this.http.put<any>(`${this.baseUrl}/auth/cambiar-password`, payload);
   }
 }

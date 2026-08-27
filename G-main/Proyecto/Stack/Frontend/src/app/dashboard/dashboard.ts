@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -68,7 +68,8 @@ export class Dashboard implements OnInit {
   constructor(
     private pacienteService: PacienteService,
     private triageService: TriageService,
-    private router: Router
+    private router: Router,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
@@ -189,6 +190,7 @@ export class Dashboard implements OnInit {
   registrarNuevoPaciente(data: any) {
     if (this.registroEnProceso) return;
     this.registroEnProceso = true;
+    console.log('[REGISTRO] Iniciando registro, data:', data);
 
     if (data.tipo === 'MEDICO' || data.tipo === 'ADMISION') {
       const payload = {
@@ -197,15 +199,23 @@ export class Dashboard implements OnInit {
         email: data.email,
         contrasena: data.contrasena
       };
+      console.log('[REGISTRO] Llamando registrarPersonalAdmin, url:', 'api/auth/admin/registro?rol=' + data.rol);
 
-      this.pacienteService.registrarPersonalAdmin(payload, data.rol).pipe(timeout(10000), finalize(() => this.registroEnProceso = false)).subscribe({
-        next: () => {
-          const cargo = data.tipo === 'MEDICO' ? 'Médico Institucional' : 'Personal de Admisión';
-          this.mostrarExito(`¡${cargo} (${data.nombre}) dado de alta exitosamente!`);
+      this.pacienteService.registrarPersonalAdmin(payload, data.rol).pipe(timeout(10000), finalize(() => {
+        this.registroEnProceso = false;
+        this.cdr.markForCheck();
+      })).subscribe({
+        next: (resp) => {
+          console.log('[REGISTRO] SUCCESS:', resp);
+          const cargo = data.tipo === 'MEDICO' ? 'Médico' : 'Personal de Admisión';
+          this.mostrarExito(`${cargo} (${data.nombre}) creado exitosamente!`);
           this.vistaActual = 'listado';
+          this.cdr.markForCheck();
         },
         error: (err) => {
+          console.error('[REGISTRO] ERROR:', err);
           this.mostrarError(err.error?.mensaje || err.error?.error || 'La solicitud tardó demasiado o no se pudo registrar el funcionario.');
+          this.cdr.markForCheck();
         }
       });
       return;
@@ -226,15 +236,23 @@ export class Dashboard implements OnInit {
       alergias: data.alergias || [],
       enfermedadesCronicas: data.enfermedadesCronicas || []
     };
+    console.log('[REGISTRO] Llamando registrarPaciente, url:', 'api/auth/registro');
 
-    this.pacienteService.registrarPaciente(payload).pipe(timeout(10000), finalize(() => this.registroEnProceso = false)).subscribe({
-      next: () => {
+    this.pacienteService.registrarPaciente(payload).pipe(timeout(10000), finalize(() => {
+      this.registroEnProceso = false;
+      this.cdr.markForCheck();
+    })).subscribe({
+      next: (resp) => {
+        console.log('[REGISTRO] SUCCESS:', resp);
         this.mostrarExito('¡Paciente registrado con éxito!');
         this.cargarPacientes();
         this.vistaActual = 'listado';
+        this.cdr.markForCheck();
       },
       error: (err) => {
+        console.error('[REGISTRO] ERROR:', err);
         this.mostrarError(err.error?.mensaje || err.error?.error || 'La solicitud tardó demasiado o no se pudo registrar el paciente.');
+        this.cdr.markForCheck();
       }
     });
   }

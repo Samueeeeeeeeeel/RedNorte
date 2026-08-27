@@ -17,7 +17,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/triage")
-@CrossOrigin(origins = "http://localhost:4200")
 public class TriageController {
 
     @Autowired

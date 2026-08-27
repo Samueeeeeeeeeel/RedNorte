@@ -14,7 +14,6 @@ import java.util.Map;
 
 // Controlador REST público y protegido para autenticación y registro
 @RestController
-@CrossOrigin(origins = "http://localhost:4200")
 @RequestMapping("/api/auth")
 public class AuthController {
 
