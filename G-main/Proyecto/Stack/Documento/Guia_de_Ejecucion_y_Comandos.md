@@ -108,7 +108,7 @@ Una vez que la aplicación cargue en el navegador (`http://localhost:4200/`), pu
 
 | Rol | Portal en Home | Correo Electrónico | Contraseña |
 | :--- | :--- | :--- | :--- |
-| **🩺 Médico** | Portal Médico | `medico@rednorte.cl` | `  ` |
+| **🩺 Médico** | Portal Médico | `medico@rednorte.cl` | `Medico1234!` |
 | **📋 Admisión** | Portal Admisión | `admision@rednorte.cl` | `Admision1234!` |
 | **⚙️ Administrador** | Portal Administrador | `admin@rednorte.cl` | `Admin1234!` |
 | **👤 Paciente** | Directorio / Registro | `paciente@rednorte.cl` | `Paciente1234!` |
