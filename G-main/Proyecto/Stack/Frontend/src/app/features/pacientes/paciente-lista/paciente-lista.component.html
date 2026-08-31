@@ -230,8 +230,12 @@
               </div>
             </td>
             <td>
-              <span class="mobile-label">Especialidad</span>
-              <span class="badge rol-badge medico">{{ medico.especialidad || 'Medicina General' }}</span>
+              <span class="mobile-label">Especialidades</span>
+              <div class="specialties-badges-list">
+                @for (esp of obtenerEspecialidadesArray(medico.especialidad); track esp) {
+                  <span class="badge rol-badge medico">{{ esp }}</span>
+                }
+              </div>
             </td>
             <td>
               <span class="mobile-label">Correo</span>
@@ -371,12 +375,17 @@
 
         @if (tabSeleccionada === 'MEDICO' || (usuarioEnEdicion.roles && usuarioEnEdicion.roles.includes('ROLE_MEDICO'))) {
           <div class="form-group mt-3">
-            <label>Especialidad Médica Principal:</label>
-            <select class="modal-input" [(ngModel)]="formEdicionUsuario.especialidad">
+            <label>Especialidades Médicas (Selección Múltiple):</label>
+            <div class="specialties-chips-selector">
               @for (esp of catalogoService.especialidadesMedicas; track esp) {
-                <option [value]="esp">{{ esp }}</option>
+                <button type="button" class="btn-esp-chip" 
+                  [class.selected]="formEdicionUsuario.especialidades.includes(esp)" 
+                  (click)="toggleEspecialidadEdicion(esp)">
+                  <span class="chip-check">{{ formEdicionUsuario.especialidades.includes(esp) ? '✓' : '+' }}</span>
+                  <span>{{ esp }}</span>
+                </button>
               }
-            </select>
+            </div>
           </div>
         }
 

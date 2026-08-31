@@ -28,6 +28,7 @@ export class PacienteRegistroComponent {
     especialidad: 'Medicina General'
   };
 
+  especialidadesSeleccionadas: string[] = ['Medicina General'];
   erroresRegistro: { [key: string]: string } = {};
 
   constructor(public catalogoService: CatalogoClinicoService) {}
@@ -37,10 +38,24 @@ export class PacienteRegistroComponent {
     this.erroresRegistro = {};
     if (tipo === 'MEDICO') {
       if (!this.nuevoUsuario.contrasena) this.nuevoUsuario.contrasena = 'Medico1234!';
-      if (!this.nuevoUsuario.especialidad) this.nuevoUsuario.especialidad = 'Medicina General';
+      if (this.especialidadesSeleccionadas.length === 0) {
+        this.especialidadesSeleccionadas = ['Medicina General'];
+      }
+      this.nuevoUsuario.especialidad = this.especialidadesSeleccionadas.join(', ');
     } else if (tipo === 'ADMISION' && !this.nuevoUsuario.contrasena) {
       this.nuevoUsuario.contrasena = 'Admision1234!';
     }
+  }
+
+  toggleEspecialidad(esp: string) {
+    if (this.especialidadesSeleccionadas.includes(esp)) {
+      if (this.especialidadesSeleccionadas.length > 1) {
+        this.especialidadesSeleccionadas = this.especialidadesSeleccionadas.filter(e => e !== esp);
+      }
+    } else {
+      this.especialidadesSeleccionadas.push(esp);
+    }
+    this.nuevoUsuario.especialidad = this.especialidadesSeleccionadas.join(', ');
   }
 
   formatearRutIngreso(valor: string) {

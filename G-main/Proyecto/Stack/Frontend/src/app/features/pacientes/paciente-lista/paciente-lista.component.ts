@@ -32,12 +32,17 @@ export class PacienteListaComponent {
     rut: '',
     nombre: '',
     email: '',
-    especialidad: 'Medicina General',
+    especialidades: ['Medicina General'] as string[],
     nuevaContrasena: ''
   };
   errorEdicionUsuario: string = '';
 
   constructor(public catalogoService: CatalogoClinicoService) {}
+
+  obtenerEspecialidadesArray(especialidadStr?: string): string[] {
+    if (!especialidadStr || !especialidadStr.trim()) return ['Medicina General'];
+    return especialidadStr.split(',').map(s => s.trim()).filter(Boolean);
+  }
 
   seleccionarTab(tab: 'PACIENTE' | 'MEDICO' | 'ADMISION') {
     this.tabSeleccionada = tab;
@@ -86,7 +91,8 @@ export class PacienteListaComponent {
     return this.medicos.filter(m => 
       (m.rut && m.rut.toLowerCase().includes(busq)) || 
       (m.nombre && m.nombre.toLowerCase().includes(busq)) ||
-      (m.email && m.email.toLowerCase().includes(busq))
+      (m.email && m.email.toLowerCase().includes(busq)) ||
+      (m.especialidad && m.especialidad.toLowerCase().includes(busq))
     );
   }
 
@@ -126,10 +132,20 @@ export class PacienteListaComponent {
       rut: usuario.rut,
       nombre: usuario.nombre || '',
       email: usuario.email || '',
-      especialidad: usuario.especialidad || 'Medicina General',
+      especialidades: this.obtenerEspecialidadesArray(usuario.especialidad),
       nuevaContrasena: ''
     };
     this.modalEdicionUsuarioAbierto = true;
+  }
+
+  toggleEspecialidadEdicion(esp: string) {
+    if (this.formEdicionUsuario.especialidades.includes(esp)) {
+      if (this.formEdicionUsuario.especialidades.length > 1) {
+        this.formEdicionUsuario.especialidades = this.formEdicionUsuario.especialidades.filter(e => e !== esp);
+      }
+    } else {
+      this.formEdicionUsuario.especialidades.push(esp);
+    }
   }
 
   cerrarModalEdicion() {
@@ -157,7 +173,7 @@ export class PacienteListaComponent {
       nombre: this.formEdicionUsuario.nombre.trim(),
       email: this.formEdicionUsuario.email.trim(),
       especialidad: (this.tabSeleccionada === 'MEDICO' || (this.usuarioEnEdicion?.roles && this.usuarioEnEdicion.roles.some((r: string) => r.includes('MEDICO')))) 
-        ? this.formEdicionUsuario.especialidad 
+        ? this.formEdicionUsuario.especialidades.join(', ') 
         : null,
       nuevaContrasena: this.formEdicionUsuario.nuevaContrasena.trim() || null
     };

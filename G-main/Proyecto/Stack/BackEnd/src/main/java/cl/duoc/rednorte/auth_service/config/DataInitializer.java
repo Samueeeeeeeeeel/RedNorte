@@ -141,9 +141,9 @@ public class DataInitializer implements CommandLineRunner {
         
         List<MedicoSeed> medicos = List.of(
             new MedicoSeed("98765432-1", "Dr. Juan Pérez", "medico@rednorte.cl", "Medico1234!", "Medicina General"),
-            new MedicoSeed("15444333-2", "Dr. Roberto Silva", "roberto.silva@rednorte.cl", "Medico1234!", "Cardiología"),
-            new MedicoSeed("14555666-7", "Dra. María Paz Morales", "maria.paz@rednorte.cl", "Medico1234!", "Pediatría"),
-            new MedicoSeed("13777888-9", "Dr. Fernando Castro", "fernando.castro@rednorte.cl", "Medico1234!", "Traumatología")
+            new MedicoSeed("15444333-2", "Dr. Roberto Silva", "roberto.silva@rednorte.cl", "Medico1234!", "Cardiología, Medicina Interna"),
+            new MedicoSeed("14555666-7", "Dra. María Paz Morales", "maria.paz@rednorte.cl", "Medico1234!", "Pediatría, Medicina General"),
+            new MedicoSeed("13777888-9", "Dr. Fernando Castro", "fernando.castro@rednorte.cl", "Medico1234!", "Traumatología, Cirugía General")
         );
 
         for (MedicoSeed m : medicos) {

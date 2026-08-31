@@ -76,18 +76,30 @@ export class TriageTableroComponent {
     });
   }
 
-  // ── Filtro Inteligente de Médicos ──────────────────────────────────
+  // ── Filtro Inteligente de Médicos (Soporte Multi-Especialidad) ───
   get medicosFiltradosPorEspecialidad() {
     const esp = this.nuevoIngresoTriage.especialidad;
     if (!this.medicos || this.medicos.length === 0) return [];
-    return this.medicos.filter(m => m.estado && (!esp || m.especialidad === esp || (!m.especialidad && esp === 'Medicina General')));
+    return this.medicos.filter(m => {
+      if (!m.estado) return false;
+      if (!esp) return true;
+      const especialidades = (m.especialidad || 'Medicina General')
+        .split(',')
+        .map((s: string) => s.trim().toLowerCase());
+      return especialidades.includes(esp.toLowerCase());
+    });
   }
 
   alCambiarEspecialidad() {
     if (this.medicoSolicitadoSeleccionado) {
       const med = this.medicos.find(m => m.nombre === this.medicoSolicitadoSeleccionado);
-      if (med && med.especialidad && med.especialidad !== this.nuevoIngresoTriage.especialidad) {
-        this.medicoSolicitadoSeleccionado = '';
+      if (med) {
+        const especialidades = (med.especialidad || 'Medicina General')
+          .split(',')
+          .map((s: string) => s.trim().toLowerCase());
+        if (!especialidades.includes(this.nuevoIngresoTriage.especialidad.toLowerCase())) {
+          this.medicoSolicitadoSeleccionado = '';
+        }
       }
     }
   }
@@ -96,7 +108,12 @@ export class TriageTableroComponent {
     if (this.medicoSolicitadoSeleccionado) {
       const med = this.medicos.find(m => m.nombre === this.medicoSolicitadoSeleccionado);
       if (med && med.especialidad) {
-        this.nuevoIngresoTriage.especialidad = med.especialidad;
+        const especialidades = med.especialidad
+          .split(',')
+          .map((s: string) => s.trim());
+        if (!especialidades.map((e: string) => e.toLowerCase()).includes(this.nuevoIngresoTriage.especialidad.toLowerCase())) {
+          this.nuevoIngresoTriage.especialidad = especialidades[0];
+        }
       }
     }
   }

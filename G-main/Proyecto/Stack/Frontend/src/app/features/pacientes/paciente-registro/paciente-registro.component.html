@@ -124,15 +124,18 @@
       </div>
       }
 
-      <!-- Especialidad Médica (Solo para Personal Médico) -->
+      <!-- Especialidad Médica (Selección Múltiple con Chips) -->
       @if (tipoUsuario === 'MEDICO') {
-      <div class="form-group">
-        <label>Especialidad Médica Principal</label>
-        <select name="especialidad" [(ngModel)]="nuevoUsuario.especialidad" required>
+      <div class="form-group full-width">
+        <label>Especialidades Médicas (Haga clic para seleccionar una o más):</label>
+        <div class="specialties-chips-selector">
           @for (esp of catalogoService.especialidadesMedicas; track esp) {
-            <option [value]="esp">{{ esp }}</option>
+            <button type="button" class="btn-esp-chip" [class.selected]="especialidadesSeleccionadas.includes(esp)" (click)="toggleEspecialidad(esp)">
+              <span class="chip-check">{{ especialidadesSeleccionadas.includes(esp) ? '✓' : '+' }}</span>
+              <span>{{ esp }}</span>
+            </button>
           }
-        </select>
+        </div>
       </div>
       }
 

@@ -200,6 +200,51 @@ $slate-50: #f8fafc;
       background-color: #fef2f2;
     }
   }
+
+  .specialties-chips-selector {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+
+    .btn-esp-chip {
+      background: white;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: $slate-700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+
+      .chip-check {
+        font-weight: 800;
+        font-size: 11px;
+        color: $slate-400;
+      }
+
+      &:hover {
+        border-color: $teal-primary;
+        color: $teal-deep;
+        background: #f0fdfa;
+      }
+
+      &.selected {
+        background: #e6fffa;
+        border-color: $teal-primary;
+        color: $teal-deep;
+        font-weight: 700;
+
+        .chip-check {
+          color: $teal-primary;
+        }
+      }
+    }
+  }
 }
 
 .error-text { color: #dc2626; font-size: 11px; font-weight: 700; }
