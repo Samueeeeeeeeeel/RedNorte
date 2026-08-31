@@ -85,7 +85,9 @@ export class Dashboard implements OnInit {
       this.nombreUsuario = nombreGuardado;
     }
     this.cargarPacientes();
-    this.cargarTriage();
+    if (this.rolActual !== 'Administrador') {
+      this.cargarTriage();
+    }
     this.cargarReportes();
     this.cargarMedicos();
     if (this.rolActual === 'Administrador') {
@@ -113,6 +115,10 @@ export class Dashboard implements OnInit {
   }
 
   cambiarVista(vista: 'listado' | 'registro' | 'detalle' | 'triage' | 'reportes') {
+    if (vista === 'triage' && this.rolActual === 'Administrador') {
+      this.vistaActual = 'listado';
+      return;
+    }
     this.vistaActual = vista;
     this.cerrarMenuMovil();
     this.limpiarAlertas();
@@ -122,7 +128,7 @@ export class Dashboard implements OnInit {
         this.cargarUsuariosAdmin();
       }
     }
-    if (vista === 'triage') this.cargarTriage();
+    if (vista === 'triage' && this.rolActual !== 'Administrador') this.cargarTriage();
     if (vista === 'reportes') this.cargarReportes();
   }
 
@@ -204,6 +210,10 @@ export class Dashboard implements OnInit {
   }
 
   solicitarDerivacionTriage(paciente: any) {
+    if (this.rolActual === 'Administrador') {
+      this.mostrarError('El rol Administrador no tiene atribuciones clínicas ni de derivación a Triage.');
+      return;
+    }
     this.pacienteParaDerivacion = paciente ? { ...paciente } : null;
     this.vistaActual = 'triage';
   }

@@ -22,9 +22,9 @@ public class TriageController {
     @Autowired
     private TriageService triageService;
 
-    // Ingresar paciente al proceso de Triage / Lista de Espera
+    // Ingresar paciente al proceso de Triage / Lista de Espera (Exclusivo Admisión y Médicos)
     @PostMapping("/ingreso")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ADMISION', 'ADMIN', 'MEDICO', 'ADMISION', 'Admisión', 'Administrador')")
+    @PreAuthorize("hasAnyAuthority('ROLE_MEDICO', 'ROLE_ADMISION', 'MEDICO', 'ADMISION', 'Admisión', 'Médico')")
     public ResponseEntity<?> ingresarPaciente(@Valid @RequestBody IngresoTriageDTO request) {
         try {
             ListaEsperaResponseDTO response = triageService.ingresarPaciente(request);
@@ -37,9 +37,9 @@ public class TriageController {
         }
     }
 
-    // Listar pacientes en espera y en atención ordenados por prioridad de urgencia
+    // Listar pacientes en espera y en atención ordenados por prioridad de urgencia (Asistencial)
     @GetMapping("/activos")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ADMISION', 'ADMIN', 'MEDICO', 'ADMISION', 'Admisión', 'Administrador')")
+    @PreAuthorize("hasAnyAuthority('ROLE_MEDICO', 'ROLE_ADMISION', 'MEDICO', 'ADMISION', 'Admisión', 'Médico')")
     public ResponseEntity<?> listarActivos() {
         try {
             List<ListaEsperaResponseDTO> lista = triageService.listarActivosPriorizados();

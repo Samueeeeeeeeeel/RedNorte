@@ -29,7 +29,8 @@
         Directorio Médico
       </a>
 
-      <!-- Módulo 2: Proceso de Triage y Lista de Espera -->
+      <!-- Módulo 2: Proceso de Triage y Lista de Espera (Exclusivo Médico y Admisión) -->
+      @if (rolActual === 'Médico' || rolActual === 'Admisión') {
       <a class="nav-item" [class.active]="vistaActual === 'triage'"
         (click)="cambiarVista('triage')">
         <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor"
@@ -41,6 +42,7 @@
           <span class="nav-badge">{{ listaTriage.length }}</span>
         }
       </a>
+      }
 
       <!-- Módulo 3: Reportes y Estadísticas Clínicas -->
       <a class="nav-item" [class.active]="vistaActual === 'reportes'"
