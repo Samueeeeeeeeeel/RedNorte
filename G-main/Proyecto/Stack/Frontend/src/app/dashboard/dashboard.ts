@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -56,6 +56,10 @@ export class Dashboard implements OnInit {
   mensajeError: string = '';
   menuMovilAbierto: boolean = false;
 
+  // Buscador Global Omnibox
+  busquedaGlobal: string = '';
+  busquedaGlobalAbierta: boolean = false;
+
   // Estado del Modal "Gestionar tu Cuenta"
   modalGestionCuentaAbierto: boolean = false;
   modalCambioEstadoAbierto: boolean = false;
@@ -67,6 +71,11 @@ export class Dashboard implements OnInit {
     nueva: '',
     confirmacion: ''
   };
+
+  @HostListener('document:keydown.escape')
+  onEscapePress() {
+    this.busquedaGlobalAbierta = false;
+  }
 
   constructor(
     private pacienteService: PacienteService,
@@ -216,6 +225,98 @@ export class Dashboard implements OnInit {
     }
     this.pacienteParaDerivacion = paciente ? { ...paciente } : null;
     this.vistaActual = 'triage';
+  }
+
+  // ── Topbar & Buscador Global RBAC ─────────────────────────────
+  obtenerIniciales(): string {
+    if (!this.nombreUsuario || this.nombreUsuario.trim() === '') {
+      return this.rolActual === 'Administrador' ? 'AD' : (this.rolActual === 'Admisión' ? 'RC' : 'MD');
+    }
+    const partes = this.nombreUsuario.trim().split(/\s+/);
+    if (partes.length === 1) {
+      return partes[0].substring(0, 2).toUpperCase();
+    }
+    return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+  }
+
+  obtenerNombreMostrar(): string {
+    if (this.nombreUsuario && this.nombreUsuario.trim() !== '') {
+      return this.nombreUsuario;
+    }
+    return this.rolActual === 'Administrador' ? 'Administrador General' : (this.rolActual === 'Admisión' ? 'Personal de Admisión' : 'Médico de Turno');
+  }
+
+  obtenerResultadosBusquedaGlobal(): { pacientes: any[], medicos: any[], personalAdmision: any[] } {
+    const q = (this.busquedaGlobal || '').trim().toLowerCase();
+    if (!q) {
+      return { pacientes: [], medicos: [], personalAdmision: [] };
+    }
+
+    const pacientesCoincidentes = this.pacientes.filter(p =>
+      (p.nombre && p.nombre.toLowerCase().includes(q)) ||
+      (p.rut && p.rut.toLowerCase().includes(q)) ||
+      (p.email && p.email.toLowerCase().includes(q))
+    ).slice(0, 5);
+
+    if (this.rolActual !== 'Administrador') {
+      return {
+        pacientes: pacientesCoincidentes,
+        medicos: [],
+        personalAdmision: []
+      };
+    }
+
+    // Si es Administrador, busca multientidad en Médicos y Personal de Admisión
+    const medicosCoincidentes = this.medicos.filter(m =>
+      (m.nombre && m.nombre.toLowerCase().includes(q)) ||
+      (m.rut && m.rut.toLowerCase().includes(q)) ||
+      (m.email && m.email.toLowerCase().includes(q)) ||
+      (m.especialidad && m.especialidad.toLowerCase().includes(q))
+    ).slice(0, 4);
+
+    const admisionCoincidentes = this.personalAdmision.filter(a =>
+      (a.nombre && a.nombre.toLowerCase().includes(q)) ||
+      (a.rut && a.rut.toLowerCase().includes(q)) ||
+      (a.email && a.email.toLowerCase().includes(q))
+    ).slice(0, 4);
+
+    return {
+      pacientes: pacientesCoincidentes,
+      medicos: medicosCoincidentes,
+      personalAdmision: admisionCoincidentes
+    };
+  }
+
+  tieneResultadosBusqueda(): boolean {
+    const res = this.obtenerResultadosBusquedaGlobal();
+    return res.pacientes.length > 0 || res.medicos.length > 0 || res.personalAdmision.length > 0;
+  }
+
+  seleccionarPacienteBusqueda(paciente: any) {
+    this.busquedaGlobal = '';
+    this.busquedaGlobalAbierta = false;
+    this.verDetallePaciente(paciente);
+  }
+
+  seleccionarUsuarioBusqueda(usuario: any) {
+    this.busquedaGlobal = '';
+    this.busquedaGlobalAbierta = false;
+    this.vistaActual = 'listado';
+  }
+
+  limpiarBusquedaGlobal() {
+    this.busquedaGlobal = '';
+    this.busquedaGlobalAbierta = false;
+  }
+
+  onFocusBusqueda() {
+    this.busquedaGlobalAbierta = true;
+  }
+
+  onBlurBusqueda() {
+    setTimeout(() => {
+      this.busquedaGlobalAbierta = false;
+    }, 250);
   }
 
   verDetallePaciente(paciente: any) {

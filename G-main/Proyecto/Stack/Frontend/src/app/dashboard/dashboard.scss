@@ -286,32 +286,230 @@ $slate-50: #f8fafc;
     }
   }
 
+  .global-search-container {
+    position: relative;
+  }
+
   .search-top {
     display: flex;
     align-items: center;
     gap: 10px;
     background-color: #f8fafc;
-    padding: 8px 18px;
+    padding: 8px 16px;
     border-radius: 9999px;
     border: 1.5px solid rgba(0, 89, 101, 0.12);
-    width: 290px;
-    transition: all 0.2s;
+    width: 300px;
+    transition: all 0.25s ease;
 
-    svg { color: $teal-primary; }
+    svg { color: $teal-primary; flex-shrink: 0; }
     input {
       border: none;
       background: transparent;
       outline: none;
       font-size: 13px;
       width: 100%;
-      color: $slate-600;
+      color: $slate-700;
       font-weight: 500;
+
+      &::placeholder {
+        color: $slate-400;
+      }
     }
 
-    &:focus-within {
+    .btn-clear-search {
+      background: #e2e8f0;
+      border: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: $slate-600;
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+
+      &:hover {
+        background: #cbd5e1;
+        color: $slate-900;
+      }
+    }
+
+    &:focus-within, &.active {
       background-color: #ffffff;
       border-color: $teal-primary;
       box-shadow: 0 0 0 3px rgba(0, 124, 137, 0.12);
+      width: 370px;
+    }
+  }
+
+  .global-search-dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    width: 380px;
+    max-height: 380px;
+    overflow-y: auto;
+    background: #ffffff;
+    border-radius: 16px;
+    border: 1.5px solid rgba(0, 89, 101, 0.18);
+    box-shadow: 0 16px 36px -6px rgba(0, 50, 60, 0.2);
+    z-index: 1000;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    .search-group-header {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: $teal-deep;
+      padding: 6px 10px 2px 10px;
+    }
+
+    .search-result-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      transition: all 0.15s ease;
+
+      &:hover {
+        background: #f0fdfa;
+        border-color: #99f6e4;
+        .item-action-hint { opacity: 1; }
+      }
+
+      .item-avatar-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        flex-shrink: 0;
+
+        &.patient { background: #e0f2fe; }
+        &.doctor { background: #ecfdf5; }
+        &.admission { background: #fef3c7; }
+      }
+
+      .item-info {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+
+        .item-title-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 6px;
+
+          .item-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: $slate-800;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+
+          .item-rut {
+            font-family: monospace;
+            font-size: 11px;
+            font-weight: 700;
+            color: #0369a1;
+            background: #e0f2fe;
+            padding: 1px 5px;
+            border-radius: 4px;
+            flex-shrink: 0;
+          }
+        }
+
+        .item-sub-row {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          margin-top: 2px;
+          flex-wrap: wrap;
+
+          .badge-prevision {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 1px 5px;
+            border-radius: 4px;
+            text-transform: uppercase;
+
+            &.fonasa { background: #dbeafe; color: #1e40af; }
+            &.isapre { background: #fef3c7; color: #92400e; }
+          }
+
+          .badge-alergia {
+            font-size: 10px;
+            font-weight: 800;
+            color: #b91c1c;
+            background: #fee2e2;
+            padding: 1px 5px;
+            border-radius: 4px;
+          }
+
+          .badge-blood {
+            font-size: 10px;
+            font-weight: 800;
+            color: #dc2626;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            padding: 1px 4px;
+            border-radius: 4px;
+            font-family: monospace;
+          }
+
+          .badge-role {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: $teal-deep;
+            background: $mint-soft;
+            padding: 1px 6px;
+            border-radius: 4px;
+          }
+
+          .item-email {
+            font-size: 11px;
+            color: $slate-500;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+        }
+      }
+
+      .item-action-hint {
+        font-size: 11px;
+        font-weight: 700;
+        color: $teal-primary;
+        opacity: 0;
+        transition: opacity 0.15s;
+        flex-shrink: 0;
+      }
+    }
+
+    .search-empty-state {
+      padding: 16px;
+      text-align: center;
+      font-size: 12px;
+      color: $slate-500;
     }
   }
 
