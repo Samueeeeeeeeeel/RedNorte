@@ -237,14 +237,16 @@
                     [(ngModel)]="busquedaCIE10" 
                     (input)="filtrarCIE10()"
                     (focus)="filtrarCIE10()"
-                    placeholder="Escriba ej: 'Asma', 'Diabetes', 'I10', 'Depresión'...">
+                    (click)="filtrarCIE10()"
+                    (blur)="cerrarDropdownCIE10ConDelay()"
+                    placeholder="Haga clic para ver catálogo completo o escriba para buscar ej: 'Asma', 'I10'...">
                 </div>
 
                 <!-- Dropdown Flotante con Sugerencias CIE-10 -->
                 @if (mostrarDropdownCIE10) {
                   <div class="typeahead-dropdown">
                     @for (sug of cie10Sugerencias; track sug.codigo) {
-                      <button type="button" class="typeahead-item" (click)="seleccionarCIE10(sug)">
+                      <button type="button" class="typeahead-item" (mousedown)="seleccionarCIE10(sug)">
                         <span class="cie-code">{{ sug.codigo }}</span>
                         <div class="cie-details">
                           <strong>{{ sug.nombre }}</strong>
@@ -415,58 +417,59 @@
           } @else {
             <div class="meds-edit-panel">
               <span class="form-sublabel">Agregar Fármaco Habitual:</span>
-              <div class="med-builder-grid mt-2">
-                <!-- 1. Principio Activo -->
-                <div class="med-col">
-                  <label>Principio Activo:</label>
-                  <select class="edit-input" [(ngModel)]="nuevoFarmaco.principioActivo" (change)="alCambiarPrincipioActivo()">
-                    <option value="" disabled>Seleccione principio activo...</option>
+              <div class="med-builder-container-v2 mt-2">
+                <!-- Fila 1: Principio Activo ancho completo -->
+                <div class="med-main-row">
+                  <label class="med-label">Principio Activo:</label>
+                  <select class="edit-input full-width" [(ngModel)]="nuevoFarmaco.principioActivo" (change)="alCambiarPrincipioActivo()">
+                    <option value="" disabled>Seleccione principio activo del vademécum...</option>
                     @for (item of catalogoService.vademecum; track item.principioActivo) {
                       <option [value]="item.principioActivo">{{ item.principioActivo }} — {{ item.categoria }}</option>
                     }
                   </select>
                 </div>
 
-                <!-- 2. Dosis / Concentración -->
-                <div class="med-col">
-                  <label>Dosis / Concentración:</label>
-                  @if (farmacoSeleccionadoCatalogo && farmacoSeleccionadoCatalogo.dosisComunes.length > 0) {
-                    <select class="edit-input" [(ngModel)]="nuevoFarmaco.dosis">
-                      @for (d of farmacoSeleccionadoCatalogo.dosisComunes; track d) {
-                        <option [value]="d">{{ d }}</option>
-                      }
-                    </select>
-                  } @else {
-                    <input type="text" class="edit-input" [(ngModel)]="nuevoFarmaco.dosis" placeholder="Ej: 500 mg, 10 mg...">
-                  }
-                </div>
+                <!-- Fila 2: Dosis, Frecuencia y Botón -->
+                <div class="med-sub-row">
+                  <div class="med-sub-col">
+                    <label class="med-label">Dosis / Concentración:</label>
+                    @if (farmacoSeleccionadoCatalogo && farmacoSeleccionadoCatalogo.dosisComunes.length > 0) {
+                      <select class="edit-input" [(ngModel)]="nuevoFarmaco.dosis">
+                        @for (d of farmacoSeleccionadoCatalogo.dosisComunes; track d) {
+                          <option [value]="d">{{ d }}</option>
+                        }
+                      </select>
+                    } @else {
+                      <input type="text" class="edit-input" [(ngModel)]="nuevoFarmaco.dosis" placeholder="Ej: 500 mg, 10 mg...">
+                    }
+                  </div>
 
-                <!-- 3. Frecuencia -->
-                <div class="med-col">
-                  <label>Frecuencia de Administración:</label>
-                  @if (farmacoSeleccionadoCatalogo && farmacoSeleccionadoCatalogo.frecuenciasComunes.length > 0) {
-                    <select class="edit-input" [(ngModel)]="nuevoFarmaco.frecuencia">
-                      @for (f of farmacoSeleccionadoCatalogo.frecuenciasComunes; track f) {
-                        <option [value]="f">{{ f }}</option>
-                      }
-                    </select>
-                  } @else {
-                    <select class="edit-input" [(ngModel)]="nuevoFarmaco.frecuencia">
-                      <option value="Cada 8 horas">Cada 8 horas</option>
-                      <option value="Cada 12 horas">Cada 12 horas</option>
-                      <option value="Cada 24 horas">Cada 24 horas</option>
-                      <option value="SOS (según necesidad)">SOS (según necesidad)</option>
-                      <option value="En ayunas">En ayunas</option>
-                      <option value="En la noche">En la noche</option>
-                    </select>
-                  }
-                </div>
+                  <div class="med-sub-col">
+                    <label class="med-label">Frecuencia:</label>
+                    @if (farmacoSeleccionadoCatalogo && farmacoSeleccionadoCatalogo.frecuenciasComunes.length > 0) {
+                      <select class="edit-input" [(ngModel)]="nuevoFarmaco.frecuencia">
+                        @for (f of farmacoSeleccionadoCatalogo.frecuenciasComunes; track f) {
+                          <option [value]="f">{{ f }}</option>
+                        }
+                      </select>
+                    } @else {
+                      <select class="edit-input" [(ngModel)]="nuevoFarmaco.frecuencia">
+                        <option value="Cada 8 horas">Cada 8 horas</option>
+                        <option value="Cada 12 horas">Cada 12 horas</option>
+                        <option value="Cada 24 horas">Cada 24 horas</option>
+                        <option value="SOS (según necesidad)">SOS (según necesidad)</option>
+                        <option value="En ayunas">En ayunas</option>
+                        <option value="En la noche">En la noche</option>
+                      </select>
+                    }
+                  </div>
 
-                <!-- 4. Botón Agregar -->
-                <div class="med-col-btn">
-                  <button type="button" class="btn-add-med" (click)="agregarFarmaco()" [disabled]="!nuevoFarmaco.principioActivo">
-                    + Agregar Fármaco
-                  </button>
+                  <div class="med-sub-col-btn">
+                    <label class="med-label">&nbsp;</label>
+                    <button type="button" class="btn-add-med" (click)="agregarFarmaco()" [disabled]="!nuevoFarmaco.principioActivo">
+                      + Agregar Fármaco
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -603,20 +606,23 @@
                   <div class="encounter-body">
                     @if (atencion.motivoConsulta) {
                       <div class="encounter-info-row">
-                        <span class="info-label">Motivo de Ingreso:</span>
+                        <span class="info-label">Motivo de Ingreso / Anamnesis:</span>
                         <p class="info-text">{{ atencion.motivoConsulta }}</p>
                       </div>
                     }
                     @if (atencion.diagnostico) {
                       <div class="encounter-info-row">
-                        <span class="info-label">Diagnóstico de Atención:</span>
-                        <p class="info-text font-bold text-teal-deep">{{ atencion.diagnostico }}</p>
+                        <span class="info-label">Diagnóstico de Atención (CIE-10):</span>
+                        <div class="encounter-cie-val">
+                          <span class="cie-tag-pill">CIE-10</span>
+                          <strong>{{ atencion.diagnostico }}</strong>
+                        </div>
                       </div>
                     }
                     @if (atencion.observaciones) {
                       <div class="encounter-info-row">
-                        <span class="info-label">Evolución e Indicaciones:</span>
-                        <p class="info-text">{{ atencion.observaciones }}</p>
+                        <span class="info-label">Evolución, Prescripción e Indicaciones:</span>
+                        <p class="info-text narrative-rx">{{ atencion.observaciones }}</p>
                       </div>
                     }
                   </div>

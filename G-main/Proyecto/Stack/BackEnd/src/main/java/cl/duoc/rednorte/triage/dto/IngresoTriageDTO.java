@@ -20,4 +20,5 @@ public class IngresoTriageDTO {
     private String nivelUrgencia;
 
     private String motivoConsulta;
+    private String medicoTratante;
 }

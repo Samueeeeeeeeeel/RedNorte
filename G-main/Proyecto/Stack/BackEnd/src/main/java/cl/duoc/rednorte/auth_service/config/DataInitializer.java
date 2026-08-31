@@ -53,12 +53,24 @@ public class DataInitializer implements CommandLineRunner {
         Rol rolPaciente = crearRolSiNoExiste("ROLE_PACIENTE", "Paciente del sistema de toma de horas");
 
         crearAdminSiNoExiste(rolAdmin);
-        crearMedicoSiNoExiste(rolMedico);
+        crearMedicosSiNoExisten(rolMedico);
         crearAdmisionSiNoExiste(rolAdmision);
         eliminarPacientesPrecargados();
         actualizarSexoPacientesExistentes();
+        actualizarEspecialidadMedicosExistentes();
 
         log.info("Datos Iniciados exitosamente");
+    }
+
+    private void actualizarEspecialidadMedicosExistentes() {
+        usuarioRepository.findAll().forEach(u -> {
+            boolean esMedico = u.getRoles().stream().anyMatch(r -> r.getNombreRol().contains("MEDICO"));
+            if (esMedico && (u.getEspecialidad() == null || u.getEspecialidad().isBlank())) {
+                u.setEspecialidad("Medicina General");
+                usuarioRepository.save(u);
+                log.info("  [ESPECIALIDAD ASIGNADA A MEDICO EXISTENTE] {} -> Medicina General", u.getEmail());
+            }
+        });
     }
 
     private void actualizarSexoPacientesExistentes() {
@@ -123,27 +135,35 @@ public class DataInitializer implements CommandLineRunner {
         log.info("  [USUARIO CREADO]  {} (contraseña cifrada)", email);
     }
 
-    // Crea un usuario médico de prueba
-    private void crearMedicoSiNoExiste(Rol rolMedico) {
-        String email = "medico@rednorte.cl";
-        if (usuarioRepository.existsByEmail(email)) {
-            log.info("  [USUARIO YA EXISTE]  {}", email);
-            return;
+    // Crea usuarios médicos por especialidad
+    private void crearMedicosSiNoExisten(Rol rolMedico) {
+        record MedicoSeed(String rut, String nombre, String email, String password, String especialidad) {}
+        
+        List<MedicoSeed> medicos = List.of(
+            new MedicoSeed("98765432-1", "Dr. Juan Pérez", "medico@rednorte.cl", "Medico1234!", "Medicina General"),
+            new MedicoSeed("15444333-2", "Dr. Roberto Silva", "roberto.silva@rednorte.cl", "Medico1234!", "Cardiología"),
+            new MedicoSeed("14555666-7", "Dra. María Paz Morales", "maria.paz@rednorte.cl", "Medico1234!", "Pediatría"),
+            new MedicoSeed("13777888-9", "Dr. Fernando Castro", "fernando.castro@rednorte.cl", "Medico1234!", "Traumatología")
+        );
+
+        for (MedicoSeed m : medicos) {
+            if (!usuarioRepository.existsByEmail(m.email()) && !usuarioRepository.existsByRut(m.rut())) {
+                Usuario medico = new Usuario();
+                medico.setRut(m.rut());
+                medico.setNombre(m.nombre());
+                medico.setEmail(m.email());
+                medico.setContrasena(passwordEncoder.encode(m.password()));
+                medico.setEstado(true);
+                medico.setEspecialidad(m.especialidad());
+
+                Set<Rol> roles = new HashSet<>();
+                roles.add(rolMedico);
+                medico.setRoles(roles);
+
+                usuarioRepository.save(medico);
+                log.info("  [MEDICO CREADO] {} ({}) - {}", m.nombre(), m.especialidad(), m.email());
+            }
         }
-
-        Usuario medico = new Usuario();
-        medico.setRut("98765432-1");
-        medico.setNombre("Dr. Juan Pérez");
-        medico.setEmail(email);
-        medico.setContrasena(passwordEncoder.encode("Medico1234!"));
-        medico.setEstado(true);
-
-        Set<Rol> roles = new HashSet<>();
-        roles.add(rolMedico);
-        medico.setRoles(roles);
-
-        usuarioRepository.save(medico);
-        log.info("  [USUARIO CREADO]  {} (contraseña cifrada)", email);
     }
 
     // Crea un usuario de admisión de prueba

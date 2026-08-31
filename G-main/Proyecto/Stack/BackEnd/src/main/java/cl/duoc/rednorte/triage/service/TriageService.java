@@ -54,6 +54,7 @@ public class TriageService {
                 .nivelUrgencia(urgenciaNormalizada)
                 .estado("PENDIENTE")
                 .motivoConsulta(dto.getMotivoConsulta())
+                .medicoTratante(dto.getMedicoTratante() != null && !dto.getMedicoTratante().isBlank() ? dto.getMedicoTratante().trim() : null)
                 .fechaIngreso(LocalDateTime.now())
                 .build();
 

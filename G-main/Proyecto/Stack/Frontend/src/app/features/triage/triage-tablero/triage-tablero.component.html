@@ -45,7 +45,7 @@
             <span class="rut-tag">{{ item.rutPaciente }}</span>
             <span class="prev-tag">{{ item.prevision }}</span>
             @if (rolActual === 'Médico') {
-              <span class="sex-tag">{{ item.sexoBiologico === 'FEMENINO' ? '♀️ Fem' : item.sexoBiologico === 'MASCULINO' ? '♂️ Masc' : '⚧️ Otro' }}</span>
+              <span class="sex-tag">{{ item.sexoBiologico === 'FEMENINO' ? 'Femenino' : item.sexoBiologico === 'MASCULINO' ? 'Masculino' : 'Otro' }}</span>
               <span class="blood-tag">{{ item.grupoSanguineo || 'N/R' }}</span>
             }
           </div>
@@ -54,6 +54,13 @@
             <span class="meta-label">Especialidad:</span>
             <span class="meta-val especialidad-val">{{ item.especialidad }}</span>
           </div>
+
+          @if (item.medicoTratante) {
+            <div class="triage-meta-row">
+              <span class="meta-label">Médico Tratante / Solicitado:</span>
+              <span class="meta-val doc-assigned">{{ item.medicoTratante }}</span>
+            </div>
+          }
 
           <div class="triage-meta-row">
             <span class="meta-label">Tiempo en Espera:</span>
@@ -68,11 +75,11 @@
           @if (item.alergias && item.alergias.length > 0) {
             @if (rolActual === 'Médico') {
               <div class="alerta-alergias">
-                ⚠️ Alergias Clínicas: {{ item.alergias.join(', ') }}
+                ALERTA CLÍNICA: Paciente alérgico a: {{ item.alergias.join(', ') }}
               </div>
             } @else {
               <div class="alerta-alergias general">
-                ⚠️ Alerta: Paciente con Alergia Registrada
+                ALERTA: Paciente con alergias registradas en ficha
               </div>
             }
           }
@@ -82,118 +89,344 @@
           @if (rolActual === 'Médico') {
             @if (item.estado === 'PENDIENTE') {
               <button class="btn-attend" (click)="iniciarAtencion(item)">
-                ▶ Iniciar Atención
+                Iniciar Atención
               </button>
             } @else if (item.estado === 'EN_ATENCION') {
               <button class="btn-alta" (click)="abrirModalAlta(item)">
-                ✓ Dar de Alta Médica
+                Dar de Alta Médica
               </button>
             }
           } @else {
             <div class="triage-status-info" [class.in-progress]="item.estado === 'EN_ATENCION'">
-              {{ item.estado === 'PENDIENTE' ? '⏳ En espera de llamado a box' : '👨‍⚕️ Paciente en atención con médico' }}
+              {{ item.estado === 'PENDIENTE' ? 'En espera de llamado a box' : 'Paciente en atención médica' }}
             </div>
           }
         </div>
       </div>
     } @empty {
       <div class="empty-state card full-width">
-        <p>🎉 No hay pacientes pendientes en lista de espera con los filtros seleccionados.</p>
+        <p>No hay pacientes registrados en lista de espera o triage para los filtros seleccionados.</p>
       </div>
     }
   </div>
 </div>
 
-<!-- Modal: Ingreso a Triage -->
+<!-- Modal: Ingreso a Triage Renovado e Integral -->
 @if (modalTriageAbierto) {
   <div class="modal-overlay">
-    <div class="modal-card">
+    <div class="modal-card modal-ingreso-triage">
       <div class="modal-header">
-        <h3>Ingresar Paciente a Triage / Lista de Espera</h3>
+        <div>
+          <h3>Ingresar Paciente a Triage / Lista de Espera</h3>
+          <p class="modal-subtitle">Clasificación clínica de urgencia (Manchester/ESI) y derivación médica</p>
+        </div>
         <button class="btn-close" (click)="cerrarModalIngreso()">×</button>
       </div>
+
       <div class="modal-body">
-        <div class="form-group">
-          <label>Paciente a Categorizar:</label>
-          <select [(ngModel)]="nuevoIngresoTriage.rutPaciente">
-            <option value="" disabled>Seleccione paciente...</option>
-            @for (p of pacientes; track p.rut) {
-              <option [value]="p.rut" [disabled]="!p.estado">
-                {{ p.nombre }} (RUT: {{ p.rut }}) - {{ p.prevision }} {{ !p.estado ? '[BLOQUEADO]' : '' }}
-              </option>
-            }
-          </select>
+        <!-- 1. Buscador Predictivo y Resumen del Paciente -->
+        <div class="form-section-box">
+          <label class="form-section-title">1. Paciente a Categorizar:</label>
+          
+          @if (!pacienteSeleccionadoIngreso) {
+            <div class="typeahead-wrapper">
+              <input type="text" class="modal-input" 
+                [(ngModel)]="busquedaPacienteIngreso" 
+                (input)="filtrarPacientesIngreso()" 
+                (focus)="filtrarPacientesIngreso()" 
+                (click)="filtrarPacientesIngreso()" 
+                (blur)="cerrarDropdownPacienteConDelay()"
+                placeholder="Buscar paciente por RUT o Nombre...">
+
+              @if (mostrarDropdownPaciente) {
+                <div class="typeahead-dropdown">
+                  @for (p of pacientesSugeridosIngreso; track p.rut) {
+                    <button type="button" class="typeahead-item" (mousedown)="seleccionarPacienteIngreso(p)">
+                      <span class="patient-rut-badge">{{ p.rut }}</span>
+                      <div class="patient-item-details">
+                        <strong>{{ p.nombre }}</strong>
+                        <small>{{ p.prevision }} · {{ p.sexoBiologico || 'N/R' }}</small>
+                      </div>
+                      <span class="cie-add">+ Seleccionar</span>
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="selected-patient-box">
+              <div class="patient-header-row">
+                <div class="patient-avatar-badge">{{ pacienteSeleccionadoIngreso.nombre?.charAt(0) || 'P' }}</div>
+                <div class="patient-main-info">
+                  <strong>{{ pacienteSeleccionadoIngreso.nombre }}</strong>
+                  <span class="patient-meta">
+                    RUT: <strong>{{ pacienteSeleccionadoIngreso.rut }}</strong> · 
+                    Previsión: <strong>{{ pacienteSeleccionadoIngreso.prevision }}</strong> · 
+                    Sexo: <strong>{{ pacienteSeleccionadoIngreso.sexoBiologico || 'N/R' }}</strong>
+                  </span>
+                </div>
+                <button type="button" class="btn-change-patient" (click)="deseleccionarPacienteIngreso()">Cambiar</button>
+              </div>
+
+              <!-- Banner de Advertencia de Alergias -->
+              @if (pacienteSeleccionadoIngreso.alergias && pacienteSeleccionadoIngreso.alergias.length > 0 && !pacienteSeleccionadoIngreso.niegaAlergias) {
+                <div class="intake-allergy-alert">
+                  <div class="alert-icon-wrap">
+                    <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                  </div>
+                  <div class="alert-text-wrap">
+                    <strong>ADVERTENCIA DE SEGURIDAD CLÍNICA</strong>
+                    <span>Paciente registra antecedentes alérgicos: <strong>{{ pacienteSeleccionadoIngreso.alergias.join(', ') }}</strong></span>
+                  </div>
+                </div>
+              }
+            </div>
+          }
         </div>
 
-        <div class="form-group">
-          <label>Especialidad Requerida:</label>
-          <select [(ngModel)]="nuevoIngresoTriage.especialidad">
-            <option value="Medicina General">Medicina General</option>
-            <option value="Cardiología">Cardiología</option>
-            <option value="Traumatología">Traumatología</option>
-            <option value="Pediatría">Pediatría</option>
-            <option value="Medicina Interna">Medicina Interna</option>
-            <option value="Cirugía General">Cirugía General</option>
-            <option value="Neurología">Neurología</option>
-          </select>
-        </div>
+        <!-- 2. Nivel de Urgencia (Protocolo Manchester / ESI - Sin Emojis) -->
+        <div class="form-section-box mt-3">
+          <label class="form-section-title">2. Nivel de Urgencia (Triage Clínico):</label>
+          <div class="urgencia-cards-grid">
+            <!-- Alta Urgencia C1/C2 -->
+            <button type="button" class="urgencia-card card-alta" [class.active]="nuevoIngresoTriage.nivelUrgencia === 'ALTA'" (click)="nuevoIngresoTriage.nivelUrgencia = 'ALTA'">
+              <div class="urgencia-card-top">
+                <span class="triage-level-pill alta">C1 / C2</span>
+                <span class="triage-time-est">&lt; 15 min</span>
+              </div>
+              <strong class="urgencia-card-title">Emergencia / Alta Prioridad</strong>
+              <p class="urgencia-card-desc">Riesgo vital evidente o inestabilidad fisiológica aguda.</p>
+            </button>
 
-        <div class="form-group">
-          <label>Nivel de Urgencia (Triage):</label>
-          <div class="urgencia-selector">
-            <label class="radio-urgencia alta" [class.selected]="nuevoIngresoTriage.nivelUrgencia === 'ALTA'">
-              <input type="radio" name="urgencia" [(ngModel)]="nuevoIngresoTriage.nivelUrgencia" value="ALTA">
-              🔴 Alta Criticidad (C1 / C2 - Atención Inmediata)
-            </label>
-            <label class="radio-urgencia media" [class.selected]="nuevoIngresoTriage.nivelUrgencia === 'MEDIA'">
-              <input type="radio" name="urgencia" [(ngModel)]="nuevoIngresoTriage.nivelUrgencia" value="MEDIA">
-              🟡 Media Criticidad (C3 - Urgencia Relativa)
-            </label>
-            <label class="radio-urgencia baja" [class.selected]="nuevoIngresoTriage.nivelUrgencia === 'BAJA'">
-              <input type="radio" name="urgencia" [(ngModel)]="nuevoIngresoTriage.nivelUrgencia" value="BAJA">
-              🟢 Baja Criticidad (C4 / C5 - Atención No Urgente)
-            </label>
+            <!-- Media Urgencia C3 -->
+            <button type="button" class="urgencia-card card-media" [class.active]="nuevoIngresoTriage.nivelUrgencia === 'MEDIA'" (click)="nuevoIngresoTriage.nivelUrgencia = 'MEDIA'">
+              <div class="urgencia-card-top">
+                <span class="triage-level-pill media">C3</span>
+                <span class="triage-time-est">&lt; 60 min</span>
+              </div>
+              <strong class="urgencia-card-title">Urgencia Relativa / Media</strong>
+              <p class="urgencia-card-desc">Paciente estable con dolor agudo o condición de riesgo moderado.</p>
+            </button>
+
+            <!-- Baja Urgencia C4/C5 -->
+            <button type="button" class="urgencia-card card-baja" [class.active]="nuevoIngresoTriage.nivelUrgencia === 'BAJA'" (click)="nuevoIngresoTriage.nivelUrgencia = 'BAJA'">
+              <div class="urgencia-card-top">
+                <span class="triage-level-pill baja">C4 / C5</span>
+                <span class="triage-time-est">Ambulatorio</span>
+              </div>
+              <strong class="urgencia-card-title">No Urgente / Baja Prioridad</strong>
+              <p class="urgencia-card-desc">Condición clínica subaguda o consulta médica general.</p>
+            </button>
           </div>
         </div>
 
-        <div class="form-group">
-          <label>Motivo de Consulta y Observaciones:</label>
-          <textarea class="modal-textarea" rows="3" [(ngModel)]="nuevoIngresoTriage.motivoConsulta" placeholder="Ej: Dolor torácico agudo de inicio súbito..."></textarea>
+        <!-- 3. Especialidad y Asignación de Médico -->
+        <div class="form-section-box mt-3">
+          <label class="form-section-title">3. Especialidad y Asignación Médica:</label>
+          <div class="two-cols-grid">
+            <div class="form-col">
+              <label class="form-sublabel">Especialidad Requerida:</label>
+              <select class="modal-input" [(ngModel)]="nuevoIngresoTriage.especialidad" (change)="alCambiarEspecialidad()">
+                @for (esp of catalogoService.especialidadesMedicas; track esp) {
+                  <option [value]="esp">{{ esp }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="form-col">
+              <label class="form-sublabel">Médico Solicitado / Asignado (Opcional):</label>
+              <select class="modal-input" [(ngModel)]="medicoSolicitadoSeleccionado" (change)="alCambiarMedicoSolicitado()">
+                <option value="">Médico de Turno / Sin preferencia</option>
+                @for (m of medicosFiltradosPorEspecialidad; track m.idUsuario) {
+                  <option [value]="m.nombre">{{ m.nombre }} — {{ m.especialidad || 'Medicina General' }}</option>
+                }
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Síntomas Guía Rápidos -->
+        <div class="form-section-box mt-3">
+          <label class="form-section-title">4. Síntomas Guía de Ingreso (Anamnesis Rápida):</label>
+          <div class="sintomas-chips-grid">
+            @for (s of catalogoService.sintomasGuia; track s.codigoClave) {
+              <button type="button" class="btn-sintoma-tag" (click)="agregarSintomaGuia(s)">
+                <span class="sintoma-key">{{ s.codigoClave }}</span>
+                <span>{{ s.nombre }}</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- 5. Motivo de Consulta y Observaciones -->
+        <div class="form-section-box mt-3">
+          <label class="form-section-title">5. Motivo de Consulta y Observaciones:</label>
+          <textarea class="modal-textarea" rows="3" [(ngModel)]="nuevoIngresoTriage.motivoConsulta" 
+            placeholder="Describa el motivo de consulta, signos clínicos observados o relato del paciente..."></textarea>
         </div>
       </div>
+
       <div class="modal-footer">
-        <button class="btn-cancel" (click)="cerrarModalIngreso()">Cancelar</button>
-        <button class="btn-primary" [disabled]="!nuevoIngresoTriage.rutPaciente" (click)="submitIngresoTriage()">
-          Confirmar Ingreso
+        <button type="button" class="btn-cancel" (click)="cerrarModalIngreso()">Cancelar</button>
+        <button type="button" class="btn-primary" [disabled]="!nuevoIngresoTriage.rutPaciente" (click)="submitIngresoTriage()">
+          Confirmar Ingreso a Triage
         </button>
       </div>
     </div>
   </div>
 }
 
-<!-- Modal: Alta Médica -->
+<!-- Modal: Alta Médica Estructurada -->
 @if (modalAltaAbierto && itemSeleccionadoAlta) {
   <div class="modal-overlay">
-    <div class="modal-card">
+    <div class="modal-card modal-alta-clinica">
       <div class="modal-header">
-        <h3>Finalizar Atención y Dar de Alta Médica</h3>
+        <div>
+          <h3>Finalizar Atención y Registrar Alta Médica</h3>
+          <span class="modal-subtitle">Documentación oficial del acto médico y firma del facultativo de turno</span>
+        </div>
         <button class="btn-close" (click)="cerrarModalAlta()">×</button>
       </div>
+
       <div class="modal-body">
+        <!-- Resumen del Paciente -->
         <div class="patient-summary-box">
-          <h4>{{ itemSeleccionadoAlta.nombrePaciente }}</h4>
-          <p>RUT: {{ itemSeleccionadoAlta.rutPaciente }} | Especialidad: {{ itemSeleccionadoAlta.especialidad }}</p>
+          <div class="patient-summary-avatar">
+            <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          </div>
+          <div>
+            <h4>{{ itemSeleccionadoAlta.nombrePaciente }}</h4>
+            <p>RUT: <strong>{{ itemSeleccionadoAlta.rutPaciente }}</strong> · Especialidad: <strong>{{ itemSeleccionadoAlta.especialidad }}</strong></p>
+            @if (itemSeleccionadoAlta.motivoConsulta) {
+              <small class="summary-reason">Motivo de ingreso: {{ itemSeleccionadoAlta.motivoConsulta }}</small>
+            }
+          </div>
         </div>
 
-        <div class="form-group">
-          <label>Diagnóstico de Alta / Indicaciones Médicas:</label>
-          <textarea class="modal-textarea" rows="4" [(ngModel)]="diagnosticoAlta" placeholder="Detalla el diagnóstico definitivo, tratamiento farmacológico y recomendaciones de seguimiento..."></textarea>
+        <!-- 1. Diagnóstico de Egreso CIE-10 -->
+        <div class="form-section-box mt-3">
+          <label class="form-section-title">1. Diagnóstico Clínico de Egreso (Estándar CIE-10):</label>
+          
+          @if (!diagnosticoAlta) {
+            <div class="typeahead-alta-wrapper">
+              <input type="text" class="modal-input" 
+                [(ngModel)]="busquedaCIE10Alta" 
+                (input)="filtrarCIE10Alta()" 
+                (focus)="filtrarCIE10Alta()" 
+                (click)="filtrarCIE10Alta()" 
+                (blur)="cerrarDropdownCIE10AltaConDelay()"
+                placeholder="Haga clic para ver catálogo completo o escriba para buscar ej: 'Asma', 'I10'...">
+
+              @if (mostrarDropdownCIE10Alta) {
+                <div class="typeahead-dropdown-alta">
+                  @for (sug of cie10SugerenciasAlta; track sug.codigo) {
+                    <button type="button" class="typeahead-alta-item" (mousedown)="seleccionarCIE10Alta(sug)">
+                      <span class="cie-badge-code">{{ sug.codigo }}</span>
+                      <div class="cie-item-details">
+                        <strong>{{ sug.nombre }}</strong>
+                        <small>{{ sug.categoria }}</small>
+                      </div>
+                      <span class="cie-item-select">+ Seleccionar</span>
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="selected-cie-card">
+              <div class="selected-cie-info">
+                <span class="cie-tag-pill">CIE-10</span>
+                <strong>{{ diagnosticoAlta }}</strong>
+              </div>
+              <button type="button" class="btn-change-cie" (click)="diagnosticoAlta = ''">Cambiar</button>
+            </div>
+          }
+        </div>
+
+        <!-- 2. Prescripción Farmacológica (Rx) -->
+        <div class="form-section-box mt-3">
+          <label class="form-section-title">2. Prescripción Farmacológica (Vademécum):</label>
+          <div class="med-alta-builder-v2">
+            <!-- Nivel 1: Fármaco / Principio Activo a lo ancho -->
+            <div class="med-alta-row-main">
+              <label class="med-alta-label">Medicamento / Principio Activo:</label>
+              <select class="modal-input full-width" [(ngModel)]="nuevoFarmacoAlta.principioActivo" (change)="alCambiarPrincipioActivoAlta()">
+                <option value="" disabled>Seleccione principio activo del vademécum...</option>
+                @for (item of catalogoService.vademecum; track item.principioActivo) {
+                  <option [value]="item.principioActivo">{{ item.principioActivo }} — {{ item.categoria }}</option>
+                }
+              </select>
+            </div>
+
+            <!-- Nivel 2: Dosis, Frecuencia y Botón en sub-grid perfectamente encuadrado -->
+            <div class="med-alta-row-sub">
+              <div class="sub-col">
+                <label class="med-alta-label">Dosis:</label>
+                @if (farmacoSeleccionadoCatalogo && farmacoSeleccionadoCatalogo.dosisComunes.length > 0) {
+                  <select class="modal-input" [(ngModel)]="nuevoFarmacoAlta.dosis">
+                    @for (d of farmacoSeleccionadoCatalogo.dosisComunes; track d) {
+                      <option [value]="d">{{ d }}</option>
+                    }
+                  </select>
+                } @else {
+                  <input type="text" class="modal-input" [(ngModel)]="nuevoFarmacoAlta.dosis" placeholder="Ej: 500 mg, 10 mg...">
+                }
+              </div>
+
+              <div class="sub-col">
+                <label class="med-alta-label">Frecuencia:</label>
+                @if (farmacoSeleccionadoCatalogo && farmacoSeleccionadoCatalogo.frecuenciasComunes.length > 0) {
+                  <select class="modal-input" [(ngModel)]="nuevoFarmacoAlta.frecuencia">
+                    @for (f of farmacoSeleccionadoCatalogo.frecuenciasComunes; track f) {
+                      <option [value]="f">{{ f }}</option>
+                    }
+                  </select>
+                } @else {
+                  <select class="modal-input" [(ngModel)]="nuevoFarmacoAlta.frecuencia">
+                    <option value="Cada 8 horas">Cada 8 horas</option>
+                    <option value="Cada 12 horas">Cada 12 horas</option>
+                    <option value="Cada 24 horas">Cada 24 horas</option>
+                    <option value="SOS (según necesidad)">SOS (según necesidad)</option>
+                    <option value="En ayunas">En ayunas</option>
+                    <option value="En la noche">En la noche</option>
+                  </select>
+                }
+              </div>
+
+              <div class="sub-col-btn">
+                <label class="med-alta-label">&nbsp;</label>
+                <button type="button" class="btn-add-rx" (click)="agregarFarmacoAlta()" [disabled]="!nuevoFarmacoAlta.principioActivo">
+                  + Prescribir
+                </button>
+              </div>
+            </div>
+          </div>
+
+          @if (farmacosRecetadosAlta.length > 0) {
+            <div class="rx-chips-list mt-2">
+              @for (f of farmacosRecetadosAlta; track f.principioActivo; let i = $index) {
+                <div class="rx-chip">
+                  <span class="rx-badge-pill">Rx</span>
+                  <span><strong>{{ f.principioActivo }}</strong>: {{ f.dosis }} ({{ f.frecuencia }})</span>
+                  <button type="button" class="btn-remove-rx" (click)="removerFarmacoAlta(i)">×</button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- 3. Evolución e Indicaciones Médicas -->
+        <div class="form-section-box mt-3">
+          <label class="form-section-title">3. Indicaciones y Evolución de Egreso:</label>
+          <textarea class="modal-textarea" rows="3" [(ngModel)]="observacionesAlta" placeholder="Describa indicaciones de reposo, derivaciones o recomendaciones de control..."></textarea>
         </div>
       </div>
+
       <div class="modal-footer">
         <button class="btn-cancel" (click)="cerrarModalAlta()">Cancelar</button>
         <button class="btn-alta" [disabled]="!diagnosticoAlta.trim()" (click)="submitAlta()">
-          ✓ Registrar Alta Médica
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none" class="inline mr-1"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          Registrar Alta y Firma Médica
         </button>
       </div>
     </div>

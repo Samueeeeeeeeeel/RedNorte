@@ -210,6 +210,7 @@
           <tr>
             <th>RUT</th>
             <th>Médico / Profesional</th>
+            <th>Especialidad</th>
             <th>Correo Institucional</th>
             <th>Rol Institucional</th>
             <th>Estado</th>
@@ -225,8 +226,12 @@
             </td>
             <td class="col-patient">
               <div class="patient-info">
-                <span class="name">🩺 {{ medico.nombre }}</span>
+                <span class="name font-bold">{{ medico.nombre }}</span>
               </div>
+            </td>
+            <td>
+              <span class="mobile-label">Especialidad</span>
+              <span class="badge rol-badge medico">{{ medico.especialidad || 'Medicina General' }}</span>
             </td>
             <td>
               <span class="mobile-label">Correo</span>
@@ -234,7 +239,7 @@
             </td>
             <td>
               <span class="mobile-label">Rol</span>
-              <span class="badge rol-badge medico">ROLE_MEDICO</span>
+              <span class="badge rol-badge admin">ROLE_MEDICO</span>
             </td>
             <td class="col-status">
               <span class="mobile-label">Estado</span>

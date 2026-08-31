@@ -137,6 +137,11 @@ public class AuthService {
         usuario.setEmail(request.getEmail());
         usuario.setContrasena(passwordEncoder.encode(request.getContrasena()));
         usuario.setEstado(true);
+        if (request.getEspecialidad() != null && !request.getEspecialidad().isBlank()) {
+            usuario.setEspecialidad(request.getEspecialidad().trim());
+        } else if (nombreRol.contains("MEDICO")) {
+            usuario.setEspecialidad("Medicina General");
+        }
 
         Rol rol = rolRepository.findByNombreRol(nombreRol)
                 .orElseGet(() -> {
@@ -234,6 +239,7 @@ public class AuthService {
                         .nombre(u.getNombre())
                         .email(u.getEmail())
                         .estado(u.getEstado())
+                        .especialidad(u.getEspecialidad())
                         .roles(u.getRoles().stream().map(Rol::getNombreRol).collect(Collectors.toSet()))
                         .build())
                 .collect(Collectors.toList());

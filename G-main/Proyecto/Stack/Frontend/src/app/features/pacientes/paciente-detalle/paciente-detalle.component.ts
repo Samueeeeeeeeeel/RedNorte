@@ -170,13 +170,14 @@ export class PacienteDetalleComponent implements OnInit, OnChanges {
 
   // ── 1. Typeahead CIE-10 ──────────────────────────────────────────
   filtrarCIE10() {
-    if (!this.busquedaCIE10.trim()) {
-      this.cie10Sugerencias = [];
-      this.mostrarDropdownCIE10 = false;
-      return;
-    }
     this.cie10Sugerencias = this.catalogoService.buscarCIE10(this.busquedaCIE10);
     this.mostrarDropdownCIE10 = this.cie10Sugerencias.length > 0;
+  }
+
+  cerrarDropdownCIE10ConDelay() {
+    setTimeout(() => {
+      this.mostrarDropdownCIE10 = false;
+    }, 250);
   }
 
   seleccionarCIE10(diag: DiagnosticoCIE10) {

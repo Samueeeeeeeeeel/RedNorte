@@ -1,6 +1,13 @@
 import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { CatalogoClinicoService, DiagnosticoCIE10, FarmacoCatalogo } from '../../../core/services/catalogo-clinico.service';
+
+export interface FarmacoReceta {
+  principioActivo: string;
+  dosis: string;
+  frecuencia: string;
+}
 
 @Component({
   selector: 'app-triage-tablero',
@@ -11,11 +18,12 @@ import { FormsModule } from '@angular/forms';
 export class TriageTableroComponent {
   @Input() listaTriage: any[] = [];
   @Input() pacientes: any[] = [];
+  @Input() medicos: any[] = [];
   @Input() rolActual: string = 'Administrador';
 
   @Output() onIngresarTriage = new EventEmitter<any>();
   @Output() onIniciarAtencion = new EventEmitter<any>();
-  @Output() onDarAlta = new EventEmitter<{ item: any, diagnostico: string }>();
+  @Output() onDarAlta = new EventEmitter<{ item: any, diagnostico: string, observaciones?: string }>();
 
   filtroUrgenciaTriage: string = 'TODAS';
   busquedaTriage: string = '';
@@ -24,14 +32,38 @@ export class TriageTableroComponent {
   modalTriageAbierto: boolean = false;
   modalAltaAbierto: boolean = false;
   itemSeleccionadoAlta: any = null;
-  diagnosticoAlta: string = '';
+
+  // Formulario de Ingreso a Triage Renovado
+  busquedaPacienteIngreso: string = '';
+  pacienteSeleccionadoIngreso: any = null;
+  pacientesSugeridosIngreso: any[] = [];
+  mostrarDropdownPaciente: boolean = false;
+  medicoSolicitadoSeleccionado: string = '';
 
   nuevoIngresoTriage: any = {
     rutPaciente: '',
     especialidad: 'Medicina General',
     nivelUrgencia: 'ALTA',
-    motivoConsulta: ''
+    motivoConsulta: '',
+    medicoTratante: ''
   };
+
+  // Formulario Alta Estructurada
+  diagnosticoAlta: string = '';
+  busquedaCIE10Alta: string = '';
+  cie10SugerenciasAlta: DiagnosticoCIE10[] = [];
+  mostrarDropdownCIE10Alta: boolean = false;
+  observacionesAlta: string = '';
+  farmacosRecetadosAlta: FarmacoReceta[] = [];
+
+  nuevoFarmacoAlta: FarmacoReceta = {
+    principioActivo: '',
+    dosis: '',
+    frecuencia: ''
+  };
+  farmacoSeleccionadoCatalogo: FarmacoCatalogo | null = null;
+
+  constructor(public catalogoService: CatalogoClinicoService) {}
 
   get triageFiltrado() {
     return this.listaTriage.filter(item => {
@@ -44,25 +76,105 @@ export class TriageTableroComponent {
     });
   }
 
-  abrirModalIngreso(paciente?: any) {
-    if (paciente) {
-      this.nuevoIngresoTriage.rutPaciente = paciente.rut;
+  // ── Filtro Inteligente de Médicos ──────────────────────────────────
+  get medicosFiltradosPorEspecialidad() {
+    const esp = this.nuevoIngresoTriage.especialidad;
+    if (!this.medicos || this.medicos.length === 0) return [];
+    return this.medicos.filter(m => m.estado && (!esp || m.especialidad === esp || (!m.especialidad && esp === 'Medicina General')));
+  }
+
+  alCambiarEspecialidad() {
+    if (this.medicoSolicitadoSeleccionado) {
+      const med = this.medicos.find(m => m.nombre === this.medicoSolicitadoSeleccionado);
+      if (med && med.especialidad && med.especialidad !== this.nuevoIngresoTriage.especialidad) {
+        this.medicoSolicitadoSeleccionado = '';
+      }
     }
+  }
+
+  alCambiarMedicoSolicitado() {
+    if (this.medicoSolicitadoSeleccionado) {
+      const med = this.medicos.find(m => m.nombre === this.medicoSolicitadoSeleccionado);
+      if (med && med.especialidad) {
+        this.nuevoIngresoTriage.especialidad = med.especialidad;
+      }
+    }
+  }
+
+  // ── Buscador Predictivo de Pacientes ──────────────────────────────
+  filtrarPacientesIngreso() {
+    const termino = this.busquedaPacienteIngreso.toLowerCase().trim();
+    if (!termino) {
+      this.pacientesSugeridosIngreso = this.pacientes.filter(p => p.estado).slice(0, 10);
+    } else {
+      this.pacientesSugeridosIngreso = this.pacientes.filter(p => 
+        p.estado && (
+          p.rut.toLowerCase().includes(termino) || 
+          p.nombre.toLowerCase().includes(termino)
+        )
+      );
+    }
+    this.mostrarDropdownPaciente = this.pacientesSugeridosIngreso.length > 0;
+  }
+
+  cerrarDropdownPacienteConDelay() {
+    setTimeout(() => {
+      this.mostrarDropdownPaciente = false;
+    }, 250);
+  }
+
+  seleccionarPacienteIngreso(paciente: any) {
+    this.pacienteSeleccionadoIngreso = paciente;
+    this.nuevoIngresoTriage.rutPaciente = paciente.rut;
+    this.busquedaPacienteIngreso = '';
+    this.mostrarDropdownPaciente = false;
+  }
+
+  deseleccionarPacienteIngreso() {
+    this.pacienteSeleccionadoIngreso = null;
+    this.nuevoIngresoTriage.rutPaciente = '';
+    this.busquedaPacienteIngreso = '';
+  }
+
+  // ── Síntomas Guía Rápidos ─────────────────────────────────────────
+  agregarSintomaGuia(sintoma: any) {
+    const texto = `[${sintoma.codigoClave}] ${sintoma.nombre}`;
+    if (!this.nuevoIngresoTriage.motivoConsulta) {
+      this.nuevoIngresoTriage.motivoConsulta = texto;
+    } else if (!this.nuevoIngresoTriage.motivoConsulta.includes(texto)) {
+      this.nuevoIngresoTriage.motivoConsulta += `, ${texto}`;
+    }
+  }
+
+  abrirModalIngreso(paciente?: any) {
+    this.medicoSolicitadoSeleccionado = '';
+    if (paciente) {
+      this.seleccionarPacienteIngreso(paciente);
+    } else {
+      this.deseleccionarPacienteIngreso();
+    }
+    this.nuevoIngresoTriage.especialidad = 'Medicina General';
+    this.nuevoIngresoTriage.nivelUrgencia = 'ALTA';
+    this.nuevoIngresoTriage.motivoConsulta = '';
     this.modalTriageAbierto = true;
   }
 
   cerrarModalIngreso() {
     this.modalTriageAbierto = false;
+    this.deseleccionarPacienteIngreso();
+    this.medicoSolicitadoSeleccionado = '';
     this.nuevoIngresoTriage = {
       rutPaciente: '',
       especialidad: 'Medicina General',
       nivelUrgencia: 'ALTA',
-      motivoConsulta: ''
+      motivoConsulta: '',
+      medicoTratante: ''
     };
   }
 
   submitIngresoTriage() {
     if (!this.nuevoIngresoTriage.rutPaciente) return;
+    this.nuevoIngresoTriage.medicoTratante = this.medicoSolicitadoSeleccionado ? this.medicoSolicitadoSeleccionado : null;
     this.onIngresarTriage.emit({ ...this.nuevoIngresoTriage });
     this.cerrarModalIngreso();
   }
@@ -74,6 +186,13 @@ export class TriageTableroComponent {
   abrirModalAlta(item: any) {
     this.itemSeleccionadoAlta = item;
     this.diagnosticoAlta = '';
+    this.busquedaCIE10Alta = '';
+    this.cie10SugerenciasAlta = [];
+    this.mostrarDropdownCIE10Alta = false;
+    this.observacionesAlta = '';
+    this.farmacosRecetadosAlta = [];
+    this.nuevoFarmacoAlta = { principioActivo: '', dosis: '', frecuencia: '' };
+    this.farmacoSeleccionadoCatalogo = null;
     this.modalAltaAbierto = true;
   }
 
@@ -81,13 +200,87 @@ export class TriageTableroComponent {
     this.modalAltaAbierto = false;
     this.itemSeleccionadoAlta = null;
     this.diagnosticoAlta = '';
+    this.observacionesAlta = '';
+    this.farmacosRecetadosAlta = [];
   }
 
+  // ── Typeahead CIE-10 para Alta ───────────────────────────────────
+  filtrarCIE10Alta() {
+    this.cie10SugerenciasAlta = this.catalogoService.buscarCIE10(this.busquedaCIE10Alta);
+    this.mostrarDropdownCIE10Alta = this.cie10SugerenciasAlta.length > 0;
+  }
+
+  cerrarDropdownCIE10AltaConDelay() {
+    setTimeout(() => {
+      this.mostrarDropdownCIE10Alta = false;
+    }, 250);
+  }
+
+  seleccionarCIE10Alta(diag: DiagnosticoCIE10) {
+    this.diagnosticoAlta = `[${diag.codigo}] ${diag.nombre}`;
+    this.busquedaCIE10Alta = '';
+    this.cie10SugerenciasAlta = [];
+    this.mostrarDropdownCIE10Alta = false;
+  }
+
+  // ── Prescripción de Fármacos en Alta ──────────────────────────────
+  alCambiarPrincipioActivoAlta() {
+    const principio = this.nuevoFarmacoAlta.principioActivo;
+    const encontrado = this.catalogoService.vademecum.find(f => f.principioActivo === principio);
+    if (encontrado) {
+      this.farmacoSeleccionadoCatalogo = encontrado;
+      this.nuevoFarmacoAlta.dosis = encontrado.dosisComunes[0] || '';
+      this.nuevoFarmacoAlta.frecuencia = encontrado.frecuenciasComunes[0] || '';
+    } else {
+      this.farmacoSeleccionadoCatalogo = null;
+      this.nuevoFarmacoAlta.dosis = '';
+      this.nuevoFarmacoAlta.frecuencia = '';
+    }
+  }
+
+  agregarFarmacoAlta() {
+    if (!this.nuevoFarmacoAlta.principioActivo.trim()) return;
+
+    this.farmacosRecetadosAlta.push({
+      principioActivo: this.nuevoFarmacoAlta.principioActivo.trim(),
+      dosis: this.nuevoFarmacoAlta.dosis.trim() || 'Dosis habitual',
+      frecuencia: this.nuevoFarmacoAlta.frecuencia.trim() || 'Cada 24 horas'
+    });
+
+    this.nuevoFarmacoAlta = { principioActivo: '', dosis: '', frecuencia: '' };
+    this.farmacoSeleccionadoCatalogo = null;
+  }
+
+  removerFarmacoAlta(index: number) {
+    this.farmacosRecetadosAlta.splice(index, 1);
+  }
+
+  // ── Submit Alta ──────────────────────────────────────────────────
   submitAlta() {
     if (!this.itemSeleccionadoAlta || !this.diagnosticoAlta.trim()) return;
+
+    // Formatear observaciones completas con evolución y prescripción estructurada
+    let observacionesCompletas = '';
+    if (this.observacionesAlta.trim()) {
+      observacionesCompletas += this.observacionesAlta.trim();
+    }
+
+    if (this.farmacosRecetadosAlta.length > 0) {
+      const recetasStr = this.farmacosRecetadosAlta
+        .map(f => `${f.principioActivo} (${f.dosis} - ${f.frecuencia})`)
+        .join(', ');
+      
+      if (observacionesCompletas) {
+        observacionesCompletas += ' | Prescripción: ' + recetasStr;
+      } else {
+        observacionesCompletas = 'Prescripción: ' + recetasStr;
+      }
+    }
+
     this.onDarAlta.emit({
       item: this.itemSeleccionadoAlta,
-      diagnostico: this.diagnosticoAlta.trim()
+      diagnostico: this.diagnosticoAlta.trim(),
+      observaciones: observacionesCompletas.trim()
     });
     this.cerrarModalAlta();
   }

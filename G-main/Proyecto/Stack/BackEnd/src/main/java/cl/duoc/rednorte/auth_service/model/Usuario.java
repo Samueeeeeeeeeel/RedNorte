@@ -45,6 +45,10 @@ public class Usuario {
     @Column(name = "estado", nullable = false)
     private Boolean estado = true;
 
+    // Especialidad médica (para usuarios con rol personal médico)
+    @Column(name = "especialidad", length = 100)
+    private String especialidad;
+
     // Relación de roles asignados al usuario
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(

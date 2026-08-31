@@ -124,6 +124,20 @@ public class AuthController {
         }
     }
 
+    // Listado de médicos para triage y asignación clínica
+    @GetMapping("/medicos")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ADMIN', 'Administrador', 'ROLE_MEDICO', 'MEDICO', 'ROLE_ADMISION', 'ADMISION')")
+    public ResponseEntity<?> listarMedicosActivos() {
+        try {
+            List<UsuarioResponseDTO> medicos = authService.listarUsuarios("MEDICO");
+            return ResponseEntity.ok(medicos);
+        } catch (Exception e) {
+            return ResponseEntity
+                    .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Error al listar médicos", "mensaje", e.getMessage()));
+        }
+    }
+
     // Listado de usuarios para el panel administrativo
     @GetMapping("/admin/usuarios")
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ADMIN', 'Administrador')")

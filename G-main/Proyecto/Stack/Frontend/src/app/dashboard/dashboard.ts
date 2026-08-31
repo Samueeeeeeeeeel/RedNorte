@@ -86,9 +86,21 @@ export class Dashboard implements OnInit {
     this.cargarPacientes();
     this.cargarTriage();
     this.cargarReportes();
+    this.cargarMedicos();
     if (this.rolActual === 'Administrador') {
       this.cargarUsuariosAdmin();
     }
+  }
+
+  cargarMedicos() {
+    this.pacienteService.obtenerMedicos().subscribe({
+      next: (medicos) => {
+        if (medicos && medicos.length > 0) {
+          this.medicos = medicos.map(u => ({ ...u, estado: u.estado === true || u.estado === 1 || u.estado === '1' }));
+        }
+      },
+      error: () => {}
+    });
   }
 
   toggleMenuMovil() {
@@ -348,10 +360,14 @@ export class Dashboard implements OnInit {
   }
 
   iniciarAtencion(item: any) {
-    const nombreMedico = this.rolActual === 'Médico' ? 'Dr. Juan Pérez' : 'Médico de Turno';
-    this.triageService.iniciarAtencion(item.idListaEspera, { medicoAsignado: nombreMedico, boxAtencion: 'Box 3' }).subscribe({
+    const nombreGuardado = localStorage.getItem('nombre_usuario') || this.nombreUsuario;
+    const nombreMedico = nombreGuardado 
+      ? (this.rolActual === 'Médico' && !nombreGuardado.toLowerCase().startsWith('dr') ? `Dr(a). ${nombreGuardado}` : nombreGuardado) 
+      : (this.rolActual === 'Médico' ? 'Dr. Facultativo de Turno' : 'Personal Clínico');
+
+    this.triageService.iniciarAtencion(item.idListaEspera, { medicoTratante: nombreMedico }).subscribe({
       next: () => {
-        this.mostrarExito(`Atención médica iniciada para ${item.nombrePaciente}.`);
+        this.mostrarExito(`Atención médica iniciada para ${item.nombrePaciente} por ${nombreMedico}.`);
         this.cargarTriage();
       },
       error: (err) => {
@@ -360,8 +376,17 @@ export class Dashboard implements OnInit {
     });
   }
 
-  darAltaMedica(evento: { item: any, diagnostico: string }) {
-    this.triageService.darAlta(evento.item.idListaEspera, { diagnostico: evento.diagnostico }).subscribe({
+  darAltaMedica(evento: { item: any, diagnostico: string, observaciones?: string }) {
+    const nombreGuardado = localStorage.getItem('nombre_usuario') || this.nombreUsuario;
+    const nombreMedico = evento.item.medicoTratante || (nombreGuardado 
+      ? (this.rolActual === 'Médico' && !nombreGuardado.toLowerCase().startsWith('dr') ? `Dr(a). ${nombreGuardado}` : nombreGuardado) 
+      : (this.rolActual === 'Médico' ? 'Dr. Facultativo de Turno' : 'Personal Clínico'));
+
+    this.triageService.darAlta(evento.item.idListaEspera, { 
+      diagnostico: evento.diagnostico,
+      observaciones: evento.observaciones,
+      medicoTratante: nombreMedico 
+    }).subscribe({
       next: () => {
         this.mostrarExito(`Alta médica registrada con éxito para ${evento.item.nombrePaciente}.`);
         this.cargarTriage();

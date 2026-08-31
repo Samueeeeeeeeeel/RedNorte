@@ -58,4 +58,8 @@ export class PacienteService {
   obtenerHistorialAtenciones(rut: string): Observable<any[]> {
     return this.http.get<any[]>(`${this.baseUrl}/triage/paciente/rut/${rut}`);
   }
+
+  obtenerMedicos(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/auth/medicos`);
+  }
 }

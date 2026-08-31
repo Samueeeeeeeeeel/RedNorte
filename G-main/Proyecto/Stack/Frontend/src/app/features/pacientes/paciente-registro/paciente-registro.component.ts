@@ -24,7 +24,8 @@ export class PacienteRegistroComponent {
     email: '',
     contrasena: '',
     prevision: '',
-    sexoBiologico: 'FEMENINO'
+    sexoBiologico: 'FEMENINO',
+    especialidad: 'Medicina General'
   };
 
   erroresRegistro: { [key: string]: string } = {};
@@ -34,8 +35,9 @@ export class PacienteRegistroComponent {
   seleccionarTipo(tipo: 'PACIENTE' | 'MEDICO' | 'ADMISION') {
     this.tipoUsuario = tipo;
     this.erroresRegistro = {};
-    if (tipo === 'MEDICO' && !this.nuevoUsuario.contrasena) {
-      this.nuevoUsuario.contrasena = 'Medico1234!';
+    if (tipo === 'MEDICO') {
+      if (!this.nuevoUsuario.contrasena) this.nuevoUsuario.contrasena = 'Medico1234!';
+      if (!this.nuevoUsuario.especialidad) this.nuevoUsuario.especialidad = 'Medicina General';
     } else if (tipo === 'ADMISION' && !this.nuevoUsuario.contrasena) {
       this.nuevoUsuario.contrasena = 'Admision1234!';
     }
@@ -122,6 +124,7 @@ export class PacienteRegistroComponent {
         rut: this.nuevoUsuario.rut,
         nombre: this.nuevoUsuario.nombre,
         email: this.nuevoUsuario.email,
+        especialidad: this.tipoUsuario === 'MEDICO' ? (this.nuevoUsuario.especialidad || 'Medicina General') : null,
         contrasena: this.nuevoUsuario.contrasena || (this.tipoUsuario === 'MEDICO' ? 'Medico1234!' : 'Admision1234!')
       };
       this.onRegistrar.emit(payload);

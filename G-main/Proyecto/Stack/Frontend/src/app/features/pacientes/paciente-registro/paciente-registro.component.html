@@ -124,6 +124,18 @@
       </div>
       }
 
+      <!-- Especialidad Médica (Solo para Personal Médico) -->
+      @if (tipoUsuario === 'MEDICO') {
+      <div class="form-group">
+        <label>Especialidad Médica Principal</label>
+        <select name="especialidad" [(ngModel)]="nuevoUsuario.especialidad" required>
+          @for (esp of catalogoService.especialidadesMedicas; track esp) {
+            <option [value]="esp">{{ esp }}</option>
+          }
+        </select>
+      </div>
+      }
+
       <!-- Previsión (Solo Pacientes) -->
       @if (tipoUsuario === 'PACIENTE') {
       <div class="form-group">

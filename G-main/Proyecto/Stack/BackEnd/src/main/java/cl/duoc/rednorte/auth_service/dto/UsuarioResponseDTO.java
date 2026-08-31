@@ -20,5 +20,6 @@ public class UsuarioResponseDTO {
     private String nombre;
     private String email;
     private Boolean estado;
+    private String especialidad;
     private Set<String> roles;
 }

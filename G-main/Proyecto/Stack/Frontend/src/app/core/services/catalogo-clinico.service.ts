@@ -224,9 +224,28 @@ export class CatalogoClinicoService {
     { valor: 'NO_BINARIO_OTRO', label: 'No binario / Otro' }
   ];
 
+  // 7. Catálogo de Especialidades Médicas
+  readonly especialidadesMedicas: string[] = [
+    'Medicina General',
+    'Cardiología',
+    'Pediatría',
+    'Traumatología',
+    'Medicina Interna',
+    'Cirugía General',
+    'Neurología',
+    'Ginecología y Obstetricia',
+    'Oftalmología',
+    'Dermatología',
+    'Psiquiatría',
+    'Otorrinolaringología',
+    'Urología'
+  ];
+
   // Métodos de utilidad para búsqueda
-  buscarCIE10(termino: string): DiagnosticoCIE10[] {
-    if (!termino || !termino.trim()) return [];
+  buscarCIE10(termino?: string): DiagnosticoCIE10[] {
+    if (!termino || !termino.trim()) {
+      return this.diagnosticosCIE10;
+    }
     const t = termino.toLowerCase().trim();
     return this.diagnosticosCIE10.filter(d => 
       d.codigo.toLowerCase().includes(t) || 
