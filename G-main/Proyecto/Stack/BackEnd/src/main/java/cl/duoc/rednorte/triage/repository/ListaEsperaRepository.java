@@ -22,6 +22,8 @@ public interface ListaEsperaRepository extends JpaRepository<ListaEspera, Long> 
 
     List<ListaEspera> findAllByOrderByFechaIngresoDesc();
 
+    List<ListaEspera> findByPaciente_Usuario_RutOrderByFechaIngresoDesc(String rut);
+
     long countByEstado(String estado);
 
     long countByNivelUrgenciaAndEstadoIn(String nivelUrgencia, List<String> estados);

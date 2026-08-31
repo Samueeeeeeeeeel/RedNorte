@@ -1002,3 +1002,158 @@ $slate-50: #f8fafc;
   &.active { background: #f0fdf4; color: #166534; }
   &.inactive { background: #fef2f2; color: #991b1b; }
 }
+
+/* ══════════════════════════════════════════════════════════
+   5. HISTORIAL DE ATENCIONES CLÍNICAS (TIMELINE)
+══════════════════════════════════════════════════════════ */
+.subdata-last-care {
+  color: $teal-deep;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+
+  strong {
+    color: $teal-primary !important;
+  }
+}
+
+.encounters-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.encounter-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid $slate-400;
+  border-radius: 14px;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: white;
+    box-shadow: 0 4px 18px rgba(0, 89, 101, 0.06);
+    border-color: #cbd5e1;
+  }
+
+  &.atendido {
+    border-left-color: #16a34a;
+  }
+
+  &.en-atencion {
+    border-left-color: $teal-primary;
+  }
+
+  .encounter-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid $slate-200;
+  }
+
+  .encounter-date-box {
+    display: flex;
+    flex-direction: column;
+    background: white;
+    border: 1px solid $slate-200;
+    border-radius: 10px;
+    padding: 6px 12px;
+    text-align: center;
+    min-width: 95px;
+
+    .date-day {
+      font-size: 13px;
+      font-weight: 800;
+      color: $slate-800;
+    }
+
+    .date-hour {
+      font-size: 11px;
+      color: $slate-500;
+      font-weight: 600;
+    }
+  }
+
+  .encounter-header-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .encounter-badges-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+
+    .encounter-specialty {
+      font-size: 14px;
+      font-weight: 800;
+      color: $teal-deep;
+    }
+
+    .urgency-badge {
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+
+      &.alta { background: #fee2e2; color: #dc2626; border: 1px solid #fecaca; }
+      &.media { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+      &.baja { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+    }
+  }
+
+  .doctor-responsible-row {
+    .doctor-label {
+      font-size: 12px;
+      color: $slate-600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+
+      strong {
+        color: $teal-deep;
+        font-weight: 700;
+      }
+    }
+  }
+
+  .encounter-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    .encounter-info-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+
+      .info-label {
+        font-size: 11px;
+        font-weight: 700;
+        color: $slate-500;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+      }
+
+      .info-text {
+        font-size: 13px;
+        color: $slate-800;
+        margin: 0;
+        line-height: 1.5;
+      }
+    }
+  }
+}
+

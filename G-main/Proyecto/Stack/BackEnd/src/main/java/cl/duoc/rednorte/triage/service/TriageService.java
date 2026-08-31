@@ -75,6 +75,16 @@ public class TriageService {
                 .collect(Collectors.toList());
     }
 
+    public List<ListaEsperaResponseDTO> listarPorRutPaciente(String rut) {
+        if (rut == null || rut.isBlank()) {
+            return Collections.emptyList();
+        }
+        return listaEsperaRepository.findByPaciente_Usuario_RutOrderByFechaIngresoDesc(rut.trim())
+                .stream()
+                .map(this::mapToResponseDTO)
+                .collect(Collectors.toList());
+    }
+
     @Transactional
     public ListaEsperaResponseDTO iniciarAtencion(Long idListaEspera, AtencionTriageDTO dto) {
         ListaEspera item = listaEsperaRepository.findById(idListaEspera)

@@ -54,4 +54,8 @@ export class PacienteService {
   desactivarUsuarioAdmin(idUsuario: number): Observable<any> {
     return this.http.patch<any>(`${this.baseUrl}/auth/admin/usuarios/${idUsuario}/desactivar`, {});
   }
+
+  obtenerHistorialAtenciones(rut: string): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/triage/paciente/rut/${rut}`);
+  }
 }

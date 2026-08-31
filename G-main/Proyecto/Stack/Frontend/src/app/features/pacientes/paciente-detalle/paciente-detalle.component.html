@@ -60,6 +60,18 @@
           <span class="subdata-item"><strong>RUT:</strong> {{ paciente.rut }}</span>
           <span class="subdata-divider">|</span>
           <span class="subdata-item"><strong>Contacto:</strong> {{ paciente.email }}</span>
+          
+          <!-- Indicador de Última Atención Médica -->
+          @if (ultimaAtencion) {
+            <span class="subdata-divider">|</span>
+            <span class="subdata-item subdata-last-care">
+              <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2" fill="none" class="inline"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              Última atención: <strong>{{ ultimaAtencion.fechaAlta || ultimaAtencion.fechaAtencion || ultimaAtencion.fechaIngreso | date:'dd/MM/yyyy' }}</strong>
+              @if (ultimaAtencion.medicoTratante) {
+                · <strong>{{ ultimaAtencion.medicoTratante }}</strong> ({{ ultimaAtencion.especialidad }})
+              }
+            </span>
+          }
         </div>
       </div>
     </div>
@@ -536,6 +548,84 @@
                 rows="4" 
                 [(ngModel)]="relatoAnamnesis" 
                 placeholder="Describa el inicio del cuadro, características del dolor, evolución y relato espontáneo del paciente..."></textarea>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- 7. Historial de Atenciones Clínicas y Consultas -->
+      <div class="info-card full-width">
+        <div class="card-header">
+          <div class="icon-wrapper blue">
+            <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          </div>
+          <div>
+            <h3>Historial de Atenciones Clínicas y Consultas</h3>
+            <span class="card-subtitle">Registro cronológico de episodios de urgencia, triage y atenciones médicas</span>
+          </div>
+        </div>
+
+        <div class="card-body">
+          @if (cargandoHistorial) {
+            <div class="loading-state">
+              <span class="text-sm text-slate-500">Cargando historial clínico...</span>
+            </div>
+          } @else if (historialAtenciones.length > 0) {
+            <div class="encounters-timeline">
+              @for (atencion of historialAtenciones; track atencion.idListaEspera) {
+                <div class="encounter-card" [class.atendido]="atencion.estado === 'ATENDIDO'" [class.en-atencion]="atencion.estado === 'EN_ATENCION'">
+                  <div class="encounter-header">
+                    <div class="encounter-date-box">
+                      <span class="date-day">{{ atencion.fechaIngreso | date:'dd/MM/yyyy' }}</span>
+                      <span class="date-hour">{{ atencion.fechaIngreso | date:'HH:mm' }} hrs</span>
+                    </div>
+
+                    <div class="encounter-header-info">
+                      <div class="encounter-badges-row">
+                        <span class="encounter-specialty">{{ atencion.especialidad }}</span>
+                        <span class="urgency-badge" [ngClass]="atencion.nivelUrgencia?.toLowerCase()">
+                          Prioridad {{ atencion.nivelUrgencia }}
+                        </span>
+                        <span class="status-badge" [class.active]="atencion.estado === 'ATENDIDO'" [class.inactive]="atencion.estado !== 'ATENDIDO'">
+                          {{ atencion.estado === 'ATENDIDO' ? 'Atendido' : atencion.estado === 'EN_ATENCION' ? 'En Box' : 'En Espera' }}
+                        </span>
+                      </div>
+
+                      <div class="doctor-responsible-row">
+                        <span class="doctor-label">
+                          <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" class="inline"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                          Médico Tratante: <strong>{{ atencion.medicoTratante || 'Personal de Turno / Sin asignar' }}</strong>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="encounter-body">
+                    @if (atencion.motivoConsulta) {
+                      <div class="encounter-info-row">
+                        <span class="info-label">Motivo de Ingreso:</span>
+                        <p class="info-text">{{ atencion.motivoConsulta }}</p>
+                      </div>
+                    }
+                    @if (atencion.diagnostico) {
+                      <div class="encounter-info-row">
+                        <span class="info-label">Diagnóstico de Atención:</span>
+                        <p class="info-text font-bold text-teal-deep">{{ atencion.diagnostico }}</p>
+                      </div>
+                    }
+                    @if (atencion.observaciones) {
+                      <div class="encounter-info-row">
+                        <span class="info-label">Evolución e Indicaciones:</span>
+                        <p class="info-text">{{ atencion.observaciones }}</p>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="empty-chip neutral">
+              Sin atenciones clínicas registradas previamente en el sistema.
             </div>
           }
         </div>

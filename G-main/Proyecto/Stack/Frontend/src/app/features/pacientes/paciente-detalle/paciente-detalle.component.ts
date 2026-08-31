@@ -1,7 +1,8 @@
-import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, OnChanges, SimpleChanges, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CatalogoClinicoService, DiagnosticoCIE10, FarmacoCatalogo, CategoriaAlergias, SintomaGuia } from '../../../core/services/catalogo-clinico.service';
+import { PacienteService } from '../../../core/services/paciente.service';
 
 export interface FarmacoItem {
   principioActivo: string;
@@ -15,7 +16,7 @@ export interface FarmacoItem {
   templateUrl: './paciente-detalle.component.html',
   styleUrl: './paciente-detalle.component.scss'
 })
-export class PacienteDetalleComponent implements OnChanges {
+export class PacienteDetalleComponent implements OnInit, OnChanges {
   @Input() paciente: any = null;
   @Input() rolActual: string = 'Administrador';
 
@@ -25,6 +26,10 @@ export class PacienteDetalleComponent implements OnChanges {
 
   modoEdicion: boolean = false;
   copiaOriginal: any = null;
+
+  // Historial de atenciones clínicas
+  historialAtenciones: any[] = [];
+  cargandoHistorial: boolean = false;
 
   // Listas de edición
   alergiasEditList: string[] = [];
@@ -52,12 +57,24 @@ export class PacienteDetalleComponent implements OnChanges {
   farmacoSeleccionadoCatalogo: FarmacoCatalogo | null = null;
   dosisPersonalizada: boolean = false;
 
-  constructor(public catalogoService: CatalogoClinicoService) {}
+  constructor(
+    public catalogoService: CatalogoClinicoService,
+    private pacienteService: PacienteService,
+    private cdr: ChangeDetectorRef
+  ) {}
+
+  ngOnInit(): void {
+    if (this.paciente) {
+      this.inicializarCamposEdicion();
+      this.cargarHistorialAtenciones();
+    }
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['paciente'] && this.paciente) {
       this.modoEdicion = false;
       this.inicializarCamposEdicion();
+      this.cargarHistorialAtenciones();
     }
   }
 
@@ -70,6 +87,40 @@ export class PacienteDetalleComponent implements OnChanges {
       : [];
     this.sintomasGuiaEditList = Array.isArray(this.paciente?.sintomasGuia) ? [...this.paciente.sintomasGuia] : [];
     this.relatoAnamnesis = this.paciente?.relatoAnamnesis || '';
+    this.cdr.markForCheck();
+  }
+
+  cargarHistorialAtenciones() {
+    if (!this.paciente?.rut) {
+      this.historialAtenciones = [];
+      this.cargandoHistorial = false;
+      this.cdr.markForCheck();
+      return;
+    }
+    this.cargandoHistorial = true;
+    this.cdr.markForCheck();
+    this.pacienteService.obtenerHistorialAtenciones(this.paciente.rut).subscribe({
+      next: (data) => {
+        this.historialAtenciones = Array.isArray(data) ? data : [];
+        this.cargandoHistorial = false;
+        this.cdr.markForCheck();
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.warn('No se pudo cargar el historial de atenciones:', err);
+        this.historialAtenciones = [];
+        this.cargandoHistorial = false;
+        this.cdr.markForCheck();
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  get ultimaAtencion(): any | null {
+    if (!this.historialAtenciones || this.historialAtenciones.length === 0) return null;
+    // Priorizar atenciones con médico asignado o la más reciente
+    const atendida = this.historialAtenciones.find(a => a.medicoTratante && (a.estado === 'ATENDIDO' || a.estado === 'EN_ATENCION'));
+    return atendida || this.historialAtenciones[0] || null;
   }
 
   get iniciales(): string {

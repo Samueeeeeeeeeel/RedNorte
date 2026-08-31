@@ -54,7 +54,7 @@ public class TriageController {
 
     // Listar historial completo de ingresos a Triage
     @GetMapping("/todos")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ADMISION', 'ADMIN', 'MEDICO', 'ADMISION', 'Admisión', 'Administrador')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ADMISION', 'ADMIN', 'MEDICO', 'ADMISION', 'Admisión', 'Administrador', 'Médico')")
     public ResponseEntity<?> listarTodos() {
         try {
             List<ListaEsperaResponseDTO> lista = triageService.listarTodos();
@@ -62,6 +62,21 @@ public class TriageController {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
                     "error", "Error al consultar historial de triage",
+                    "mensaje", e.getMessage() != null ? e.getMessage() : "Error desconocido"
+            ));
+        }
+    }
+
+    // Listar historial de atenciones de un paciente específico por RUT
+    @GetMapping("/paciente/rut/{rut}")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ADMISION', 'ADMIN', 'MEDICO', 'ADMISION', 'Admisión', 'Administrador', 'Médico')")
+    public ResponseEntity<?> listarPorPaciente(@PathVariable String rut) {
+        try {
+            List<ListaEsperaResponseDTO> lista = triageService.listarPorRutPaciente(rut);
+            return ResponseEntity.ok(lista);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
+                    "error", "Error al consultar atenciones del paciente",
                     "mensaje", e.getMessage() != null ? e.getMessage() : "Error desconocido"
             ));
         }
