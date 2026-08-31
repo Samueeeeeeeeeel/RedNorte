@@ -1,6 +1,13 @@
 import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { CatalogoClinicoService, DiagnosticoCIE10, FarmacoCatalogo, CategoriaAlergias, SintomaGuia } from '../../../core/services/catalogo-clinico.service';
+
+export interface FarmacoItem {
+  principioActivo: string;
+  dosis: string;
+  frecuencia: string;
+}
 
 @Component({
   selector: 'app-paciente-detalle',
@@ -19,17 +26,50 @@ export class PacienteDetalleComponent implements OnChanges {
   modoEdicion: boolean = false;
   copiaOriginal: any = null;
 
+  // Listas de edición
   alergiasEditList: string[] = [];
+  niegaAlergias: boolean = false;
   enfermedadesEditList: string[] = [];
-  nuevaAlergia: string = '';
-  nuevaEnfermedad: string = '';
+  farmacosEditList: FarmacoItem[] = [];
+  sintomasGuiaEditList: string[] = [];
+  relatoAnamnesis: string = '';
+
+  // Typeahead CIE-10
+  busquedaCIE10: string = '';
+  cie10Sugerencias: DiagnosticoCIE10[] = [];
+  mostrarDropdownCIE10: boolean = false;
+
+  // Alergias
+  categoriaAlergiaActiva: string = 'Medicamentos';
+  nuevaAlergiaPersonalizada: string = '';
+
+  // Fármacos Habituales
+  nuevoFarmaco: FarmacoItem = {
+    principioActivo: '',
+    dosis: '',
+    frecuencia: ''
+  };
+  farmacoSeleccionadoCatalogo: FarmacoCatalogo | null = null;
+  dosisPersonalizada: boolean = false;
+
+  constructor(public catalogoService: CatalogoClinicoService) {}
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['paciente'] && this.paciente) {
       this.modoEdicion = false;
-      this.alergiasEditList = this.paciente.alergias ? [...this.paciente.alergias] : [];
-      this.enfermedadesEditList = this.paciente.enfermedadesCronicas ? [...this.paciente.enfermedadesCronicas] : [];
+      this.inicializarCamposEdicion();
     }
+  }
+
+  inicializarCamposEdicion() {
+    this.alergiasEditList = Array.isArray(this.paciente?.alergias) ? [...this.paciente.alergias] : [];
+    this.niegaAlergias = this.paciente?.niegaAlergias === true;
+    this.enfermedadesEditList = Array.isArray(this.paciente?.enfermedadesCronicas) ? [...this.paciente.enfermedadesCronicas] : [];
+    this.farmacosEditList = Array.isArray(this.paciente?.farmacosHabituales) 
+      ? JSON.parse(JSON.stringify(this.paciente.farmacosHabituales)) 
+      : [];
+    this.sintomasGuiaEditList = Array.isArray(this.paciente?.sintomasGuia) ? [...this.paciente.sintomasGuia] : [];
+    this.relatoAnamnesis = this.paciente?.relatoAnamnesis || '';
   }
 
   get iniciales(): string {
@@ -64,8 +104,9 @@ export class PacienteDetalleComponent implements OnChanges {
   activarEdicion() {
     this.copiaOriginal = JSON.parse(JSON.stringify(this.paciente));
     this.modoEdicion = true;
-    this.alergiasEditList = this.paciente.alergias ? [...this.paciente.alergias] : [];
-    this.enfermedadesEditList = this.paciente.enfermedadesCronicas ? [...this.paciente.enfermedadesCronicas] : [];
+    this.inicializarCamposEdicion();
+    this.busquedaCIE10 = '';
+    this.mostrarDropdownCIE10 = false;
   }
 
   cancelarEdicion() {
@@ -73,16 +114,66 @@ export class PacienteDetalleComponent implements OnChanges {
       Object.assign(this.paciente, this.copiaOriginal);
     }
     this.modoEdicion = false;
-    this.alergiasEditList = this.paciente.alergias ? [...this.paciente.alergias] : [];
-    this.enfermedadesEditList = this.paciente.enfermedadesCronicas ? [...this.paciente.enfermedadesCronicas] : [];
+    this.inicializarCamposEdicion();
   }
 
-  agregarAlergia() {
-    if (this.nuevaAlergia.trim()) {
-      if (!this.alergiasEditList.includes(this.nuevaAlergia.trim())) {
-        this.alergiasEditList.push(this.nuevaAlergia.trim());
+  // ── 1. Typeahead CIE-10 ──────────────────────────────────────────
+  filtrarCIE10() {
+    if (!this.busquedaCIE10.trim()) {
+      this.cie10Sugerencias = [];
+      this.mostrarDropdownCIE10 = false;
+      return;
+    }
+    this.cie10Sugerencias = this.catalogoService.buscarCIE10(this.busquedaCIE10);
+    this.mostrarDropdownCIE10 = this.cie10Sugerencias.length > 0;
+  }
+
+  seleccionarCIE10(diag: DiagnosticoCIE10) {
+    const etiqueta = `[${diag.codigo}] ${diag.nombre}`;
+    if (!this.enfermedadesEditList.includes(etiqueta)) {
+      this.enfermedadesEditList.push(etiqueta);
+    }
+    this.busquedaCIE10 = '';
+    this.cie10Sugerencias = [];
+    this.mostrarDropdownCIE10 = false;
+  }
+
+  removerEnfermedad(index: number) {
+    this.enfermedadesEditList.splice(index, 1);
+  }
+
+  // ── 2. Alergias Categorizadas & NKDA ─────────────────────────────
+  toggleNiegaAlergias() {
+    this.niegaAlergias = !this.niegaAlergias;
+    if (this.niegaAlergias) {
+      this.alergiasEditList = [];
+    }
+  }
+
+  tieneAlergia(item: string): boolean {
+    return this.alergiasEditList.includes(item);
+  }
+
+  toggleAlergia(item: string) {
+    if (this.niegaAlergias) {
+      this.niegaAlergias = false;
+    }
+    const idx = this.alergiasEditList.indexOf(item);
+    if (idx >= 0) {
+      this.alergiasEditList.splice(idx, 1);
+    } else {
+      this.alergiasEditList.push(item);
+    }
+  }
+
+  agregarAlergiaPersonalizada() {
+    if (this.nuevaAlergiaPersonalizada.trim()) {
+      const val = this.nuevaAlergiaPersonalizada.trim();
+      if (!this.alergiasEditList.includes(val)) {
+        if (this.niegaAlergias) this.niegaAlergias = false;
+        this.alergiasEditList.push(val);
       }
-      this.nuevaAlergia = '';
+      this.nuevaAlergiaPersonalizada = '';
     }
   }
 
@@ -90,22 +181,62 @@ export class PacienteDetalleComponent implements OnChanges {
     this.alergiasEditList.splice(index, 1);
   }
 
-  agregarEnfermedad() {
-    if (this.nuevaEnfermedad.trim()) {
-      if (!this.enfermedadesEditList.includes(this.nuevaEnfermedad.trim())) {
-        this.enfermedadesEditList.push(this.nuevaEnfermedad.trim());
-      }
-      this.nuevaEnfermedad = '';
+  // ── 3. Fármacos Habituales & Posología ───────────────────────────
+  alCambiarPrincipioActivo() {
+    const principio = this.nuevoFarmaco.principioActivo;
+    const encontrado = this.catalogoService.vademecum.find(f => f.principioActivo === principio);
+    if (encontrado) {
+      this.farmacoSeleccionadoCatalogo = encontrado;
+      this.nuevoFarmaco.dosis = encontrado.dosisComunes[0] || '';
+      this.nuevoFarmaco.frecuencia = encontrado.frecuenciasComunes[0] || '';
+    } else {
+      this.farmacoSeleccionadoCatalogo = null;
+      this.nuevoFarmaco.dosis = '';
+      this.nuevoFarmaco.frecuencia = '';
     }
   }
 
-  removerEnfermedad(index: number) {
-    this.enfermedadesEditList.splice(index, 1);
+  agregarFarmaco() {
+    if (!this.nuevoFarmaco.principioActivo.trim()) return;
+
+    this.farmacosEditList.push({
+      principioActivo: this.nuevoFarmaco.principioActivo.trim(),
+      dosis: this.nuevoFarmaco.dosis.trim() || 'Dosis habitual',
+      frecuencia: this.nuevoFarmaco.frecuencia.trim() || 'Cada 24 horas'
+    });
+
+    // Reset
+    this.nuevoFarmaco = { principioActivo: '', dosis: '', frecuencia: '' };
+    this.farmacoSeleccionadoCatalogo = null;
   }
 
+  removerFarmaco(index: number) {
+    this.farmacosEditList.splice(index, 1);
+  }
+
+  // ── 4. Anamnesis & Síntomas Guía ─────────────────────────────────
+  tieneSintoma(sintoma: string): boolean {
+    return this.sintomasGuiaEditList.includes(sintoma);
+  }
+
+  toggleSintoma(sintoma: string) {
+    const idx = this.sintomasGuiaEditList.indexOf(sintoma);
+    if (idx >= 0) {
+      this.sintomasGuiaEditList.splice(idx, 1);
+    } else {
+      this.sintomasGuiaEditList.push(sintoma);
+    }
+  }
+
+  // ── Guardado ─────────────────────────────────────────────────────
   guardarEdicion() {
     this.paciente.alergias = [...this.alergiasEditList];
+    this.paciente.niegaAlergias = this.niegaAlergias;
     this.paciente.enfermedadesCronicas = [...this.enfermedadesEditList];
+    this.paciente.farmacosHabituales = [...this.farmacosEditList];
+    this.paciente.sintomasGuia = [...this.sintomasGuiaEditList];
+    this.paciente.relatoAnamnesis = this.relatoAnamnesis;
+
     this.modoEdicion = false;
     this.onGuardar.emit(this.paciente);
   }

@@ -117,10 +117,22 @@ export class Dashboard implements OnInit {
   cargarPacientes() {
     this.pacienteService.listarPacientes().subscribe({
       next: (data) => {
-        this.pacientes = data.map(paciente => ({
-          ...paciente,
-          estado: paciente.estado === true || paciente.estado === 1 || paciente.estado === '1'
-        }));
+        this.pacientes = data.map(paciente => {
+          const clinicos = paciente.datosClinicosSensibles || {};
+          return {
+            ...paciente,
+            estado: paciente.estado === true || paciente.estado === 1 || paciente.estado === '1',
+            grupoSanguineo: clinicos.grupoSanguineo || 'N/R',
+            pesoKg: clinicos.pesoKg || null,
+            alturaCm: clinicos.alturaCm || null,
+            niegaAlergias: clinicos.niegaAlergias === true,
+            alergias: Array.isArray(clinicos.alergias) ? clinicos.alergias : [],
+            enfermedadesCronicas: Array.isArray(clinicos.enfermedadesCronicas) ? clinicos.enfermedadesCronicas : [],
+            farmacosHabituales: Array.isArray(clinicos.farmacosHabituales) ? clinicos.farmacosHabituales : [],
+            sintomasGuia: Array.isArray(clinicos.sintomasGuia) ? clinicos.sintomasGuia : [],
+            relatoAnamnesis: clinicos.relatoAnamnesis || ''
+          };
+        });
       },
       error: () => {
         this.mostrarError('Error al conectar con el servidor para cargar pacientes.');
@@ -174,18 +186,23 @@ export class Dashboard implements OnInit {
     const payload: any = {
       email: pacienteEditado.email,
       prevision: pacienteEditado.prevision,
+      sexoBiologico: pacienteEditado.sexoBiologico,
       datosClinicosSensibles: {
         grupoSanguineo: (pacienteEditado.grupoSanguineo && pacienteEditado.grupoSanguineo !== 'N/R') ? pacienteEditado.grupoSanguineo : null,
         pesoKg: pacienteEditado.pesoKg,
         alturaCm: pacienteEditado.alturaCm,
+        niegaAlergias: pacienteEditado.niegaAlergias || false,
         alergias: pacienteEditado.alergias || [],
-        enfermedadesCronicas: pacienteEditado.enfermedadesCronicas || []
+        enfermedadesCronicas: pacienteEditado.enfermedadesCronicas || [],
+        farmacosHabituales: pacienteEditado.farmacosHabituales || [],
+        sintomasGuia: pacienteEditado.sintomasGuia || [],
+        relatoAnamnesis: pacienteEditado.relatoAnamnesis || ''
       }
     };
 
     this.pacienteService.actualizarDatosClinicos(pacienteEditado.rut, payload).subscribe({
       next: (resp) => {
-        this.mostrarExito('Ficha actualizada exitosamente.');
+        this.mostrarExito('Ficha médica actualizada exitosamente con estándares CIE-10 y vademécum.');
         this.cargarPacientes();
       },
       error: (err) => {

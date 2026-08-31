@@ -5,27 +5,30 @@
   <div class="patient-hero-card">
     <div class="hero-top-nav">
       <button class="btn-back" (click)="volver()">
-        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><polyline points="15 18 9 12 15 6"></polyline></svg>
         Volver al Directorio
       </button>
 
       <div class="hero-actions">
         <button class="btn-triage-action" (click)="derivarTriage()">
-          🏥 Derivar a Triage
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="12" y1="9" x2="12" y2="15"></line><line x1="9" y1="12" x2="15" y2="12"></line></svg>
+          Derivar a Triage
         </button>
 
         @if (!modoEdicion) {
           @if (rolActual === 'Médico' || rolActual === 'Administrador' || rolActual === 'Admisión') {
             <button class="btn-edit-action" (click)="activarEdicion()">
-              ✏️ Editar Ficha
+              <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+              Editar Ficha Médica
             </button>
           }
         } @else {
           <button class="btn-cancel-action" (click)="cancelarEdicion()">
-            ✕ Cancelar
+            Cancelar
           </button>
           <button class="btn-save-action" (click)="guardarEdicion()">
-            💾 Guardar Cambios
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+            Guardar Cambios Clínicos
           </button>
         }
       </div>
@@ -38,19 +41,24 @@
       <div class="hero-details">
         <div class="hero-name-row">
           <h2>{{ paciente.nombre }}</h2>
-          <span class="badge" [ngClass]="paciente.prevision.toLowerCase()">{{ paciente.prevision }}</span>
+          <span class="badge badge-prevision">{{ paciente.prevision }}</span>
           @if (rolActual === 'Médico') {
-            <span class="badge sex-badge" [ngClass]="paciente.sexoBiologico?.toLowerCase()">
-              {{ paciente.sexoBiologico === 'FEMENINO' ? '♀️ Femenino' : paciente.sexoBiologico === 'MASCULINO' ? '♂️ Masculino' : '⚧️ ' + (paciente.sexoBiologico || 'Otro') }}
+            <span class="badge badge-gender">
+              {{ paciente.sexoBiologico === 'FEMENINO' ? 'Femenino' : paciente.sexoBiologico === 'MASCULINO' ? 'Masculino' : (paciente.sexoBiologico || 'Otro') }}
             </span>
+            @if (paciente.niegaAlergias) {
+              <span class="badge badge-nkda">NKDA · Sin Alergias Registradas</span>
+            } @else if (paciente.alergias && paciente.alergias.length > 0) {
+              <span class="badge badge-allergy-alert">{{ paciente.alergias.length }} Alergias Registradas</span>
+            }
           }
           <span class="status-pill" [class.active]="paciente.estado" [class.inactive]="!paciente.estado">
-            {{ paciente.estado ? '● Paciente Activo' : '● Bloqueado' }}
+            {{ paciente.estado ? 'Activo' : 'Bloqueado' }}
           </span>
         </div>
         <div class="hero-subdata">
           <span class="subdata-item"><strong>RUT:</strong> {{ paciente.rut }}</span>
-          <span class="subdata-divider">•</span>
+          <span class="subdata-divider">|</span>
           <span class="subdata-item"><strong>Contacto:</strong> {{ paciente.email }}</span>
         </div>
       </div>
@@ -58,15 +66,15 @@
   </div>
 
   <div class="detail-grid">
-    <!-- 1. Información Administrativa -->
+    <!-- 1. Información Administrativa & Previsión -->
     <div class="info-card">
       <div class="card-header">
         <div class="icon-wrapper blue">
           <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
         </div>
         <div>
-          <h3>Información Administrativa</h3>
-          <span class="card-subtitle">Filiación y cobertura de salud</span>
+          <h3>Información Administrativa y Previsión</h3>
+          <span class="card-subtitle">Filiación institucional y cobertura de salud</span>
         </div>
       </div>
       <div class="card-body">
@@ -79,20 +87,30 @@
           }
         </div>
         <div class="data-row">
-          <span class="label">Previsión Médica</span>
+          <span class="label">Previsión de Salud</span>
           @if (!modoEdicion || (rolActual !== 'Administrador' && rolActual !== 'Admisión')) {
-            <span class="value font-semibold">{{ paciente.prevision }}</span>
+            <span class="value font-semibold text-teal-deep">{{ paciente.prevision }}</span>
           } @else {
             <select class="edit-input" [(ngModel)]="paciente.prevision">
-              <option value="FONASA">FONASA</option>
-              <option value="ISAPRE">ISAPRE</option>
-              <option value="PARTICULAR">PARTICULAR</option>
+              @for (prev of catalogoService.previsionesSalud; track prev) {
+                <option [value]="prev">{{ prev }}</option>
+              }
             </select>
           }
         </div>
         <div class="data-row">
-          <span class="label">Sexo Registral (Cédula)</span>
-          <span class="value">{{ paciente.sexoBiologico === 'FEMENINO' ? 'Femenino' : paciente.sexoBiologico === 'MASCULINO' ? 'Masculino' : 'Otro / Intersexual' }}</span>
+          <span class="label">Identidad / Sexo Registral</span>
+          @if (!modoEdicion || (rolActual !== 'Administrador' && rolActual !== 'Admisión')) {
+            <span class="value">
+              {{ paciente.sexoBiologico === 'FEMENINO' ? 'Femenino' : paciente.sexoBiologico === 'MASCULINO' ? 'Masculino' : 'No binario / Otro' }}
+            </span>
+          } @else {
+            <select class="edit-input" [(ngModel)]="paciente.sexoBiologico">
+              @for (gen of catalogoService.generosOpciones; track gen.valor) {
+                <option [value]="gen.valor">{{ gen.label }}</option>
+              }
+            </select>
+          }
         </div>
         <div class="data-row">
           <span class="label">Estado en Plataforma</span>
@@ -103,24 +121,23 @@
       </div>
     </div>
 
-    <!-- 2. Sección Clínica (Exclusiva para Rol Médico) -->
+    <!-- 2. Indicadores Físicos & Examen Antropométrico (Rol Médico) -->
     @if (rolActual === 'Médico') {
-      <!-- Indicadores Físicos & IMC -->
       <div class="info-card">
         <div class="card-header">
           <div class="icon-wrapper red">
             <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
           </div>
           <div>
-            <h3>Indicadores Físicos & Antropometría</h3>
-            <span class="card-subtitle">Evaluación física en box</span>
+            <h3>Indicadores Físicos y Antropometría</h3>
+            <span class="card-subtitle">Constantes y cálculo de índice de masa corporal</span>
           </div>
         </div>
         <div class="card-body">
           <div class="metrics-quad-grid">
             <!-- Grupo Sanguíneo -->
             <div class="metric-box">
-              <span class="metric-label">🩸 Grupo Sang.</span>
+              <span class="metric-label">Grupo Sanguíneo</span>
               @if (!modoEdicion) {
                 <span class="metric-val blood">{{ paciente.grupoSanguineo || 'N/R' }}</span>
               } @else {
@@ -140,7 +157,7 @@
 
             <!-- Peso -->
             <div class="metric-box">
-              <span class="metric-label">⚖️ Peso</span>
+              <span class="metric-label">Peso Corporal</span>
               @if (!modoEdicion) {
                 <span class="metric-val">{{ paciente.pesoKg ? paciente.pesoKg + ' kg' : 'N/R' }}</span>
               } @else {
@@ -150,7 +167,7 @@
 
             <!-- Altura -->
             <div class="metric-box">
-              <span class="metric-label">📏 Altura</span>
+              <span class="metric-label">Estatura</span>
               @if (!modoEdicion) {
                 <span class="metric-val">{{ paciente.alturaCm ? paciente.alturaCm + ' cm' : 'N/R' }}</span>
               } @else {
@@ -160,7 +177,7 @@
 
             <!-- IMC Calculado -->
             <div class="metric-box imc-box">
-              <span class="metric-label">📊 IMC Calculado</span>
+              <span class="metric-label">IMC Calculado</span>
               @if (imcValor !== null) {
                 <div class="imc-result">
                   <span class="metric-val text-imc">{{ imcValor }} <small>kg/m²</small></span>
@@ -174,108 +191,353 @@
         </div>
       </div>
 
-      <!-- Antecedentes Médicos (Alergias y Crónicas) -->
+      <!-- 3. Antecedentes Médicos (Diagnósticos Estándar CIE-10) -->
+      <div class="info-card full-width">
+        <div class="card-header">
+          <div class="icon-wrapper blue">
+            <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+          </div>
+          <div>
+            <h3>Diagnósticos y Antecedentes Médicos (Estándar CIE-10)</h3>
+            <span class="card-subtitle">Codificación internacional OMS de patologías crónicas y diagnósticos</span>
+          </div>
+        </div>
+
+        <div class="card-body">
+          @if (!modoEdicion) {
+            <div class="chips-container">
+              @if (enfermedadesEditList.length > 0) {
+                @for (diag of enfermedadesEditList; track diag) {
+                  <span class="chip cie10-chip">
+                    <span class="cie10-tag">CIE-10</span> {{ diag }}
+                  </span>
+                }
+              } @else {
+                <span class="empty-chip neutral">Sin antecedentes diagnósticos registrados</span>
+              }
+            </div>
+          } @else {
+            <div class="cie10-edit-box">
+              <div class="typeahead-wrapper">
+                <label class="form-sublabel">Buscar en catálogo CIE-10 (por código o patología):</label>
+                <div class="input-with-icon">
+                  <input type="text" class="edit-input typeahead-input" 
+                    [(ngModel)]="busquedaCIE10" 
+                    (input)="filtrarCIE10()"
+                    (focus)="filtrarCIE10()"
+                    placeholder="Escriba ej: 'Asma', 'Diabetes', 'I10', 'Depresión'...">
+                </div>
+
+                <!-- Dropdown Flotante con Sugerencias CIE-10 -->
+                @if (mostrarDropdownCIE10) {
+                  <div class="typeahead-dropdown">
+                    @for (sug of cie10Sugerencias; track sug.codigo) {
+                      <button type="button" class="typeahead-item" (click)="seleccionarCIE10(sug)">
+                        <span class="cie-code">{{ sug.codigo }}</span>
+                        <div class="cie-details">
+                          <strong>{{ sug.nombre }}</strong>
+                          <small>{{ sug.categoria }}</small>
+                        </div>
+                        <span class="cie-add">+ Asignar</span>
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+
+              <!-- Lista de Diagnósticos seleccionados -->
+              <div class="selected-diagnosticos-box mt-3">
+                <span class="form-sublabel">Diagnósticos Asignados al Paciente:</span>
+                <div class="chips-container mt-2">
+                  @for (diag of enfermedadesEditList; track diag; let i = $index) {
+                    <span class="chip cie10-chip edit">
+                      <span class="cie10-tag">CIE-10</span> {{ diag }}
+                      <button type="button" class="btn-remove-chip" (click)="removerEnfermedad(i)" title="Eliminar diagnóstico">×</button>
+                    </span>
+                  } @empty {
+                    <span class="text-sm text-slate-400 italic">No se han añadido diagnósticos aún.</span>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- 4. Alergias Clínicas Categorizadas & NKDA -->
       <div class="info-card full-width">
         <div class="card-header">
           <div class="icon-wrapper orange">
             <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
           </div>
           <div>
-            <h3>Antecedentes Clínicos Relevantes</h3>
-            <span class="card-subtitle">Alertas médicas, hipersensibilidad y patologías crónicas</span>
+            <h3>Alergias Clínicas e Hipersensibilidad</h3>
+            <span class="card-subtitle">Clasificación por fármacos, alimentos y sustancias con protocolo NKDA</span>
           </div>
         </div>
 
-        <div class="card-body antecedentes-grid">
-          <!-- Columna Alergias -->
-          <div class="antecedente-column">
-            <div class="column-header">
-              <span class="column-title">⚠️ Alergias a Medicamentos / Alimentos</span>
-              @if (alergiasEditList.length > 0) {
-                <span class="chip-count">{{ alergiasEditList.length }} registradas</span>
-              }
-            </div>
-
-            @if (!modoEdicion) {
+        <div class="card-body">
+          @if (!modoEdicion) {
+            @if (niegaAlergias) {
+              <div class="nkda-banner">
+                <div class="nkda-badge-icon">
+                  <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2.5" fill="none"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                </div>
+                <div>
+                  <strong>Niega Alergias Conocidas (Protocolo NKDA)</strong>
+                  <p>El paciente declara explícitamente no presentar hipersensibilidad a medicamentos, alimentos u otras sustancias.</p>
+                </div>
+              </div>
+            } @else if (alergiasEditList.length > 0) {
               <div class="chips-container">
-                @if (paciente.alergias && paciente.alergias.length > 0) {
-                  @for (alergia of paciente.alergias; track alergia) {
-                    <span class="chip allergy-chip">
-                      <span class="chip-icon">⚠️</span> {{ alergia }}
-                    </span>
-                  }
-                } @else {
-                  <span class="empty-chip success">✓ Sin alergias registradas (NKDA)</span>
+                @for (alergia of alergiasEditList; track alergia) {
+                  <span class="chip allergy-chip">
+                    <span class="chip-dot"></span> {{ alergia }}
+                  </span>
                 }
               </div>
             } @else {
-              <div class="chips-edit-area">
-                <div class="chips-container mb-2">
-                  @for (alergia of alergiasEditList; track alergia; let i = $index) {
-                    <span class="chip allergy-chip edit">
-                      <span class="chip-icon">⚠️</span> {{ alergia }}
-                      <button type="button" class="btn-remove-chip" (click)="removerAlergia(i)">×</button>
-                    </span>
+              <span class="empty-chip neutral">Sin registro específico de alergias</span>
+            }
+          } @else {
+            <div class="allergies-edit-panel">
+              <!-- Botón Toggle NKDA -->
+              <div class="nkda-toggle-row">
+                <button type="button" class="btn-nkda-toggle" [class.active]="niegaAlergias" (click)="toggleNiegaAlergias()">
+                  <span class="nkda-check-box">{{ niegaAlergias ? '✓' : '' }}</span>
+                  <div class="nkda-toggle-text">
+                    <strong>Niega Alergias Conocidas (NKDA)</strong>
+                    <small>Marcar si el paciente no tiene antecedentes alérgicos confirmados</small>
+                  </div>
+                </button>
+              </div>
+
+              @if (!niegaAlergias) {
+                <div class="mt-4">
+                  <!-- Pestañas de categorías de alergias -->
+                  <div class="category-tabs">
+                    @for (cat of catalogoService.alergiasCategorizadas; track cat.categoria) {
+                      <button type="button" class="category-tab-btn" 
+                        [class.active]="categoriaAlergiaActiva === cat.categoria"
+                        (click)="categoriaAlergiaActiva = cat.categoria">
+                        {{ cat.categoria }}
+                      </button>
+                    }
+                  </div>
+
+                  <!-- Chips seleccionables de la categoría activa -->
+                  @for (cat of catalogoService.alergiasCategorizadas; track cat.categoria) {
+                    @if (categoriaAlergiaActiva === cat.categoria) {
+                      <div class="category-items-grid">
+                        @for (item of cat.items; track item) {
+                          <button type="button" class="allergy-select-btn" 
+                            [class.selected]="tieneAlergia(item)"
+                            (click)="toggleAlergia(item)">
+                            <span class="select-indicator">{{ tieneAlergia(item) ? '✓' : '+' }}</span>
+                            {{ item }}
+                          </button>
+                        }
+                      </div>
+                    }
+                  }
+
+                  <!-- Input para agregar alergia personalizada -->
+                  <div class="custom-allergy-row mt-3">
+                    <input type="text" class="edit-input" [(ngModel)]="nuevaAlergiaPersonalizada" placeholder="Otra sustancia o alérgeno..." (keydown.enter)="$event.preventDefault(); agregarAlergiaPersonalizada()">
+                    <button type="button" class="btn-add-tag" (click)="agregarAlergiaPersonalizada()">+ Agregar</button>
+                  </div>
+
+                  <!-- Lista resumen de alergias seleccionadas -->
+                  @if (alergiasEditList.length > 0) {
+                    <div class="selected-allergies-summary mt-3">
+                      <span class="form-sublabel">Alergias Seleccionadas:</span>
+                      <div class="chips-container mt-2">
+                        @for (al of alergiasEditList; track al; let i = $index) {
+                          <span class="chip allergy-chip edit">
+                            <span class="chip-dot"></span> {{ al }}
+                            <button type="button" class="btn-remove-chip" (click)="removerAlergia(i)">×</button>
+                          </span>
+                        }
+                      </div>
+                    </div>
                   }
                 </div>
-                <div class="input-tag-group">
-                  <input type="text" class="edit-input" [(ngModel)]="nuevaAlergia" placeholder="Ej: Penicilina, AINEs..." (keydown.enter)="$event.preventDefault(); agregarAlergia()">
-                  <button type="button" class="btn-add-tag" (click)="agregarAlergia()">+ Agregar</button>
-                </div>
-              </div>
-            }
-          </div>
-
-          <!-- Columna Enfermedades Crónicas -->
-          <div class="antecedente-column">
-            <div class="column-header">
-              <span class="column-title">🩺 Enfermedades Crónicas y Diagnósticos</span>
-              @if (enfermedadesEditList.length > 0) {
-                <span class="chip-count">{{ enfermedadesEditList.length }} registradas</span>
               }
             </div>
-
-            @if (!modoEdicion) {
-              <div class="chips-container">
-                @if (paciente.enfermedadesCronicas && paciente.enfermedadesCronicas.length > 0) {
-                  @for (enf of paciente.enfermedadesCronicas; track enf) {
-                    <span class="chip chronic-chip">
-                      <span class="chip-icon">🩺</span> {{ enf }}
-                    </span>
-                  }
-                } @else {
-                  <span class="empty-chip neutral">✓ Sin antecedentes crónicos registrados</span>
-                }
-              </div>
-            } @else {
-              <div class="chips-edit-area">
-                <div class="chips-container mb-2">
-                  @for (enf of enfermedadesEditList; track enf; let i = $index) {
-                    <span class="chip chronic-chip edit">
-                      <span class="chip-icon">🩺</span> {{ enf }}
-                      <button type="button" class="btn-remove-chip" (click)="removerEnfermedad(i)">×</button>
-                    </span>
-                  }
-                </div>
-                <div class="input-tag-group">
-                  <input type="text" class="edit-input" [(ngModel)]="nuevaEnfermedad" placeholder="Ej: Diabetes Tipo 2, Hipertensión..." (keydown.enter)="$event.preventDefault(); agregarEnfermedad()">
-                  <button type="button" class="btn-add-tag" (click)="agregarEnfermedad()">+ Agregar</button>
-                </div>
-              </div>
-            }
-          </div>
+          }
         </div>
       </div>
-    } @else {
-      <!-- Tarjeta de Protección de Privacidad para Personal Administrativo / Admisión -->
-      <div class="info-card privacy-card full-width">
-        <div class="privacy-content">
-          <div class="privacy-icon-badge">🔒</div>
-          <div class="privacy-info-text">
-            <h3>Información Clínica Confidencial</h3>
-            <p>Los indicadores físicos (peso, altura, IMC), grupo sanguíneo y antecedentes médicos sensibles (alergias y enfermedades crónicas) están protegidos por secreto profesional y reservados exclusivamente para el <strong>Personal Médico tratante</strong>.</p>
-            <span class="law-badge">Protección de Datos en Salud — Ley N° 20.584 y Ley N° 19.628</span>
+
+      <!-- 5. Fármacos Habituales (Vademécum & Posología Dinámica) -->
+      <div class="info-card full-width">
+        <div class="card-header">
+          <div class="icon-wrapper green">
+            <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
           </div>
+          <div>
+            <h3>Fármacos Habituales y Posología</h3>
+            <span class="card-subtitle">Registro estructurado por principio activo, dosis y frecuencia</span>
+          </div>
+        </div>
+
+        <div class="card-body">
+          @if (!modoEdicion) {
+            @if (farmacosEditList.length > 0) {
+              <div class="meds-grid">
+                @for (farmaco of farmacosEditList; track farmaco.principioActivo) {
+                  <div class="med-card">
+                    <div class="med-indicator">Rx</div>
+                    <div class="med-info">
+                      <strong class="med-name">{{ farmaco.principioActivo }}</strong>
+                      <div class="med-tags">
+                        <span class="med-dose-tag">{{ farmaco.dosis }}</span>
+                        <span class="med-freq-tag">{{ farmaco.frecuencia }}</span>
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <span class="empty-chip neutral">Sin fármacos de uso habitual reportados</span>
+            }
+          } @else {
+            <div class="meds-edit-panel">
+              <span class="form-sublabel">Agregar Fármaco Habitual:</span>
+              <div class="med-builder-grid mt-2">
+                <!-- 1. Principio Activo -->
+                <div class="med-col">
+                  <label>Principio Activo:</label>
+                  <select class="edit-input" [(ngModel)]="nuevoFarmaco.principioActivo" (change)="alCambiarPrincipioActivo()">
+                    <option value="" disabled>Seleccione principio activo...</option>
+                    @for (item of catalogoService.vademecum; track item.principioActivo) {
+                      <option [value]="item.principioActivo">{{ item.principioActivo }} — {{ item.categoria }}</option>
+                    }
+                  </select>
+                </div>
+
+                <!-- 2. Dosis / Concentración -->
+                <div class="med-col">
+                  <label>Dosis / Concentración:</label>
+                  @if (farmacoSeleccionadoCatalogo && farmacoSeleccionadoCatalogo.dosisComunes.length > 0) {
+                    <select class="edit-input" [(ngModel)]="nuevoFarmaco.dosis">
+                      @for (d of farmacoSeleccionadoCatalogo.dosisComunes; track d) {
+                        <option [value]="d">{{ d }}</option>
+                      }
+                    </select>
+                  } @else {
+                    <input type="text" class="edit-input" [(ngModel)]="nuevoFarmaco.dosis" placeholder="Ej: 500 mg, 10 mg...">
+                  }
+                </div>
+
+                <!-- 3. Frecuencia -->
+                <div class="med-col">
+                  <label>Frecuencia de Administración:</label>
+                  @if (farmacoSeleccionadoCatalogo && farmacoSeleccionadoCatalogo.frecuenciasComunes.length > 0) {
+                    <select class="edit-input" [(ngModel)]="nuevoFarmaco.frecuencia">
+                      @for (f of farmacoSeleccionadoCatalogo.frecuenciasComunes; track f) {
+                        <option [value]="f">{{ f }}</option>
+                      }
+                    </select>
+                  } @else {
+                    <select class="edit-input" [(ngModel)]="nuevoFarmaco.frecuencia">
+                      <option value="Cada 8 horas">Cada 8 horas</option>
+                      <option value="Cada 12 horas">Cada 12 horas</option>
+                      <option value="Cada 24 horas">Cada 24 horas</option>
+                      <option value="SOS (según necesidad)">SOS (según necesidad)</option>
+                      <option value="En ayunas">En ayunas</option>
+                      <option value="En la noche">En la noche</option>
+                    </select>
+                  }
+                </div>
+
+                <!-- 4. Botón Agregar -->
+                <div class="med-col-btn">
+                  <button type="button" class="btn-add-med" (click)="agregarFarmaco()" [disabled]="!nuevoFarmaco.principioActivo">
+                    + Agregar Fármaco
+                  </button>
+                </div>
+              </div>
+
+              <!-- Lista de fármacos añadidos -->
+              <div class="meds-list-box mt-4">
+                <span class="form-sublabel">Fármacos Actuales del Paciente:</span>
+                <div class="meds-grid mt-2">
+                  @for (farmaco of farmacosEditList; track farmaco.principioActivo; let i = $index) {
+                    <div class="med-card edit">
+                      <div class="med-indicator">Rx</div>
+                      <div class="med-info">
+                        <strong class="med-name">{{ farmaco.principioActivo }}</strong>
+                        <div class="med-tags">
+                          <span class="med-dose-tag">{{ farmaco.dosis }}</span>
+                          <span class="med-freq-tag">{{ farmaco.frecuencia }}</span>
+                        </div>
+                      </div>
+                      <button type="button" class="btn-remove-med" (click)="removerFarmaco(i)" title="Eliminar fármaco">×</button>
+                    </div>
+                  } @empty {
+                    <span class="text-sm text-slate-400 italic">No hay fármacos habituales cargados.</span>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- 6. Anamnesis & Motivo de Consulta (Síntomas Guía + Relato Libre) -->
+      <div class="info-card full-width">
+        <div class="card-header">
+          <div class="icon-wrapper purple">
+            <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+          </div>
+          <div>
+            <h3>Anamnesis Próxima y Motivo de Consulta</h3>
+            <span class="card-subtitle">Síntomas guía estructurados y relato clínico del paciente</span>
+          </div>
+        </div>
+
+        <div class="card-body">
+          @if (!modoEdicion) {
+            @if (sintomasGuiaEditList.length > 0) {
+              <div class="symptoms-summary-box mb-3">
+                <span class="form-sublabel">Síntomas Guía Reportados:</span>
+                <div class="chips-container mt-2">
+                  @for (sint of sintomasGuiaEditList; track sint) {
+                    <span class="chip symptom-chip">
+                      {{ sint }}
+                    </span>
+                  }
+                </div>
+              </div>
+            }
+
+            <div class="anamnesis-narrative-view">
+              <span class="form-sublabel">Relato Clínico del Paciente:</span>
+              <p class="narrative-text">{{ relatoAnamnesis || 'Sin relato de anamnesis registrado en la atención.' }}</p>
+            </div>
+          } @else {
+            <div class="anamnesis-edit-panel">
+              <!-- Nube de Síntomas Guía Rápidos -->
+              <span class="form-sublabel">1. Signos y Síntomas Guía:</span>
+              <div class="symptoms-grid mt-2 mb-4">
+                @for (sint of catalogoService.sintomasGuia; track sint.nombre) {
+                  <button type="button" class="symptom-toggle-btn"
+                    [class.active]="tieneSintoma(sint.nombre)"
+                    (click)="toggleSintoma(sint.nombre)">
+                    <span class="symptom-tag">{{ sint.codigoClave }}</span>
+                    <span>{{ sint.nombre }}</span>
+                  </button>
+                }
+              </div>
+
+              <!-- Textarea para Relato Libre -->
+              <span class="form-sublabel">2. Relato Libre y Evolución del Cuadro:</span>
+              <textarea class="edit-textarea mt-2" 
+                rows="4" 
+                [(ngModel)]="relatoAnamnesis" 
+                placeholder="Describa el inicio del cuadro, características del dolor, evolución y relato espontáneo del paciente..."></textarea>
+            </div>
+          }
         </div>
       </div>
     }

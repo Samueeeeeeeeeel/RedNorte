@@ -1,6 +1,7 @@
 package cl.duoc.rednorte.datos_clinicos.dto;
 
 import cl.duoc.rednorte.datos_clinicos.model.DatosClinicos;
+import cl.duoc.rednorte.datos_clinicos.model.FarmacoHabitual;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Digits;
@@ -19,12 +20,20 @@ import java.util.List;
 @AllArgsConstructor
 public class DatosClinicosDTO {
 
-    @Pattern(regexp = "^(A|B|AB|O)[+-]$", message = "Grupo sanguíneo inválido (ej. O+, AB-)")
+    @Pattern(regexp = "^((A|B|AB|O)[+-]|N/R)?$", message = "Grupo sanguíneo inválido (ej. O+, AB-, N/R)")
     private String grupoSanguineo;
+
+    private Boolean niegaAlergias = false;
 
     private List<String> alergias = new ArrayList<>();
 
     private List<String> enfermedadesCronicas = new ArrayList<>();
+
+    private List<FarmacoHabitual> farmacosHabituales = new ArrayList<>();
+
+    private List<String> sintomasGuia = new ArrayList<>();
+
+    private String relatoAnamnesis;
 
     @DecimalMin(value = "0.1", message = "El peso debe ser mayor a 0")
     @DecimalMax(value = "999.9", message = "El peso debe ser menor a 1000")
@@ -38,12 +47,16 @@ public class DatosClinicosDTO {
 
     // Método de utilidad para convertir este DTO al Modelo de base de datos
     public DatosClinicos toModel() {
-        return new DatosClinicos(
-            this.grupoSanguineo,
-            this.alergias != null ? this.alergias : new ArrayList<>(),
-            this.enfermedadesCronicas != null ? this.enfermedadesCronicas : new ArrayList<>(),
-            this.pesoKg,
-            this.alturaCm
-        );
+        return DatosClinicos.builder()
+                .grupoSanguineo(this.grupoSanguineo)
+                .niegaAlergias(this.niegaAlergias != null ? this.niegaAlergias : false)
+                .alergias(this.alergias != null ? this.alergias : new ArrayList<>())
+                .enfermedadesCronicas(this.enfermedadesCronicas != null ? this.enfermedadesCronicas : new ArrayList<>())
+                .farmacosHabituales(this.farmacosHabituales != null ? this.farmacosHabituales : new ArrayList<>())
+                .sintomasGuia(this.sintomasGuia != null ? this.sintomasGuia : new ArrayList<>())
+                .relatoAnamnesis(this.relatoAnamnesis)
+                .pesoKg(this.pesoKg)
+                .alturaCm(this.alturaCm)
+                .build();
     }
 }

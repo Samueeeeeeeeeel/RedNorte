@@ -7,15 +7,8 @@ import lombok.Data;
 public class DatosClinicosUpdateRequestDTO {
     private String prevision;
     private String email; 
+    private String sexoBiologico;
     
     @Valid
     private DatosClinicosDTO datosClinicosSensibles;
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
 }

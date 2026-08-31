@@ -2,6 +2,8 @@ import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
+import { CatalogoClinicoService } from '../../../core/services/catalogo-clinico.service';
+
 @Component({
   selector: 'app-paciente-registro',
   imports: [CommonModule, FormsModule],
@@ -26,6 +28,8 @@ export class PacienteRegistroComponent {
   };
 
   erroresRegistro: { [key: string]: string } = {};
+
+  constructor(public catalogoService: CatalogoClinicoService) {}
 
   seleccionarTipo(tipo: 'PACIENTE' | 'MEDICO' | 'ADMISION') {
     this.tipoUsuario = tipo;

@@ -54,7 +54,7 @@ public class PacienteController {
 
     // Actualiza datos clínicos (los campos que no se envíen en el request se mantienen igual)
     @PutMapping("/rut/{rut}/clinicos")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ADMIN', 'MEDICO', 'Administrador')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ADMISION', 'ADMIN', 'MEDICO', 'ADMISION', 'Admisión', 'Administrador', 'Médico')")
     public ResponseEntity<?> actualizarDatosClinicos(
             @PathVariable String rut,
             @Valid @RequestBody DatosClinicosUpdateRequestDTO request) {
@@ -68,6 +68,7 @@ public class PacienteController {
                     rut,
                     request.getPrevision(),
                     request.getEmail(),
+                    request.getSexoBiologico(),
                     datosModel
             );
             return ResponseEntity.ok(actualizado);

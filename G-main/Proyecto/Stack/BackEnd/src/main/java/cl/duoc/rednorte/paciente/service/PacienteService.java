@@ -44,6 +44,7 @@ public class PacienteService {
             String rut,
             String prevision,
             String email,
+            String sexoBiologico,
             DatosClinicos datosClinicosSensibles) {
 
         Paciente paciente = getPacienteEntityByRut(rut);
@@ -54,6 +55,9 @@ public class PacienteService {
         if (email != null && !email.isBlank()) {
             paciente.getUsuario().setEmail(email);
             usuarioRepository.save(paciente.getUsuario()); // Actualizamos el usuario
+        }
+        if (sexoBiologico != null && !sexoBiologico.isBlank()) {
+            paciente.setSexoBiologico(sexoBiologico);
         }
         if (datosClinicosSensibles != null) {
             paciente.setDatosClinicosSensibles(datosClinicosSensibles);
