@@ -136,7 +136,7 @@
           [personalAdmision]="personalAdmision"
           [rolActual]="rolActual"
           (onVerDetalle)="verDetallePaciente($event)"
-          (onIngresarTriage)="ingresarTriage($event)"
+          (onIngresarTriage)="solicitarDerivacionTriage($event)"
           (onToggleEstado)="solicitarCambioEstado($event)"
           (onToggleEstadoUsuario)="toggleEstadoUsuarioAdmin($event)"
           (onEditarUsuarioAdmin)="guardarEdicionUsuarioAdmin($event)">
@@ -150,6 +150,7 @@
           [pacientes]="pacientes"
           [medicos]="medicos"
           [rolActual]="rolActual"
+          [pacienteInicial]="pacienteParaDerivacion"
           (onIngresarTriage)="ingresarTriage($event)"
           (onIniciarAtencion)="iniciarAtencion($event)"
           (onDarAlta)="darAltaMedica($event)">
@@ -181,7 +182,7 @@
           [paciente]="pacienteSeleccionado"
           [rolActual]="rolActual"
           (onVolver)="cambiarVista('listado')"
-          (onDerivarTriage)="ingresarTriage($event)"
+          (onDerivarTriage)="solicitarDerivacionTriage($event)"
           (onGuardar)="guardarEdicionPaciente($event)">
         </app-paciente-detalle>
       }

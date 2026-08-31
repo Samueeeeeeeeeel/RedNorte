@@ -117,8 +117,8 @@
     <div class="modal-card modal-ingreso-triage">
       <div class="modal-header">
         <div>
-          <h3>Ingresar Paciente a Triage / Lista de Espera</h3>
-          <p class="modal-subtitle">Clasificación clínica de urgencia (Manchester/ESI) y derivación médica</p>
+          <h3>{{ (rolActual === 'Admisión' || rolActual === 'ADMISION') ? 'Apertura de Episodio DAU / Derivación a Triage' : 'Ingresar Paciente a Triage / Lista de Espera' }}</h3>
+          <p class="modal-subtitle">{{ (rolActual === 'Admisión' || rolActual === 'ADMISION') ? 'Registro administrativo de ingreso a sala de espera de urgencia' : 'Clasificación clínica de urgencia (Manchester/ESI) y derivación médica' }}</p>
         </div>
         <button class="btn-close" (click)="cerrarModalIngreso()">×</button>
       </div>
@@ -126,7 +126,7 @@
       <div class="modal-body">
         <!-- 1. Buscador Predictivo y Resumen del Paciente -->
         <div class="form-section-box">
-          <label class="form-section-title">1. Paciente a Categorizar:</label>
+          <label class="form-section-title">1. Paciente a Derivar / Categorizar:</label>
           
           @if (!pacienteSeleccionadoIngreso) {
             <div class="typeahead-wrapper">
@@ -184,41 +184,51 @@
           }
         </div>
 
-        <!-- 2. Nivel de Urgencia (Protocolo Manchester / ESI - Sin Emojis) -->
-        <div class="form-section-box mt-3">
-          <label class="form-section-title">2. Nivel de Urgencia (Triage Clínico):</label>
-          <div class="urgencia-cards-grid">
-            <!-- Alta Urgencia C1/C2 -->
-            <button type="button" class="urgencia-card card-alta" [class.active]="nuevoIngresoTriage.nivelUrgencia === 'ALTA'" (click)="nuevoIngresoTriage.nivelUrgencia = 'ALTA'">
-              <div class="urgencia-card-top">
-                <span class="triage-level-pill alta">C1 / C2</span>
-                <span class="triage-time-est">&lt; 15 min</span>
-              </div>
-              <strong class="urgencia-card-title">Emergencia / Alta Prioridad</strong>
-              <p class="urgencia-card-desc">Riesgo vital evidente o inestabilidad fisiológica aguda.</p>
-            </button>
-
-            <!-- Media Urgencia C3 -->
-            <button type="button" class="urgencia-card card-media" [class.active]="nuevoIngresoTriage.nivelUrgencia === 'MEDIA'" (click)="nuevoIngresoTriage.nivelUrgencia = 'MEDIA'">
-              <div class="urgencia-card-top">
-                <span class="triage-level-pill media">C3</span>
-                <span class="triage-time-est">&lt; 60 min</span>
-              </div>
-              <strong class="urgencia-card-title">Urgencia Relativa / Media</strong>
-              <p class="urgencia-card-desc">Paciente estable con dolor agudo o condición de riesgo moderado.</p>
-            </button>
-
-            <!-- Baja Urgencia C4/C5 -->
-            <button type="button" class="urgencia-card card-baja" [class.active]="nuevoIngresoTriage.nivelUrgencia === 'BAJA'" (click)="nuevoIngresoTriage.nivelUrgencia = 'BAJA'">
-              <div class="urgencia-card-top">
-                <span class="triage-level-pill baja">C4 / C5</span>
-                <span class="triage-time-est">Ambulatorio</span>
-              </div>
-              <strong class="urgencia-card-title">No Urgente / Baja Prioridad</strong>
-              <p class="urgencia-card-desc">Condición clínica subaguda o consulta médica general.</p>
-            </button>
+        <!-- 2. Nivel de Urgencia -->
+        @if (rolActual === 'Admisión' || rolActual === 'ADMISION') {
+          <div class="form-section-box mt-3 admision-urgencia-box">
+            <label class="form-section-title">2. Estado de Atención:</label>
+            <div class="admision-status-banner">
+              <span class="admision-pill">En Espera de Categorización</span>
+              <p class="admision-hint">La evaluación clínica, signos vitales y categorización definitiva (C1 a C5) serán ejecutadas por el equipo de salud en el Box de Triage.</p>
+            </div>
           </div>
-        </div>
+        } @else {
+          <div class="form-section-box mt-3">
+            <label class="form-section-title">2. Nivel de Urgencia (Triage Clínico):</label>
+            <div class="urgencia-cards-grid">
+              <!-- Alta Urgencia C1/C2 -->
+              <button type="button" class="urgencia-card card-alta" [class.active]="nuevoIngresoTriage.nivelUrgencia === 'ALTA'" (click)="nuevoIngresoTriage.nivelUrgencia = 'ALTA'">
+                <div class="urgencia-card-top">
+                  <span class="triage-level-pill alta">C1 / C2</span>
+                  <span class="triage-time-est">&lt; 15 min</span>
+                </div>
+                <strong class="urgencia-card-title">Emergencia / Alta Prioridad</strong>
+                <p class="urgencia-card-desc">Riesgo vital evidente o inestabilidad fisiológica aguda.</p>
+              </button>
+
+              <!-- Media Urgencia C3 -->
+              <button type="button" class="urgencia-card card-media" [class.active]="nuevoIngresoTriage.nivelUrgencia === 'MEDIA'" (click)="nuevoIngresoTriage.nivelUrgencia = 'MEDIA'">
+                <div class="urgencia-card-top">
+                  <span class="triage-level-pill media">C3</span>
+                  <span class="triage-time-est">&lt; 60 min</span>
+                </div>
+                <strong class="urgencia-card-title">Urgencia Relativa / Media</strong>
+                <p class="urgencia-card-desc">Paciente estable con dolor agudo o condición de riesgo moderado.</p>
+              </button>
+
+              <!-- Baja Urgencia C4/C5 -->
+              <button type="button" class="urgencia-card card-baja" [class.active]="nuevoIngresoTriage.nivelUrgencia === 'BAJA'" (click)="nuevoIngresoTriage.nivelUrgencia = 'BAJA'">
+                <div class="urgencia-card-top">
+                  <span class="triage-level-pill baja">C4 / C5</span>
+                  <span class="triage-time-est">Ambulatorio</span>
+                </div>
+                <strong class="urgencia-card-title">No Urgente / Baja Prioridad</strong>
+                <p class="urgencia-card-desc">Condición clínica subaguda o consulta médica general.</p>
+              </button>
+            </div>
+          </div>
+        }
 
         <!-- 3. Especialidad y Asignación de Médico -->
         <div class="form-section-box mt-3">
@@ -245,31 +255,52 @@
           </div>
         </div>
 
-        <!-- 4. Síntomas Guía Rápidos -->
+        <!-- 4. Motivos Guía / Síntomas Rápidos -->
         <div class="form-section-box mt-3">
-          <label class="form-section-title">4. Síntomas Guía de Ingreso (Anamnesis Rápida):</label>
+          <label class="form-section-title">
+            {{ (rolActual === 'Admisión' || rolActual === 'ADMISION') ? '4. Motivos Frecuentes de Consulta (Haga clic para agregar):' : '4. Síntomas Guía de Ingreso (Anamnesis Rápida):' }}
+          </label>
           <div class="sintomas-chips-grid">
-            @for (s of catalogoService.sintomasGuia; track s.codigoClave) {
-              <button type="button" class="btn-sintoma-tag" (click)="agregarSintomaGuia(s)">
-                <span class="sintoma-key">{{ s.codigoClave }}</span>
-                <span>{{ s.nombre }}</span>
-              </button>
+            @if (rolActual === 'Admisión' || rolActual === 'ADMISION') {
+              @for (m of motivosFrecuentesAdmision; track m) {
+                <button type="button" class="btn-sintoma-tag" (click)="agregarMotivoAdmision(m)">
+                  <span>+ {{ m }}</span>
+                </button>
+              }
+            } @else {
+              @for (s of catalogoService.sintomasGuia; track s.codigoClave) {
+                <button type="button" class="btn-sintoma-tag" (click)="agregarSintomaGuia(s)">
+                  <span class="sintoma-key">{{ s.codigoClave }}</span>
+                  <span>{{ s.nombre }}</span>
+                </button>
+              }
             }
           </div>
         </div>
 
-        <!-- 5. Motivo de Consulta y Observaciones -->
+        <!-- 5. Motivo de Consulta y Opciones de Llegada -->
         <div class="form-section-box mt-3">
-          <label class="form-section-title">5. Motivo de Consulta y Observaciones:</label>
+          <label class="form-section-title">5. Motivo de Consulta (Relato del Paciente):</label>
           <textarea class="modal-textarea" rows="3" [(ngModel)]="nuevoIngresoTriage.motivoConsulta" 
-            placeholder="Describa el motivo de consulta, signos clínicos observados o relato del paciente..."></textarea>
+            placeholder="Describa el motivo de consulta, síntomas expresados por el paciente o acompañante..."></textarea>
+          
+          <div class="admision-check-row mt-2">
+            <label class="admision-checkbox">
+              <input type="checkbox" [(ngModel)]="ingresaConAcompanante">
+              <span>Paciente ingresa con acompañante</span>
+            </label>
+            <label class="admision-checkbox alert-check">
+              <input type="checkbox" [(ngModel)]="alertaRiesgoInmediato">
+              <span>⚠️ Alerta de riesgo evidente (Aviso preventivo a enfermería)</span>
+            </label>
+          </div>
         </div>
       </div>
 
       <div class="modal-footer">
         <button type="button" class="btn-cancel" (click)="cerrarModalIngreso()">Cancelar</button>
         <button type="button" class="btn-primary" [disabled]="!nuevoIngresoTriage.rutPaciente" (click)="submitIngresoTriage()">
-          Confirmar Ingreso a Triage
+          {{ (rolActual === 'Admisión' || rolActual === 'ADMISION') ? 'Derivar a Box de Triage' : 'Confirmar Ingreso a Triage' }}
         </button>
       </div>
     </div>

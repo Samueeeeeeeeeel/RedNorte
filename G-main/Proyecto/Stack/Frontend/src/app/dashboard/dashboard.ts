@@ -37,6 +37,7 @@ export class Dashboard implements OnInit {
   medicos: any[] = [];
   personalAdmision: any[] = [];
   pacienteSeleccionado: any = null;
+  pacienteParaDerivacion: any = null;
 
   listaTriage: any[] = [];
   historialTriage: any[] = [];
@@ -200,6 +201,11 @@ export class Dashboard implements OnInit {
         this.mostrarError(err.error?.mensaje || err.error?.error || 'Error al actualizar cuenta institucional.');
       }
     });
+  }
+
+  solicitarDerivacionTriage(paciente: any) {
+    this.pacienteParaDerivacion = paciente ? { ...paciente } : null;
+    this.vistaActual = 'triage';
   }
 
   verDetallePaciente(paciente: any) {

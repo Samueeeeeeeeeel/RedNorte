@@ -1036,6 +1036,75 @@ $slate-50: #f8fafc;
       }
     }
   }
+
+  /* Sección Admisión DAU */
+  .admision-urgencia-box {
+    background: #f8fafc;
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 10px;
+    padding: 12px;
+
+    .admision-status-banner {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+
+      .admision-pill {
+        display: inline-block;
+        width: fit-content;
+        background: #e0f2fe;
+        color: #0369a1;
+        font-weight: 800;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        padding: 4px 10px;
+        border-radius: 6px;
+        border: 1px solid #bae6fd;
+      }
+
+      .admision-hint {
+        margin: 0;
+        font-size: 11.5px;
+        color: $slate-600;
+        line-height: 1.4;
+      }
+    }
+  }
+
+  .admision-check-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 8px 0;
+
+    .admision-checkbox {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: $slate-700;
+      cursor: pointer;
+      user-select: none;
+
+      input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        accent-color: $teal-primary;
+        cursor: pointer;
+      }
+
+      &.alert-check {
+        color: #991b1b;
+        font-weight: 700;
+
+        input[type="checkbox"] {
+          accent-color: #dc2626;
+        }
+      }
+    }
+  }
 }
 
 .doc-assigned {

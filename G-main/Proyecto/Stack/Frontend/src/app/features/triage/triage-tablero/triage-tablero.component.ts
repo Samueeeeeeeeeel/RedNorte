@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CatalogoClinicoService, DiagnosticoCIE10, FarmacoCatalogo } from '../../../core/services/catalogo-clinico.service';
@@ -15,11 +15,12 @@ export interface FarmacoReceta {
   templateUrl: './triage-tablero.component.html',
   styleUrl: './triage-tablero.component.scss'
 })
-export class TriageTableroComponent {
+export class TriageTableroComponent implements OnChanges {
   @Input() listaTriage: any[] = [];
   @Input() pacientes: any[] = [];
   @Input() medicos: any[] = [];
   @Input() rolActual: string = 'Administrador';
+  @Input() pacienteInicial: any = null;
 
   @Output() onIngresarTriage = new EventEmitter<any>();
   @Output() onIniciarAtencion = new EventEmitter<any>();
@@ -33,12 +34,25 @@ export class TriageTableroComponent {
   modalAltaAbierto: boolean = false;
   itemSeleccionadoAlta: any = null;
 
-  // Formulario de Ingreso a Triage Renovado
+  // Formulario de Ingreso a Triage Renovado (DAU / Triage)
   busquedaPacienteIngreso: string = '';
   pacienteSeleccionadoIngreso: any = null;
   pacientesSugeridosIngreso: any[] = [];
   mostrarDropdownPaciente: boolean = false;
   medicoSolicitadoSeleccionado: string = '';
+
+  // Opciones de Admisión DAU
+  ingresaConAcompanante: boolean = false;
+  alertaRiesgoInmediato: boolean = false;
+  motivosFrecuentesAdmision: string[] = [
+    'Dolor agudo / intenso',
+    'Caída / Traumatismo',
+    'Fiebre / Malestar general',
+    'Dificultad respiratoria',
+    'Descompensación / Mareos',
+    'Consulta médica general',
+    'Control de síntomas'
+  ];
 
   nuevoIngresoTriage: any = {
     rutPaciente: '',
@@ -47,6 +61,12 @@ export class TriageTableroComponent {
     motivoConsulta: '',
     medicoTratante: ''
   };
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['pacienteInicial'] && this.pacienteInicial) {
+      this.abrirModalIngreso(this.pacienteInicial);
+    }
+  }
 
   // Formulario Alta Estructurada
   diagnosticoAlta: string = '';
@@ -163,15 +183,25 @@ export class TriageTableroComponent {
     }
   }
 
+  agregarMotivoAdmision(motivo: string) {
+    if (!this.nuevoIngresoTriage.motivoConsulta) {
+      this.nuevoIngresoTriage.motivoConsulta = motivo;
+    } else if (!this.nuevoIngresoTriage.motivoConsulta.includes(motivo)) {
+      this.nuevoIngresoTriage.motivoConsulta += `, ${motivo}`;
+    }
+  }
+
   abrirModalIngreso(paciente?: any) {
     this.medicoSolicitadoSeleccionado = '';
+    this.ingresaConAcompanante = false;
+    this.alertaRiesgoInmediato = false;
     if (paciente) {
       this.seleccionarPacienteIngreso(paciente);
     } else {
       this.deseleccionarPacienteIngreso();
     }
     this.nuevoIngresoTriage.especialidad = 'Medicina General';
-    this.nuevoIngresoTriage.nivelUrgencia = 'ALTA';
+    this.nuevoIngresoTriage.nivelUrgencia = (this.rolActual === 'Admisión' || this.rolActual === 'ADMISION') ? 'MEDIA' : 'ALTA';
     this.nuevoIngresoTriage.motivoConsulta = '';
     this.modalTriageAbierto = true;
   }
@@ -180,6 +210,8 @@ export class TriageTableroComponent {
     this.modalTriageAbierto = false;
     this.deseleccionarPacienteIngreso();
     this.medicoSolicitadoSeleccionado = '';
+    this.ingresaConAcompanante = false;
+    this.alertaRiesgoInmediato = false;
     this.nuevoIngresoTriage = {
       rutPaciente: '',
       especialidad: 'Medicina General',
@@ -192,7 +224,26 @@ export class TriageTableroComponent {
   submitIngresoTriage() {
     if (!this.nuevoIngresoTriage.rutPaciente) return;
     this.nuevoIngresoTriage.medicoTratante = this.medicoSolicitadoSeleccionado ? this.medicoSolicitadoSeleccionado : null;
-    this.onIngresarTriage.emit({ ...this.nuevoIngresoTriage });
+
+    let motivoFinal = this.nuevoIngresoTriage.motivoConsulta ? this.nuevoIngresoTriage.motivoConsulta.trim() : '';
+    if (!motivoFinal) {
+      motivoFinal = 'Consulta de urgencia espontánea / Ingreso DAU';
+    }
+
+    if (this.alertaRiesgoInmediato && !motivoFinal.includes('[ALERTA DE RIESGO]')) {
+      motivoFinal = `⚠️ [ALERTA DE RIESGO INMEDIATO] ${motivoFinal}`;
+    }
+    if (this.ingresaConAcompanante && !motivoFinal.includes('[CON ACOMPAÑANTE]')) {
+      motivoFinal = `[CON ACOMPAÑANTE] ${motivoFinal}`;
+    }
+
+    const payload = {
+      ...this.nuevoIngresoTriage,
+      motivoConsulta: motivoFinal,
+      nivelUrgencia: (this.rolActual === 'Admisión' || this.rolActual === 'ADMISION') ? 'MEDIA' : this.nuevoIngresoTriage.nivelUrgencia
+    };
+
+    this.onIngresarTriage.emit(payload);
     this.cerrarModalIngreso();
   }
 
