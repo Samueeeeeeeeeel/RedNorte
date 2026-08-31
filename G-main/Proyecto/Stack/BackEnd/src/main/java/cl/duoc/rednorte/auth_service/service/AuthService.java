@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import cl.duoc.rednorte.auth_service.dto.UsuarioResponseDTO;
+import cl.duoc.rednorte.auth_service.dto.UsuarioAdminUpdateDTO;
 
 import java.util.HashSet;
 import java.util.List;
@@ -259,5 +260,45 @@ public class AuthService {
         usuario.setEstado(false);
         usuarioRepository.save(usuario);
         return "Usuario " + usuario.getEmail() + " ha sido bloqueado exitosamente.";
+    }
+
+    @Transactional
+    public UsuarioResponseDTO actualizarUsuarioAdmin(Long idUsuario, UsuarioAdminUpdateDTO dto) {
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado con ID: " + idUsuario));
+
+        if (dto.getEmail() != null && !dto.getEmail().isBlank() && !dto.getEmail().equalsIgnoreCase(usuario.getEmail())) {
+            if (usuarioRepository.existsByEmail(dto.getEmail())) {
+                throw new RuntimeException("El correo ya está en uso por otro usuario: " + dto.getEmail());
+            }
+            usuario.setEmail(dto.getEmail().trim());
+        }
+
+        if (dto.getNombre() != null && !dto.getNombre().isBlank()) {
+            usuario.setNombre(dto.getNombre().trim());
+        }
+
+        if (dto.getEspecialidad() != null && !dto.getEspecialidad().isBlank()) {
+            usuario.setEspecialidad(dto.getEspecialidad().trim());
+        }
+
+        if (dto.getNuevaContrasena() != null && !dto.getNuevaContrasena().isBlank()) {
+            if (dto.getNuevaContrasena().length() < 6) {
+                throw new RuntimeException("La nueva contraseña debe tener al menos 6 caracteres");
+            }
+            usuario.setContrasena(passwordEncoder.encode(dto.getNuevaContrasena().trim()));
+        }
+
+        Usuario guardado = usuarioRepository.save(usuario);
+
+        return UsuarioResponseDTO.builder()
+                .idUsuario(guardado.getIdUsuario())
+                .rut(guardado.getRut())
+                .nombre(guardado.getNombre())
+                .email(guardado.getEmail())
+                .estado(guardado.getEstado())
+                .especialidad(guardado.getEspecialidad())
+                .roles(guardado.getRoles().stream().map(Rol::getNombreRol).collect(Collectors.toSet()))
+                .build();
     }
 }

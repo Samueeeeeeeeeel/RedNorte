@@ -182,4 +182,20 @@ public class AuthController {
                     .body(Map.of("error", e.getMessage() != null ? e.getMessage() : "Error al desactivar usuario"));
         }
     }
+
+    // Editar usuario institucional (Nombre, Email, Especialidad, Contraseña)
+    @PutMapping("/admin/usuarios/{id}")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ADMIN', 'Administrador')")
+    public ResponseEntity<?> editarUsuarioAdmin(
+            @PathVariable Long id,
+            @RequestBody cl.duoc.rednorte.auth_service.dto.UsuarioAdminUpdateDTO dto) {
+        try {
+            UsuarioResponseDTO actualizado = authService.actualizarUsuarioAdmin(id, dto);
+            return ResponseEntity.ok(actualizado);
+        } catch (Exception e) {
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "Error al actualizar usuario", "mensaje", e.getMessage()));
+        }
+    }
 }

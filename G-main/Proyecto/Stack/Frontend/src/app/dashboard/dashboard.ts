@@ -189,6 +189,19 @@ export class Dashboard implements OnInit {
     });
   }
 
+  guardarEdicionUsuarioAdmin(evento: { idUsuario: number, payload: any }) {
+    this.pacienteService.actualizarUsuarioAdmin(evento.idUsuario, evento.payload).subscribe({
+      next: (resp: any) => {
+        this.mostrarExito(`Cuenta de ${resp?.nombre || 'usuario'} actualizada exitosamente.`);
+        this.cargarUsuariosAdmin();
+        this.cargarMedicos();
+      },
+      error: (err: any) => {
+        this.mostrarError(err.error?.mensaje || err.error?.error || 'Error al actualizar cuenta institucional.');
+      }
+    });
+  }
+
   verDetallePaciente(paciente: any) {
     this.pacienteSeleccionado = { ...paciente };
     this.vistaActual = 'detalle';

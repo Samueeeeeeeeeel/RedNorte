@@ -249,6 +249,9 @@
             </td>
             <td class="col-actions">
               <div class="actions">
+                <button class="btn-action-icon edit-btn" title="Editar cuenta" (click)="abrirModalEdicion(medico)">
+                  <span class="btn-text">Editar</span>
+                </button>
                 <button class="btn-action-icon btn-toggle" [title]="medico.estado ? 'Desactivar acceso' : 'Activar acceso'" (click)="toggleEstadoUsuario(medico)">
                   <span class="btn-text">{{ medico.estado ? 'Bloquear' : 'Habilitar' }}</span>
                 </button>
@@ -257,7 +260,7 @@
           </tr>
           } @empty {
           <tr>
-            <td colspan="6" class="text-center py-6 text-slate-500">
+            <td colspan="7" class="text-center py-6 text-slate-500">
               No se encontraron médicos registrados con los criterios de búsqueda.
             </td>
           </tr>
@@ -290,7 +293,7 @@
             </td>
             <td class="col-patient">
               <div class="patient-info">
-                <span class="name">📋 {{ operador.nombre }}</span>
+                <span class="name font-bold">{{ operador.nombre }}</span>
               </div>
             </td>
             <td>
@@ -309,6 +312,9 @@
             </td>
             <td class="col-actions">
               <div class="actions">
+                <button class="btn-action-icon edit-btn" title="Editar cuenta" (click)="abrirModalEdicion(operador)">
+                  <span class="btn-text">Editar</span>
+                </button>
                 <button class="btn-action-icon btn-toggle" [title]="operador.estado ? 'Desactivar acceso' : 'Activar acceso'" (click)="toggleEstadoUsuario(operador)">
                   <span class="btn-text">{{ operador.estado ? 'Bloquear' : 'Habilitar' }}</span>
                 </button>
@@ -328,3 +334,64 @@
     }
   </div>
 </div>
+
+<!-- Modal: Edición Administrativa de Cuenta Institucional -->
+@if (modalEdicionUsuarioAbierto && usuarioEnEdicion) {
+  <div class="modal-overlay" (click)="cerrarModalEdicion()">
+    <div class="modal-card modal-edicion-usuario" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3>Editar Cuenta Institucional</h3>
+          <p class="modal-subtitle">Modificación de credenciales y datos del funcionario</p>
+        </div>
+        <button type="button" class="btn-close" (click)="cerrarModalEdicion()">×</button>
+      </div>
+
+      <div class="modal-body">
+        @if (errorEdicionUsuario) {
+          <div class="modal-error-banner">
+            {{ errorEdicionUsuario }}
+          </div>
+        }
+
+        <div class="form-group">
+          <label>RUT del Funcionario (No editable):</label>
+          <input type="text" class="modal-input disabled-input" [value]="formEdicionUsuario.rut" disabled readonly>
+        </div>
+
+        <div class="form-group mt-3">
+          <label>Nombre Completo:</label>
+          <input type="text" class="modal-input" [(ngModel)]="formEdicionUsuario.nombre" placeholder="Ej: Dr. Roberto Silva">
+        </div>
+
+        <div class="form-group mt-3">
+          <label>Correo Electrónico Institucional:</label>
+          <input type="email" class="modal-input" [(ngModel)]="formEdicionUsuario.email" placeholder="Ej: funcionario@rednorte.cl">
+        </div>
+
+        @if (tabSeleccionada === 'MEDICO' || (usuarioEnEdicion.roles && usuarioEnEdicion.roles.includes('ROLE_MEDICO'))) {
+          <div class="form-group mt-3">
+            <label>Especialidad Médica Principal:</label>
+            <select class="modal-input" [(ngModel)]="formEdicionUsuario.especialidad">
+              @for (esp of catalogoService.especialidadesMedicas; track esp) {
+                <option [value]="esp">{{ esp }}</option>
+              }
+            </select>
+          </div>
+        }
+
+        <div class="form-group mt-3">
+          <label>Restablecer Contraseña (Opcional):</label>
+          <input type="password" class="modal-input" [(ngModel)]="formEdicionUsuario.nuevaContrasena" 
+            placeholder="Dejar en blanco para mantener la contraseña actual (mín. 6 caracteres)...">
+          <small class="form-hint">Si ingresas una contraseña aquí, reemplazará la clave actual de acceso del usuario.</small>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel" (click)="cerrarModalEdicion()">Cancelar</button>
+        <button type="button" class="btn-primary" (click)="guardarEdicionUsuario()">Guardar Cambios</button>
+      </div>
+    </div>
+  </div>
+}

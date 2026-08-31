@@ -1,6 +1,7 @@
 import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { CatalogoClinicoService } from '../../../core/services/catalogo-clinico.service';
 
 @Component({
   selector: 'app-paciente-lista',
@@ -18,9 +19,25 @@ export class PacienteListaComponent {
   @Output() onIngresarTriage = new EventEmitter<any>();
   @Output() onToggleEstado = new EventEmitter<any>();
   @Output() onToggleEstadoUsuario = new EventEmitter<any>();
+  @Output() onEditarUsuarioAdmin = new EventEmitter<{ idUsuario: number, payload: any }>();
 
   tabSeleccionada: 'PACIENTE' | 'MEDICO' | 'ADMISION' = 'PACIENTE';
   terminoBusqueda: string = '';
+
+  // Estado del Modal de Edición Administrativa
+  modalEdicionUsuarioAbierto: boolean = false;
+  usuarioEnEdicion: any = null;
+  formEdicionUsuario = {
+    idUsuario: 0,
+    rut: '',
+    nombre: '',
+    email: '',
+    especialidad: 'Medicina General',
+    nuevaContrasena: ''
+  };
+  errorEdicionUsuario: string = '';
+
+  constructor(public catalogoService: CatalogoClinicoService) {}
 
   seleccionarTab(tab: 'PACIENTE' | 'MEDICO' | 'ADMISION') {
     this.tabSeleccionada = tab;
@@ -98,5 +115,57 @@ export class PacienteListaComponent {
 
   toggleEstadoUsuario(usuario: any) {
     this.onToggleEstadoUsuario.emit(usuario);
+  }
+
+  // ── Edición Administrativa de Usuarios ──────────────────────
+  abrirModalEdicion(usuario: any) {
+    this.usuarioEnEdicion = usuario;
+    this.errorEdicionUsuario = '';
+    this.formEdicionUsuario = {
+      idUsuario: usuario.idUsuario,
+      rut: usuario.rut,
+      nombre: usuario.nombre || '',
+      email: usuario.email || '',
+      especialidad: usuario.especialidad || 'Medicina General',
+      nuevaContrasena: ''
+    };
+    this.modalEdicionUsuarioAbierto = true;
+  }
+
+  cerrarModalEdicion() {
+    this.modalEdicionUsuarioAbierto = false;
+    this.usuarioEnEdicion = null;
+    this.errorEdicionUsuario = '';
+  }
+
+  guardarEdicionUsuario() {
+    this.errorEdicionUsuario = '';
+    if (!this.formEdicionUsuario.nombre.trim()) {
+      this.errorEdicionUsuario = 'El nombre es obligatorio';
+      return;
+    }
+    if (!this.formEdicionUsuario.email.trim() || !this.formEdicionUsuario.email.includes('@')) {
+      this.errorEdicionUsuario = 'Ingrese un correo electrónico válido';
+      return;
+    }
+    if (this.formEdicionUsuario.nuevaContrasena && this.formEdicionUsuario.nuevaContrasena.length < 6) {
+      this.errorEdicionUsuario = 'La nueva contraseña debe tener al menos 6 caracteres';
+      return;
+    }
+
+    const payload: any = {
+      nombre: this.formEdicionUsuario.nombre.trim(),
+      email: this.formEdicionUsuario.email.trim(),
+      especialidad: (this.tabSeleccionada === 'MEDICO' || (this.usuarioEnEdicion?.roles && this.usuarioEnEdicion.roles.some((r: string) => r.includes('MEDICO')))) 
+        ? this.formEdicionUsuario.especialidad 
+        : null,
+      nuevaContrasena: this.formEdicionUsuario.nuevaContrasena.trim() || null
+    };
+
+    this.onEditarUsuarioAdmin.emit({
+      idUsuario: this.formEdicionUsuario.idUsuario,
+      payload
+    });
+    this.cerrarModalEdicion();
   }
 }
