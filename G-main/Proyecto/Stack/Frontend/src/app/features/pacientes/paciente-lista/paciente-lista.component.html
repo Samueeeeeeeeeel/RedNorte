@@ -1,43 +1,122 @@
 <div>
+  <!-- Selector de Perfiles (Exclusivo Administrador) -->
   @if (rolActual === 'Administrador') {
+  <div class="role-selector-tabs">
+    <button type="button" class="tab-btn" [class.active]="tabSeleccionada === 'PACIENTE'" (click)="seleccionarTab('PACIENTE')">
+      <span class="tab-icon">👤</span>
+      <div class="tab-info">
+        <strong>Paciente Clínico</strong>
+        <small>Ficha médica y triage</small>
+      </div>
+    </button>
+    <button type="button" class="tab-btn" [class.active]="tabSeleccionada === 'MEDICO'" (click)="seleccionarTab('MEDICO')">
+      <span class="tab-icon">🩺</span>
+      <div class="tab-info">
+        <strong>Médico Institucional</strong>
+        <small>Acceso a Portal Médico</small>
+      </div>
+    </button>
+    <button type="button" class="tab-btn" [class.active]="tabSeleccionada === 'ADMISION'" (click)="seleccionarTab('ADMISION')">
+      <span class="tab-icon">📋</span>
+      <div class="tab-info">
+        <strong>Personal de Admisión</strong>
+        <small>Acceso a Portal Admisión</small>
+      </div>
+    </button>
+  </div>
+
+  <!-- Métricas Contextuales según la pestaña seleccionada -->
   <div class="stats-grid">
-    <div class="stat-card">
-      <div class="stat-icon blue">
-        <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+    @if (tabSeleccionada === 'PACIENTE') {
+      <div class="stat-card">
+        <div class="stat-icon blue">
+          <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        </div>
+        <div class="stat-info">
+          <h3>Total Pacientes Registrados</h3>
+          <p class="stat-value">{{ totalPacientes }}</p>
+        </div>
       </div>
-      <div class="stat-info">
-        <h3>Total Pacientes Registrados</h3>
-        <p class="stat-value">{{ totalPacientes }}</p>
+      <div class="stat-card">
+        <div class="stat-icon green">
+          <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </div>
+        <div class="stat-info">
+          <h3>Pacientes Activos</h3>
+          <p class="stat-value">{{ pacientesActivos }}</p>
+        </div>
       </div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-icon green">
-        <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none"><polyline points="20 6 9 17 4 12"></polyline></svg>
+    } @else if (tabSeleccionada === 'MEDICO') {
+      <div class="stat-card">
+        <div class="stat-icon blue">
+          <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+        </div>
+        <div class="stat-info">
+          <h3>Total Médicos Registrados</h3>
+          <p class="stat-value">{{ totalMedicos }}</p>
+        </div>
       </div>
-      <div class="stat-info">
-        <h3>Pacientes Activos</h3>
-        <p class="stat-value">{{ pacientesActivos }}</p>
+      <div class="stat-card">
+        <div class="stat-icon green">
+          <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </div>
+        <div class="stat-info">
+          <h3>Médicos Habilitados</h3>
+          <p class="stat-value">{{ medicosActivos }}</p>
+        </div>
       </div>
-    </div>
+    } @else if (tabSeleccionada === 'ADMISION') {
+      <div class="stat-card">
+        <div class="stat-icon blue">
+          <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>
+        </div>
+        <div class="stat-info">
+          <h3>Total Personal Admisión</h3>
+          <p class="stat-value">{{ totalAdmision }}</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green">
+          <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </div>
+        <div class="stat-info">
+          <h3>Operadores Activos</h3>
+          <p class="stat-value">{{ admisionActivos }}</p>
+        </div>
+      </div>
+    }
   </div>
   }
 
   <div class="card">
+    <!-- Encabezado de la tabla según pestaña -->
     <div class="table-header">
       <div>
-        <h2>Directorio General de Pacientes</h2>
-        <p class="section-desc">Consulta, edición clínica y gestión de estado de pacientes.</p>
+        @if (rolActual !== 'Administrador' || tabSeleccionada === 'PACIENTE') {
+          <h2>Directorio General de Pacientes</h2>
+          <p class="section-desc">Consulta, edición clínica y gestión de estado de pacientes.</p>
+        } @else if (tabSeleccionada === 'MEDICO') {
+          <h2>Directorio de Médicos Institucionales</h2>
+          <p class="section-desc">Gestión de cuentas facultativas, estado de acceso a box y credenciales.</p>
+        } @else if (tabSeleccionada === 'ADMISION') {
+          <h2>Directorio de Personal de Admisión</h2>
+          <p class="section-desc">Gestión de operadores de recepción, módulos de ingreso y permisos.</p>
+        }
       </div>
       <div class="header-actions">
         <div class="search-bar">
-          <input type="text" placeholder="Buscar por RUT o Nombre..." [(ngModel)]="terminoBusqueda">
+          <input type="text" [placeholder]="tabSeleccionada === 'PACIENTE' ? 'Buscar por RUT o Nombre...' : 'Buscar por RUT, Nombre o Email...'" [(ngModel)]="terminoBusqueda">
         </div>
+        @if (rolActual !== 'Administrador' || tabSeleccionada === 'PACIENTE') {
         <button class="btn-primary" (click)="ingresarTriage()">
           🏥 Ingresar a Triage
         </button>
+        }
       </div>
     </div>
 
+    <!-- 1. Tabla de Pacientes Clínicos -->
+    @if (rolActual !== 'Administrador' || tabSeleccionada === 'PACIENTE') {
     <div class="table-responsive">
       <table class="modern-table">
         <thead>
@@ -104,9 +183,136 @@
               </div>
             </td>
           </tr>
+          } @empty {
+          <tr>
+            <td colspan="6" class="text-center py-6 text-slate-500">
+              No se encontraron pacientes registrados con los criterios de búsqueda.
+            </td>
+          </tr>
           }
         </tbody>
       </table>
     </div>
+    }
+
+    <!-- 2. Tabla de Médicos Institucionales (Exclusivo Administrador) -->
+    @if (rolActual === 'Administrador' && tabSeleccionada === 'MEDICO') {
+    <div class="table-responsive">
+      <table class="modern-table">
+        <thead>
+          <tr>
+            <th>RUT</th>
+            <th>Médico / Profesional</th>
+            <th>Correo Institucional</th>
+            <th>Rol Institucional</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (medico of medicosFiltrados; track medico.idUsuario) {
+          <tr class="patient-row">
+            <td class="col-rut">
+              <span class="mobile-label">RUT</span>
+              <span class="font-mono rut-value">{{ medico.rut }}</span>
+            </td>
+            <td class="col-patient">
+              <div class="patient-info">
+                <span class="name">🩺 {{ medico.nombre }}</span>
+              </div>
+            </td>
+            <td>
+              <span class="mobile-label">Correo</span>
+              <span class="font-mono text-sm text-slate-600">{{ medico.email }}</span>
+            </td>
+            <td>
+              <span class="mobile-label">Rol</span>
+              <span class="badge rol-badge medico">ROLE_MEDICO</span>
+            </td>
+            <td class="col-status">
+              <span class="mobile-label">Estado</span>
+              <span class="status-badge" [class.active]="medico.estado" [class.inactive]="!medico.estado">
+                {{ medico.estado ? 'Activo' : 'Bloqueado' }}
+              </span>
+            </td>
+            <td class="col-actions">
+              <div class="actions">
+                <button class="btn-action-icon btn-toggle" [title]="medico.estado ? 'Desactivar acceso' : 'Activar acceso'" (click)="toggleEstadoUsuario(medico)">
+                  <span class="btn-text">{{ medico.estado ? 'Bloquear' : 'Habilitar' }}</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+          } @empty {
+          <tr>
+            <td colspan="6" class="text-center py-6 text-slate-500">
+              No se encontraron médicos registrados con los criterios de búsqueda.
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    }
+
+    <!-- 3. Tabla de Personal de Admisión (Exclusivo Administrador) -->
+    @if (rolActual === 'Administrador' && tabSeleccionada === 'ADMISION') {
+    <div class="table-responsive">
+      <table class="modern-table">
+        <thead>
+          <tr>
+            <th>RUT</th>
+            <th>Operador de Admisión</th>
+            <th>Correo Institucional</th>
+            <th>Rol Institucional</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (operador of admisionFiltrados; track operador.idUsuario) {
+          <tr class="patient-row">
+            <td class="col-rut">
+              <span class="mobile-label">RUT</span>
+              <span class="font-mono rut-value">{{ operador.rut }}</span>
+            </td>
+            <td class="col-patient">
+              <div class="patient-info">
+                <span class="name">📋 {{ operador.nombre }}</span>
+              </div>
+            </td>
+            <td>
+              <span class="mobile-label">Correo</span>
+              <span class="font-mono text-sm text-slate-600">{{ operador.email }}</span>
+            </td>
+            <td>
+              <span class="mobile-label">Rol</span>
+              <span class="badge rol-badge admision">ROLE_ADMISION</span>
+            </td>
+            <td class="col-status">
+              <span class="mobile-label">Estado</span>
+              <span class="status-badge" [class.active]="operador.estado" [class.inactive]="!operador.estado">
+                {{ operador.estado ? 'Activo' : 'Bloqueado' }}
+              </span>
+            </td>
+            <td class="col-actions">
+              <div class="actions">
+                <button class="btn-action-icon btn-toggle" [title]="operador.estado ? 'Desactivar acceso' : 'Activar acceso'" (click)="toggleEstadoUsuario(operador)">
+                  <span class="btn-text">{{ operador.estado ? 'Bloquear' : 'Habilitar' }}</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+          } @empty {
+          <tr>
+            <td colspan="6" class="text-center py-6 text-slate-500">
+              No se encontraron operadores de admisión registrados con los criterios de búsqueda.
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    }
   </div>
 </div>

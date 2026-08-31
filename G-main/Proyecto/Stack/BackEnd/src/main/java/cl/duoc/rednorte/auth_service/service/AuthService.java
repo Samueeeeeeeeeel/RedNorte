@@ -20,7 +20,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import cl.duoc.rednorte.auth_service.dto.UsuarioResponseDTO;
+
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -207,5 +210,48 @@ public class AuthService {
                             "No existe usuario con RUT: " + request.getRut()));
         }
         throw new RuntimeException("Debe proporcionar email o RUT para iniciar sesión");
+    }
+
+    // Lista usuarios filtrados opcionalmente por rol (ROLE_MEDICO, ROLE_ADMISION, ROLE_PACIENTE o todos)
+    @Transactional(readOnly = true)
+    public List<UsuarioResponseDTO> listarUsuarios(String rolFiltro) {
+        List<Usuario> usuarios = usuarioRepository.findAll();
+        return usuarios.stream()
+                .filter(u -> {
+                    if (rolFiltro == null || rolFiltro.isBlank() || rolFiltro.equalsIgnoreCase("TODOS")) {
+                        return true;
+                    }
+                    return u.getRoles().stream()
+                            .anyMatch(r -> r.getNombreRol().equalsIgnoreCase(rolFiltro) || 
+                                           r.getNombreRol().equalsIgnoreCase("ROLE_" + rolFiltro) ||
+                                           (rolFiltro.equalsIgnoreCase("MEDICO") && r.getNombreRol().contains("MEDICO")) ||
+                                           (rolFiltro.equalsIgnoreCase("ADMISION") && r.getNombreRol().contains("ADMISION")) ||
+                                           (rolFiltro.equalsIgnoreCase("PACIENTE") && r.getNombreRol().contains("PACIENTE")));
+                })
+                .map(u -> UsuarioResponseDTO.builder()
+                        .idUsuario(u.getIdUsuario())
+                        .rut(u.getRut())
+                        .nombre(u.getNombre())
+                        .email(u.getEmail())
+                        .estado(u.getEstado())
+                        .roles(u.getRoles().stream().map(Rol::getNombreRol).collect(Collectors.toSet()))
+                        .build())
+                .collect(Collectors.toList());
+    }
+
+    public String activarUsuario(Long idUsuario) {
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado con ID: " + idUsuario));
+        usuario.setEstado(true);
+        usuarioRepository.save(usuario);
+        return "Usuario " + usuario.getEmail() + " ha sido activado exitosamente.";
+    }
+
+    public String desactivarUsuario(Long idUsuario) {
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado con ID: " + idUsuario));
+        usuario.setEstado(false);
+        usuarioRepository.save(usuario);
+        return "Usuario " + usuario.getEmail() + " ha sido bloqueado exitosamente.";
     }
 }

@@ -15,6 +15,70 @@ $slate-200: #e2e8f0;
 $slate-100: #f1f5f9;
 $slate-50: #f8fafc;
 
+/* Selector de Perfiles (Exclusivo Administrador) */
+.role-selector-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 22px;
+
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .tab-btn {
+    background: $slate-50;
+    border: 2px solid #dce7e5;
+    border-radius: 16px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s ease;
+
+    .tab-icon {
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .tab-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+
+      strong {
+        font-size: 14px;
+        color: $teal-deep;
+        font-weight: 700;
+      }
+
+      small {
+        font-size: 11px;
+        color: $slate-500;
+      }
+    }
+
+    &:hover {
+      background: #ffffff;
+      border-color: $teal-primary;
+      transform: translateY(-2px);
+    }
+
+    &.active {
+      background: #ffffff;
+      border-color: $teal-primary;
+      box-shadow: 0 4px 18px rgba(0, 124, 137, 0.15);
+
+      .tab-info strong {
+        color: $teal-primary;
+      }
+    }
+  }
+}
+
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -264,6 +328,10 @@ $slate-50: #f8fafc;
   &.fonasa { background-color: $mint-soft; color: $teal-deep; border: 1px solid rgba(0, 124, 137, 0.2); }
   &.isapre { background-color: #fdf2f8; color: #db2777; border: 1px solid #fbcfe8; }
   &.particular { background-color: $slate-100; color: $slate-600; }
+  &.rol-badge {
+    &.medico { background-color: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; font-family: monospace; font-size: 11px; }
+    &.admision { background-color: #fefce8; color: #a16207; border: 1px solid #fef08a; font-family: monospace; font-size: 11px; }
+  }
 }
 
 .blood-badge {

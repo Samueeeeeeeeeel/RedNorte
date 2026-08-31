@@ -3,6 +3,7 @@ package cl.duoc.rednorte.auth_service.controller;
 import cl.duoc.rednorte.auth_service.dto.LoginRequestDTO;
 import cl.duoc.rednorte.auth_service.dto.LoginResponseDTO;
 import cl.duoc.rednorte.auth_service.dto.RegistroRequestDTO;
+import cl.duoc.rednorte.auth_service.dto.UsuarioResponseDTO;
 import cl.duoc.rednorte.auth_service.service.AuthService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -10,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 // Controlador REST público y protegido para autenticación y registro
@@ -119,6 +121,51 @@ public class AuthController {
                             "error", "Error al cambiar contraseña",
                             "mensaje", e.getMessage() != null ? e.getMessage() : "Error desconocido"
                     ));
+        }
+    }
+
+    // Listado de usuarios para el panel administrativo
+    @GetMapping("/admin/usuarios")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ADMIN', 'Administrador')")
+    public ResponseEntity<?> listarUsuariosAdmin(@RequestParam(required = false) String rol) {
+        try {
+            List<UsuarioResponseDTO> usuarios = authService.listarUsuarios(rol);
+            return ResponseEntity.ok(usuarios);
+        } catch (Exception e) {
+            return ResponseEntity
+                    .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of(
+                            "error", "Error al listar usuarios",
+                            "mensaje", e.getMessage() != null ? e.getMessage() : "Error desconocido"
+                    ));
+        }
+    }
+
+    // Activar usuario institucional
+    @PatchMapping("/admin/usuarios/{id}/activar")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ADMIN', 'Administrador')")
+    public ResponseEntity<?> activarUsuarioAdmin(@PathVariable Long id) {
+        try {
+            String mensaje = authService.activarUsuario(id);
+            return ResponseEntity.ok(Map.of("mensaje", mensaje));
+        } catch (Exception e) {
+            return ResponseEntity
+                    .status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("error", e.getMessage() != null ? e.getMessage() : "Error al activar usuario"));
+        }
+    }
+
+    // Desactivar usuario institucional
+    @PatchMapping("/admin/usuarios/{id}/desactivar")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ADMIN', 'Administrador')")
+    public ResponseEntity<?> desactivarUsuarioAdmin(@PathVariable Long id) {
+        try {
+            String mensaje = authService.desactivarUsuario(id);
+            return ResponseEntity.ok(Map.of("mensaje", mensaje));
+        } catch (Exception e) {
+            return ResponseEntity
+                    .status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("error", e.getMessage() != null ? e.getMessage() : "Error al desactivar usuario"));
         }
     }
 }

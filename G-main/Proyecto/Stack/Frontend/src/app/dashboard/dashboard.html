@@ -128,14 +128,17 @@
     }
 
     <div class="content-area">
-      <!-- 1. Vista: Directorio de Pacientes -->
+      <!-- 1. Vista: Directorio de Pacientes y Usuarios -->
       @if (vistaActual === 'listado') {
         <app-paciente-lista
           [pacientes]="pacientes"
+          [medicos]="medicos"
+          [personalAdmision]="personalAdmision"
           [rolActual]="rolActual"
           (onVerDetalle)="verDetallePaciente($event)"
           (onIngresarTriage)="ingresarTriage($event)"
-          (onToggleEstado)="solicitarCambioEstado($event)">
+          (onToggleEstado)="solicitarCambioEstado($event)"
+          (onToggleEstadoUsuario)="toggleEstadoUsuarioAdmin($event)">
         </app-paciente-lista>
       }
 

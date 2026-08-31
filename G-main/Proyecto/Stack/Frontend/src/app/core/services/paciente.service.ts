@@ -41,4 +41,17 @@ export class PacienteService {
   cambiarPassword(payload: { contrasenaActual: string; nuevaContrasena: string }): Observable<any> {
     return this.http.put<any>(`${this.baseUrl}/auth/cambiar-password`, payload);
   }
+
+  listarUsuariosAdmin(rol?: string): Observable<any[]> {
+    const url = rol ? `${this.baseUrl}/auth/admin/usuarios?rol=${rol}` : `${this.baseUrl}/auth/admin/usuarios`;
+    return this.http.get<any[]>(url);
+  }
+
+  activarUsuarioAdmin(idUsuario: number): Observable<any> {
+    return this.http.patch<any>(`${this.baseUrl}/auth/admin/usuarios/${idUsuario}/activar`, {});
+  }
+
+  desactivarUsuarioAdmin(idUsuario: number): Observable<any> {
+    return this.http.patch<any>(`${this.baseUrl}/auth/admin/usuarios/${idUsuario}/desactivar`, {});
+  }
 }

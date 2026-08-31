@@ -34,6 +34,8 @@ export class Dashboard implements OnInit {
   vistaActual: 'listado' | 'registro' | 'detalle' | 'triage' | 'reportes' = 'listado';
 
   pacientes: any[] = [];
+  medicos: any[] = [];
+  personalAdmision: any[] = [];
   pacienteSeleccionado: any = null;
 
   listaTriage: any[] = [];
@@ -84,6 +86,9 @@ export class Dashboard implements OnInit {
     this.cargarPacientes();
     this.cargarTriage();
     this.cargarReportes();
+    if (this.rolActual === 'Administrador') {
+      this.cargarUsuariosAdmin();
+    }
   }
 
   toggleMenuMovil() {
@@ -98,7 +103,12 @@ export class Dashboard implements OnInit {
     this.vistaActual = vista;
     this.cerrarMenuMovil();
     this.limpiarAlertas();
-    if (vista === 'listado') this.cargarPacientes();
+    if (vista === 'listado') {
+      this.cargarPacientes();
+      if (this.rolActual === 'Administrador') {
+        this.cargarUsuariosAdmin();
+      }
+    }
     if (vista === 'triage') this.cargarTriage();
     if (vista === 'reportes') this.cargarReportes();
   }
@@ -114,6 +124,43 @@ export class Dashboard implements OnInit {
       },
       error: () => {
         this.mostrarError('Error al conectar con el servidor para cargar pacientes.');
+      }
+    });
+  }
+
+  // ── Usuarios Institucionales (Exclusivo Administrador) ───────────
+  cargarUsuariosAdmin() {
+    this.pacienteService.listarUsuariosAdmin().subscribe({
+      next: (usuarios) => {
+        this.medicos = usuarios
+          .filter(u => u.roles && u.roles.some((r: string) => r.includes('MEDICO')))
+          .map(u => ({ ...u, estado: u.estado === true || u.estado === 1 || u.estado === '1' }));
+        this.personalAdmision = usuarios
+          .filter(u => u.roles && u.roles.some((r: string) => r.includes('ADMISION')))
+          .map(u => ({ ...u, estado: u.estado === true || u.estado === 1 || u.estado === '1' }));
+      },
+      error: () => {
+        // En caso de que no sea admin o falle la conexión
+      }
+    });
+  }
+
+  toggleEstadoUsuarioAdmin(usuario: any) {
+    const nuevoEstado = !usuario.estado;
+    const accion = nuevoEstado 
+      ? this.pacienteService.activarUsuarioAdmin(usuario.idUsuario)
+      : this.pacienteService.desactivarUsuarioAdmin(usuario.idUsuario);
+
+    usuario.estado = nuevoEstado;
+
+    accion.subscribe({
+      next: (resp: any) => {
+        this.mostrarExito(resp?.mensaje || `Usuario ${nuevoEstado ? 'habilitado' : 'bloqueado'} exitosamente.`);
+        this.cargarUsuariosAdmin();
+      },
+      error: (err: any) => {
+        usuario.estado = !nuevoEstado;
+        this.mostrarError(err.error?.mensaje || 'Error al cambiar estado del usuario.');
       }
     });
   }
@@ -209,6 +256,7 @@ export class Dashboard implements OnInit {
           console.log('[REGISTRO] SUCCESS:', resp);
           const cargo = data.tipo === 'MEDICO' ? 'Médico' : 'Personal de Admisión';
           this.mostrarExito(`${cargo} (${data.nombre}) creado exitosamente!`);
+          this.cargarUsuariosAdmin();
           this.vistaActual = 'listado';
           this.cdr.markForCheck();
         },
