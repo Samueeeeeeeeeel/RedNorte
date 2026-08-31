@@ -21,6 +21,7 @@ export class TriageTableroComponent implements OnChanges {
   @Input() medicos: any[] = [];
   @Input() rolActual: string = 'Administrador';
   @Input() pacienteInicial: any = null;
+  @Input() nombreUsuarioActual: string = '';
 
   @Output() onIngresarTriage = new EventEmitter<any>();
   @Output() onIniciarAtencion = new EventEmitter<any>();
@@ -86,13 +87,32 @@ export class TriageTableroComponent implements OnChanges {
   constructor(public catalogoService: CatalogoClinicoService) {}
 
   get triageFiltrado() {
+    const nombreMedicoConectado = (this.nombreUsuarioActual || localStorage.getItem('nombre_usuario') || '').trim().toLowerCase();
+
     return this.listaTriage.filter(item => {
       const cumpleUrgencia = this.filtroUrgenciaTriage === 'TODAS' || item.nivelUrgencia === this.filtroUrgenciaTriage;
       const cumpleBusqueda = !this.busquedaTriage.trim() || 
         item.nombrePaciente?.toLowerCase().includes(this.busquedaTriage.toLowerCase()) ||
         item.rutPaciente?.toLowerCase().includes(this.busquedaTriage.toLowerCase()) ||
         item.especialidad?.toLowerCase().includes(this.busquedaTriage.toLowerCase());
-      return cumpleUrgencia && cumpleBusqueda;
+
+      // ── Regla de Privacidad / Asignación Exclusiva de Médico ──
+      let cumpleVisibilidadMedico = true;
+      if (this.rolActual === 'Médico' && nombreMedicoConectado) {
+        const medicoAsignado = (item.medicoTratante || '').trim();
+        const esPoolGeneral = !medicoAsignado || 
+          medicoAsignado.toLowerCase().includes('turno') || 
+          medicoAsignado.toLowerCase().includes('sin asignar') ||
+          medicoAsignado.toLowerCase().includes('sin preferencia');
+
+        if (!esPoolGeneral) {
+          // Si el paciente solicitó un médico en específico, solo es visible si coincide con el médico conectado
+          const asignadoLower = medicoAsignado.toLowerCase();
+          cumpleVisibilidadMedico = asignadoLower.includes(nombreMedicoConectado) || nombreMedicoConectado.includes(asignadoLower);
+        }
+      }
+
+      return cumpleUrgencia && cumpleBusqueda && cumpleVisibilidadMedico;
     });
   }
 

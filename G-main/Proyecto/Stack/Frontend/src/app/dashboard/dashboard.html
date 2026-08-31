@@ -38,8 +38,8 @@
           stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline
             points="12 6 12 12 16 14"></polyline></svg>
         Triage & Espera
-        @if (listaTriage.length > 0) {
-          <span class="nav-badge">{{ listaTriage.length }}</span>
+        @if (cantidadTriageVisibles > 0) {
+          <span class="nav-badge">{{ cantidadTriageVisibles }}</span>
         }
       </a>
       }
@@ -252,6 +252,7 @@
           [medicos]="medicos"
           [rolActual]="rolActual"
           [pacienteInicial]="pacienteParaDerivacion"
+          [nombreUsuarioActual]="nombreUsuario"
           (onIngresarTriage)="ingresarTriage($event)"
           (onIniciarAtencion)="iniciarAtencion($event)"
           (onDarAlta)="darAltaMedica($event)">

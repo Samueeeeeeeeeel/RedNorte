@@ -227,6 +227,23 @@ export class Dashboard implements OnInit {
     this.vistaActual = 'triage';
   }
 
+  get cantidadTriageVisibles(): number {
+    if (this.rolActual !== 'Médico') {
+      return this.listaTriage.length;
+    }
+    const nombreMedico = (this.nombreUsuario || localStorage.getItem('nombre_usuario') || '').trim().toLowerCase();
+    return this.listaTriage.filter(item => {
+      const medicoAsignado = (item.medicoTratante || '').trim();
+      const esPoolGeneral = !medicoAsignado || 
+        medicoAsignado.toLowerCase().includes('turno') || 
+        medicoAsignado.toLowerCase().includes('sin asignar') ||
+        medicoAsignado.toLowerCase().includes('sin preferencia');
+      if (esPoolGeneral) return true;
+      const asignadoLower = medicoAsignado.toLowerCase();
+      return asignadoLower.includes(nombreMedico) || nombreMedico.includes(asignadoLower);
+    }).length;
+  }
+
   // ── Topbar & Buscador Global RBAC ─────────────────────────────
   obtenerIniciales(): string {
     if (!this.nombreUsuario || this.nombreUsuario.trim() === '') {
