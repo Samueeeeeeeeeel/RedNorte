@@ -140,7 +140,7 @@ public class AuthController {
 
     // Listado de usuarios para el panel administrativo
     @GetMapping("/admin/usuarios")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ADMIN', 'Administrador')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ADMIN', 'Administrador', 'ROLE_ADMINISTRADOR') or hasRole('ADMIN')")
     public ResponseEntity<?> listarUsuariosAdmin(@RequestParam(required = false) String rol) {
         try {
             List<UsuarioResponseDTO> usuarios = authService.listarUsuarios(rol);
@@ -157,7 +157,7 @@ public class AuthController {
 
     // Activar usuario institucional
     @PatchMapping("/admin/usuarios/{id}/activar")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ADMIN', 'Administrador')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ADMIN', 'Administrador', 'ROLE_ADMINISTRADOR') or hasRole('ADMIN')")
     public ResponseEntity<?> activarUsuarioAdmin(@PathVariable Long id) {
         try {
             String mensaje = authService.activarUsuario(id);
@@ -171,7 +171,7 @@ public class AuthController {
 
     // Desactivar usuario institucional
     @PatchMapping("/admin/usuarios/{id}/desactivar")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ADMIN', 'Administrador')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ADMIN', 'Administrador', 'ROLE_ADMINISTRADOR') or hasRole('ADMIN')")
     public ResponseEntity<?> desactivarUsuarioAdmin(@PathVariable Long id) {
         try {
             String mensaje = authService.desactivarUsuario(id);
@@ -185,7 +185,7 @@ public class AuthController {
 
     // Editar usuario institucional (Nombre, Email, Especialidad, Contraseña)
     @PutMapping("/admin/usuarios/{id}")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ADMIN', 'Administrador')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ADMIN', 'Administrador', 'ROLE_ADMINISTRADOR') or hasRole('ADMIN')")
     public ResponseEntity<?> editarUsuarioAdmin(
             @PathVariable Long id,
             @RequestBody cl.duoc.rednorte.auth_service.dto.UsuarioAdminUpdateDTO dto) {
