@@ -8,9 +8,9 @@
           : 'Filiación administrativa e ingreso de paciente al sistema hospitalario.' }}
       </p>
     </div>
-    <div class="compliance-badge" title="Cumplimiento con Ley N° 19.628 y Ley N° 20.584">
+    <div class="compliance-badge" title="Cumplimiento con Ley N° 19.628 y Firebase Authentication">
       <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-      Protección de Datos en Salud
+      Protección de Datos • Firebase Auth
     </div>
   </div>
 
@@ -32,7 +32,7 @@
       </span>
       <div class="tab-info">
         <strong>Médico Institucional</strong>
-        <small>Acceso a Portal Médico</small>
+        <small>Rol Clínico (ROLE_MEDICO)</small>
       </div>
     </button>
     <button type="button" class="tab-btn" [class.active]="tipoUsuario === 'ADMISION'" (click)="seleccionarTipo('ADMISION')">
@@ -41,13 +41,13 @@
       </span>
       <div class="tab-info">
         <strong>Personal de Admisión</strong>
-        <small>Acceso a Portal Admisión</small>
+        <small>Rol Admisión (ROLE_ADMISION)</small>
       </div>
     </button>
   </div>
   }
 
-  <!-- Banner Normativo Contextual -->
+  <!-- Banner Normativo Contextual y de Autenticación -->
   <div class="legal-notice-banner" [class.staff-banner]="tipoUsuario !== 'PACIENTE'">
     <div class="notice-icon">
       <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none">
@@ -57,14 +57,14 @@
     </div>
     <div class="notice-text">
       @if (tipoUsuario === 'PACIENTE') {
-        <strong>Registro de Filiación Administrativa (Leyes 19.628 y 20.584)</strong>
-        <p>Este formulario recolecta únicamente los datos de contacto y previsión del paciente. Los antecedentes clínicos sensibles son levantados de forma confidencial por el <strong>Personal Médico</strong> durante la anamnesis.</p>
+        <strong>Registro de Paciente e Identidad Digital (Leyes 19.628 y 20.584)</strong>
+        <p>Se creará el registro clínico del paciente y su cuenta en <strong>Firebase Authentication</strong>. Los antecedentes clínicos confidenciales serán levantados por el personal médico durante la atención.</p>
       } @else if (tipoUsuario === 'MEDICO') {
-        <strong>Alta de Profesional Médico (ROLE_MEDICO)</strong>
-        <p>Se creará un usuario habilitado para ingresar exclusivamente a través del <strong>Portal Médico</strong> con acceso a fichas clínicas, anamnesis, diagnóstico y alta de triage.</p>
+        <strong>Alta de Profesional Médico (ROLE_MEDICO) • Firebase Authentication</strong>
+        <p>Se creará la cuenta en Firebase Auth y base de datos clínica. El profesional podrá ingresar mediante el <strong>Login Único</strong> de RedNorte y acceder a fichas médicas, diagnósticos y triage.</p>
       } @else {
-        <strong>Alta de Personal de Admisión (ROLE_ADMISION)</strong>
-        <p>Se creará un usuario habilitado para ingresar exclusivamente a través del <strong>Portal Admisión</strong> para gestionar lista de espera y admisión de pacientes.</p>
+        <strong>Alta de Personal de Admisión (ROLE_ADMISION) • Firebase Authentication</strong>
+        <p>Se creará la cuenta en Firebase Auth y base de datos clínica. El funcionario podrá ingresar mediante el <strong>Login Único</strong> de RedNorte para gestionar admisión y lista de espera.</p>
       }
     </div>
   </div>

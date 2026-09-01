@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
+import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { auth } from '../firebase.config';
 import { signInWithEmailAndPassword } from 'firebase/auth';
@@ -22,7 +23,7 @@ export class Login {
   mensajeError: string = '';
   cargando: boolean = false;
 
-  // Mapeo de RUT a email institucional para resolver usuarios clínicos
+  // Mapeo inicial de respaldo de RUT a email institucional
   private readonly RUT_A_EMAIL: { [key: string]: string } = {
     '12345678-9': 'admin@rednorte.cl',
     '98765432-1': 'medico@rednorte.cl',
@@ -59,17 +60,29 @@ export class Login {
     this.cargando = true;
     this.cdr.detectChanges();
 
-    // 1. Resolver identificador: si es un RUT, lo mapeamos a su correo institucional
+    // 1. Resolver identificador: si es un RUT, lo resolvemos a su correo institucional
     let emailParaFirebase = inputLimpio;
     if (!inputLimpio.includes('@')) {
-      const emailMapeado = this.RUT_A_EMAIL[inputLimpio];
-      if (emailMapeado) {
-        emailParaFirebase = emailMapeado;
+      // Primero revisamos el mapa rápido en memoria
+      if (this.RUT_A_EMAIL[inputLimpio]) {
+        emailParaFirebase = this.RUT_A_EMAIL[inputLimpio];
       } else {
-        this.cargando = false;
-        this.mensajeError = 'RUT no encontrado en el sistema.';
-        this.cdr.detectChanges();
-        return;
+        // Consultamos dinámicamente al backend para resolver el RUT de usuarios creados
+        try {
+          const resp = await firstValueFrom(
+            this.http.get<{ email: string }>(`${environment.apiUrl}/auth/resolver-rut/${encodeURIComponent(inputLimpio)}`)
+          );
+          if (resp && resp.email) {
+            emailParaFirebase = resp.email;
+          } else {
+            throw new Error('RUT no encontrado');
+          }
+        } catch (rutErr) {
+          this.cargando = false;
+          this.mensajeError = 'RUT no encontrado en el sistema o cuenta inactiva.';
+          this.cdr.detectChanges();
+          return;
+        }
       }
     }
 
@@ -101,7 +114,6 @@ export class Login {
           }
 
           // 6. Almacenar sesión y credenciales necesarias para peticiones subsecuentes
-          // Usamos el token interno generado por Spring Security (respuesta.token) o el idToken
           const tokenFinal = respuesta.token || idToken;
           localStorage.setItem('token_clinica', tokenFinal);
           localStorage.setItem('portalSeleccionado', portalDestino);
@@ -128,7 +140,7 @@ export class Login {
       // Mensajes amigables según el código de error de Firebase
       switch (firebaseError.code) {
         case 'auth/user-not-found':
-          this.mensajeError = 'Usuario no registrado. Verifica tu correo o RUT.';
+          this.mensajeError = 'Usuario no registrado en Firebase. Verifica tu correo o RUT.';
           break;
         case 'auth/wrong-password':
         case 'auth/invalid-credential':

@@ -7,6 +7,7 @@ import { finalize, timeout } from 'rxjs';
 // Core Services
 import { PacienteService } from '../core/services/paciente.service';
 import { TriageService } from '../core/services/triage.service';
+import { FirebaseUserService } from '../core/services/firebase-user.service';
 
 // Modular Feature Components
 import { PacienteListaComponent } from '../features/pacientes/paciente-lista/paciente-lista.component';
@@ -80,6 +81,7 @@ export class Dashboard implements OnInit {
   constructor(
     private pacienteService: PacienteService,
     private triageService: TriageService,
+    private firebaseUserService: FirebaseUserService,
     private router: Router,
     private cdr: ChangeDetectorRef
   ) {}
@@ -410,17 +412,42 @@ export class Dashboard implements OnInit {
     );
   }
 
-  registrarNuevoPaciente(data: any) {
+  async registrarNuevoPaciente(data: any) {
     if (this.registroEnProceso) return;
     this.registroEnProceso = true;
-    console.log('[REGISTRO] Iniciando registro, data:', data);
+    this.limpiarAlertas();
+    console.log('[REGISTRO] Iniciando registro sincronizado (Firebase Auth + MySQL), data:', data);
 
+    const email = data.email ? data.email.trim().toLowerCase() : '';
+    const contrasena = data.contrasena ? data.contrasena.trim() : (data.tipo === 'PACIENTE' ? 'Paciente1234!' : '');
+
+    if (!contrasena || contrasena.length < 6) {
+      this.registroEnProceso = false;
+      this.mostrarError('La contraseña debe tener al menos 6 caracteres.');
+      this.cdr.markForCheck();
+      return;
+    }
+
+    // 1. Crear o sincronizar usuario en Firebase Authentication
+    try {
+      await this.firebaseUserService.crearUsuarioFirebase(email, contrasena);
+      console.log('[REGISTRO] Usuario habilitado en Firebase Authentication:', email);
+    } catch (fbErr: any) {
+      this.registroEnProceso = false;
+      console.error('[REGISTRO] Error en Firebase Auth:', fbErr);
+      this.mostrarError(`Error en Firebase Authentication: ${fbErr.message || 'No se pudo crear la credencial'}`);
+      this.cdr.markForCheck();
+      return;
+    }
+
+    // 2. Persistir en la base de datos MySQL a través del Backend
     if (data.tipo === 'MEDICO' || data.tipo === 'ADMISION') {
       const payload = {
         rut: data.rut,
         nombre: data.nombre,
-        email: data.email,
-        contrasena: data.contrasena
+        email: email,
+        contrasena: contrasena,
+        especialidad: data.especialidad || (data.tipo === 'MEDICO' ? 'Medicina General' : null)
       };
       console.log('[REGISTRO] Llamando registrarPersonalAdmin, url:', 'api/auth/admin/registro?rol=' + data.rol);
 
@@ -431,24 +458,25 @@ export class Dashboard implements OnInit {
         next: (resp) => {
           console.log('[REGISTRO] SUCCESS:', resp);
           const cargo = data.tipo === 'MEDICO' ? 'Médico' : 'Personal de Admisión';
-          this.mostrarExito(`${cargo} (${data.nombre}) creado exitosamente!`);
+          this.mostrarExito(`¡${cargo} (${data.nombre}) creado exitosamente y habilitado en Firebase Authentication!`);
           this.cargarUsuariosAdmin();
+          this.cargarMedicos();
           this.vistaActual = 'listado';
           this.cdr.markForCheck();
         },
         error: (err) => {
-          console.error('[REGISTRO] ERROR:', err);
-          this.mostrarError(err.error?.mensaje || err.error?.error || 'La solicitud tardó demasiado o no se pudo registrar el funcionario.');
+          console.error('[REGISTRO] ERROR Backend:', err);
+          this.mostrarError(err.error?.mensaje || err.error?.error || 'No se pudo registrar el funcionario en la base de datos.');
           this.cdr.markForCheck();
         }
       });
       return;
     }
 
-    // Registro de Paciente Clínico
+    // Registro de Paciente Clínico (desde Administrador o Admisión)
     const payload = {
-      email: data.email,
-      contrasena: data.contrasena || 'Paciente1234!',
+      email: email,
+      contrasena: contrasena,
       nombre: data.nombre,
       rol: 'ROLE_PACIENTE',
       rut: data.rut,
@@ -467,15 +495,15 @@ export class Dashboard implements OnInit {
       this.cdr.markForCheck();
     })).subscribe({
       next: (resp) => {
-        console.log('[REGISTRO] SUCCESS:', resp);
-        this.mostrarExito('¡Paciente registrado con éxito!');
+        console.log('[REGISTRO] SUCCESS Paciente:', resp);
+        this.mostrarExito('¡Paciente registrado con éxito y habilitado en Firebase Authentication!');
         this.cargarPacientes();
         this.vistaActual = 'listado';
         this.cdr.markForCheck();
       },
       error: (err) => {
-        console.error('[REGISTRO] ERROR:', err);
-        this.mostrarError(err.error?.mensaje || err.error?.error || 'La solicitud tardó demasiado o no se pudo registrar el paciente.');
+        console.error('[REGISTRO] ERROR Backend:', err);
+        this.mostrarError(err.error?.mensaje || err.error?.error || 'No se pudo registrar la ficha del paciente en la base de datos.');
         this.cdr.markForCheck();
       }
     });

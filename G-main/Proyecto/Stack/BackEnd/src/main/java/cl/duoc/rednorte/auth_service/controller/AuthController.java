@@ -22,6 +22,19 @@ public class AuthController {
     @Autowired
     private AuthService authService;
 
+    @Autowired
+    private cl.duoc.rednorte.auth_service.repository.UsuarioRepository usuarioRepository;
+
+    // Resuelve dinámicamente el correo electrónico a partir del RUT para autenticación Firebase
+    @GetMapping("/resolver-rut/{rut}")
+    public ResponseEntity<?> resolverEmailPorRut(@PathVariable String rut) {
+        return usuarioRepository.findByRut(rut)
+                .filter(u -> u.getEstado() != null && u.getEstado())
+                .map(u -> ResponseEntity.ok(Map.of("email", u.getEmail(), "nombre", u.getNombre() != null ? u.getNombre() : "")))
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(Map.of("error", "No existe un usuario activo con el RUT: " + rut)));
+    }
+
     // Inicia sesión y retorna un token JWT
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequestDTO request) {
