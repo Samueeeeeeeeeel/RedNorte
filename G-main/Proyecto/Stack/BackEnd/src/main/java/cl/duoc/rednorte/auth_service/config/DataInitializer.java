@@ -112,30 +112,25 @@ public class DataInitializer implements CommandLineRunner {
         });
     }
 
-    // Crea el usuario administrador por defecto
+    // Crea o sincroniza el usuario administrador por defecto
     private void crearAdminSiNoExiste(Rol rolAdmin) {
         String email = "admin@rednorte.cl";
-        if (usuarioRepository.existsByEmail(email)) {
-            log.info("  [USUARIO YA EXISTE]  {}", email);
-            return;
-        }
-
-        Usuario admin = new Usuario();
+        Usuario admin = usuarioRepository.findByEmail(email).orElseGet(Usuario::new);
         admin.setRut("12345678-9");
         admin.setNombre("Administrador Sistema");
         admin.setEmail(email);
         admin.setContrasena(passwordEncoder.encode("Admin1234!"));
         admin.setEstado(true);
 
-        Set<Rol> roles = new HashSet<>();
+        Set<Rol> roles = admin.getRoles() != null ? admin.getRoles() : new HashSet<>();
         roles.add(rolAdmin);
         admin.setRoles(roles);
 
         usuarioRepository.save(admin);
-        log.info("  [USUARIO CREADO]  {} (contraseña cifrada)", email);
+        log.info("  [USUARIO ADMIN SINCRONIZADO]  {}", email);
     }
 
-    // Crea usuarios médicos por especialidad
+    // Crea o sincroniza usuarios médicos por especialidad
     private void crearMedicosSiNoExisten(Rol rolMedico) {
         record MedicoSeed(String rut, String nombre, String email, String password, String especialidad) {}
         
@@ -147,46 +142,43 @@ public class DataInitializer implements CommandLineRunner {
         );
 
         for (MedicoSeed m : medicos) {
-            if (!usuarioRepository.existsByEmail(m.email()) && !usuarioRepository.existsByRut(m.rut())) {
-                Usuario medico = new Usuario();
-                medico.setRut(m.rut());
-                medico.setNombre(m.nombre());
-                medico.setEmail(m.email());
-                medico.setContrasena(passwordEncoder.encode(m.password()));
-                medico.setEstado(true);
-                medico.setEspecialidad(m.especialidad());
+            Usuario medico = usuarioRepository.findByEmail(m.email())
+                .or(() -> usuarioRepository.findByRut(m.rut()))
+                .orElseGet(Usuario::new);
+            medico.setRut(m.rut());
+            medico.setNombre(m.nombre());
+            medico.setEmail(m.email());
+            medico.setContrasena(passwordEncoder.encode(m.password()));
+            medico.setEstado(true);
+            medico.setEspecialidad(m.especialidad());
 
-                Set<Rol> roles = new HashSet<>();
-                roles.add(rolMedico);
-                medico.setRoles(roles);
+            Set<Rol> roles = medico.getRoles() != null ? medico.getRoles() : new HashSet<>();
+            roles.add(rolMedico);
+            medico.setRoles(roles);
 
-                usuarioRepository.save(medico);
-                log.info("  [MEDICO CREADO] {} ({}) - {}", m.nombre(), m.especialidad(), m.email());
-            }
+            usuarioRepository.save(medico);
+            log.info("  [MEDICO SINCRONIZADO] {} - {}", m.nombre(), m.email());
         }
     }
 
-    // Crea un usuario de admisión de prueba
+    // Crea o sincroniza usuario de admisión
     private void crearAdmisionSiNoExiste(Rol rolAdmision) {
         String email = "admision@rednorte.cl";
-        if (usuarioRepository.existsByEmail(email)) {
-            log.info("  [USUARIO YA EXISTE]  {}", email);
-            return;
-        }
-
-        Usuario admision = new Usuario();
+        Usuario admision = usuarioRepository.findByEmail(email)
+            .or(() -> usuarioRepository.findByRut("18765432-1"))
+            .orElseGet(Usuario::new);
         admision.setRut("18765432-1");
         admision.setNombre("Recepcionista Central");
         admision.setEmail(email);
         admision.setContrasena(passwordEncoder.encode("Admision1234!"));
         admision.setEstado(true);
 
-        Set<Rol> roles = new HashSet<>();
+        Set<Rol> roles = admision.getRoles() != null ? admision.getRoles() : new HashSet<>();
         roles.add(rolAdmision);
         admision.setRoles(roles);
 
         usuarioRepository.save(admision);
-        log.info("  [USUARIO CREADO]  {} (contraseña cifrada)", email);
+        log.info("  [ADMISION SINCRONIZADO]  {}", email);
     }
 
     // Crea un paciente de prueba con su ficha clínica
