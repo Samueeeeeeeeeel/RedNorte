@@ -1,103 +1,249 @@
 <div class="reportes-section">
+  <!-- Cabecera de Reportes -->
   <div class="section-title-card card">
-    <h2>Panel de Reportes y Estadísticas Clínicas</h2>
-    <p class="section-desc">Métricas operacionales en tiempo real, distribución de criticidad y tiempos de respuesta hospitalaria.</p>
+    <div class="header-info">
+      <div class="title-with-badge">
+        <h2>Panel de Reportes y Analítica Clínica</h2>
+        <span class="live-indicator">
+          <span class="pulse-dot"></span> En tiempo real
+        </span>
+      </div>
+      <p class="section-desc">Métricas operacionales, nivel de criticidad hospitalaria, tiempos de espera y trazabilidad de atenciones.</p>
+    </div>
   </div>
 
-  <!-- Métricas Resumen -->
+  <!-- Métricas Resumen (KPIs Modernos) -->
   <div class="kpi-grid">
-    <div class="kpi-card">
-      <span class="kpi-title">En Lista de Espera</span>
-      <span class="kpi-number text-orange">{{ reportesData.totalEnEspera }}</span>
-      <span class="kpi-sub">Pacientes clasificados</span>
+    <div class="kpi-card orange">
+      <div class="kpi-icon-wrapper">
+        <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-title">En Lista de Espera</span>
+        <div class="kpi-number">{{ reportesData.totalEnEspera || 0 }}</div>
+        <span class="kpi-sub">Pacientes clasificados</span>
+      </div>
     </div>
 
-    <div class="kpi-card">
-      <span class="kpi-title">En Atención Actual</span>
-      <span class="kpi-number text-blue">{{ reportesData.totalEnAtencion }}</span>
-      <span class="kpi-sub">En boxes médicos</span>
+    <div class="kpi-card teal">
+      <div class="kpi-icon-wrapper">
+        <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+        </svg>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-title">En Atención Médica</span>
+        <div class="kpi-number">{{ reportesData.totalEnAtencion || 0 }}</div>
+        <span class="kpi-sub">En boxes de atención</span>
+      </div>
     </div>
 
-    <div class="kpi-card">
-      <span class="kpi-title">Total Atendidos / Altas</span>
-      <span class="kpi-number text-green">{{ reportesData.totalAtendidos }}</span>
-      <span class="kpi-sub">Procesos finalizados</span>
+    <div class="kpi-card green">
+      <div class="kpi-icon-wrapper">
+        <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+          <polyline points="22 4 12 14.01 9 11.01"></polyline>
+        </svg>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-title">Total Altas / Atendidos</span>
+        <div class="kpi-number">{{ reportesData.totalAtendidos || 0 }}</div>
+        <span class="kpi-sub">Procesos finalizados</span>
+      </div>
     </div>
 
-    <div class="kpi-card">
-      <span class="kpi-title">Tiempo Promedio Espera</span>
-      <span class="kpi-number text-purple">{{ reportesData.tiempoPromedioEsperaMinutos }} min</span>
-      <span class="kpi-sub">Promedio histórico</span>
+    <div class="kpi-card deep">
+      <div class="kpi-icon-wrapper">
+        <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 14 10"></polyline>
+          <path d="M12 2v2"></path>
+          <path d="M12 20v2"></path>
+          <path d="M20 12h2"></path>
+          <path d="M2 12h2"></path>
+        </svg>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-title">Tiempo Promedio Espera</span>
+        <div class="kpi-number">{{ reportesData.tiempoPromedioEsperaMinutos || 0 }} <small>min</small></div>
+        <span class="kpi-sub">Desde triage a box</span>
+      </div>
     </div>
   </div>
 
-  <!-- Gráficos y Distribución -->
+  <!-- Gráficos y Distribución Analítica -->
   <div class="charts-grid">
+    <!-- 1. Criticidad / Triage -->
     <div class="chart-card card">
-      <h3>Distribución por Nivel de Urgencia (Triage)</h3>
+      <div class="chart-card-header">
+        <div class="chart-title-group">
+          <h3>Distribución por Nivel de Criticidad (Triage)</h3>
+          <span class="chart-subtitle">Total clasificados: <strong>{{ totalUrgencias }}</strong></span>
+        </div>
+      </div>
       <div class="bar-chart-container">
+        <!-- Alta -->
         <div class="bar-item">
           <div class="bar-header">
-            <span class="label-urgencia alta">🔴 Alta (C1/C2)</span>
-            <span class="bar-count">{{ reportesData.distribucionPorUrgencia?.ALTA || 0 }}</span>
+            <span class="label-urgencia alta">
+              <span class="dot red"></span> Alta (C1 / C2) — Riesgo Vital
+            </span>
+            <span class="bar-count-badge red">
+              {{ reportesData.distribucionPorUrgencia?.ALTA || 0 }} pac. ({{ getPorcentajeUrgencia('ALTA') }}%)
+            </span>
           </div>
           <div class="progress-bar-bg">
-            <div class="progress-fill red" [style.width.%]="(reportesData.distribucionPorUrgencia?.ALTA || 0) * 20"></div>
+            <div class="progress-fill red" [style.width.%]="getPorcentajeUrgencia('ALTA')"></div>
           </div>
         </div>
 
+        <!-- Media -->
         <div class="bar-item">
           <div class="bar-header">
-            <span class="label-urgencia media">🟡 Media (C3)</span>
-            <span class="bar-count">{{ reportesData.distribucionPorUrgencia?.MEDIA || 0 }}</span>
+            <span class="label-urgencia media">
+              <span class="dot yellow"></span> Media (C3) — Urgencia Relativa
+            </span>
+            <span class="bar-count-badge yellow">
+              {{ reportesData.distribucionPorUrgencia?.MEDIA || 0 }} pac. ({{ getPorcentajeUrgencia('MEDIA') }}%)
+            </span>
           </div>
           <div class="progress-bar-bg">
-            <div class="progress-fill yellow" [style.width.%]="(reportesData.distribucionPorUrgencia?.MEDIA || 0) * 20"></div>
+            <div class="progress-fill yellow" [style.width.%]="getPorcentajeUrgencia('MEDIA')"></div>
           </div>
         </div>
 
+        <!-- Baja -->
         <div class="bar-item">
           <div class="bar-header">
-            <span class="label-urgencia baja">🟢 Baja (C4)</span>
-            <span class="bar-count">{{ reportesData.distribucionPorUrgencia?.BAJA || 0 }}</span>
+            <span class="label-urgencia baja">
+              <span class="dot green"></span> Baja (C4 / C5) — No Urgente
+            </span>
+            <span class="bar-count-badge green">
+              {{ reportesData.distribucionPorUrgencia?.BAJA || 0 }} pac. ({{ getPorcentajeUrgencia('BAJA') }}%)
+            </span>
           </div>
           <div class="progress-bar-bg">
-            <div class="progress-fill green" [style.width.%]="(reportesData.distribucionPorUrgencia?.BAJA || 0) * 20"></div>
+            <div class="progress-fill green" [style.width.%]="getPorcentajeUrgencia('BAJA')"></div>
           </div>
         </div>
       </div>
     </div>
 
+    <!-- 2. Previsión -->
     <div class="chart-card card">
-      <h3>Distribución de Pacientes por Previsión</h3>
-      <div class="prevision-summary-list">
+      <div class="chart-card-header">
+        <div class="chart-title-group">
+          <h3>Distribución por Previsión de Salud</h3>
+          <span class="chart-subtitle">Registros totales: <strong>{{ totalPrevisiones }}</strong></span>
+        </div>
+      </div>
+      <div class="distribution-list">
         @for (key of objectKeys(reportesData.distribucionPorPrevision); track key) {
-          <div class="prev-summary-item">
-            <span class="prev-badge" [ngClass]="key.toLowerCase()">{{ key }}</span>
-            <span class="prev-count">{{ reportesData.distribucionPorPrevision[key] }} pacientes</span>
+          <div class="dist-item">
+            <div class="dist-header">
+              <span class="prev-badge" [ngClass]="key.toLowerCase()">{{ key }}</span>
+              <span class="dist-count-label">
+                <strong>{{ reportesData.distribucionPorPrevision[key] }}</strong> pac. ({{ getPorcentajePrevision(reportesData.distribucionPorPrevision[key]) }}%)
+              </span>
+            </div>
+            <div class="progress-bar-bg small">
+              <div class="progress-fill teal" [style.width.%]="getPorcentajePrevision(reportesData.distribucionPorPrevision[key])"></div>
+            </div>
           </div>
+        }
+        @if (objectKeys(reportesData.distribucionPorPrevision).length === 0) {
+          <div class="empty-mini-state">No hay registros de previsión disponibles.</div>
         }
       </div>
     </div>
 
+    <!-- 3. Sexo Biológico -->
     <div class="chart-card card">
-      <h3>Distribución por Sexo Biológico</h3>
-      <div class="prevision-summary-list">
+      <div class="chart-card-header">
+        <div class="chart-title-group">
+          <h3>Distribución por Sexo Biológico</h3>
+          <span class="chart-subtitle">Registros totales: <strong>{{ totalSexo }}</strong></span>
+        </div>
+      </div>
+      <div class="distribution-list">
         @for (key of objectKeys(reportesData.distribucionPorSexo); track key) {
-          <div class="prev-summary-item">
-            <span class="prev-badge" [ngClass]="key.toLowerCase()">
-              {{ key === 'FEMENINO' ? '♀️ Femenino' : key === 'MASCULINO' ? '♂️ Masculino' : '⚧️ ' + key }}
-            </span>
-            <span class="prev-count">{{ reportesData.distribucionPorSexo[key] }} pacientes</span>
+          <div class="dist-item">
+            <div class="dist-header">
+              <span class="gender-tag" [ngClass]="key.toLowerCase()">
+                {{ key === 'FEMENINO' ? '♀️ Femenino' : key === 'MASCULINO' ? '♂️ Masculino' : '⚧️ ' + key }}
+              </span>
+              <span class="dist-count-label">
+                <strong>{{ reportesData.distribucionPorSexo[key] }}</strong> pac. ({{ getPorcentajeSexo(reportesData.distribucionPorSexo[key]) }}%)
+              </span>
+            </div>
+            <div class="progress-bar-bg small">
+              <div class="progress-fill mint" [style.width.%]="getPorcentajeSexo(reportesData.distribucionPorSexo[key])"></div>
+            </div>
           </div>
+        }
+        @if (objectKeys(reportesData.distribucionPorSexo).length === 0) {
+          <div class="empty-mini-state">No hay datos demográficos de sexo aún.</div>
         }
       </div>
     </div>
   </div>
 
-  <!-- Historial Consolidado de Atenciones -->
+  <!-- Historial Consolidado de Atenciones Médicas con Filtros -->
   <div class="card history-card">
-    <h3>Historial Consolidado de Atenciones Médicas</h3>
+    <div class="history-header">
+      <div class="history-title-group">
+        <h3>Historial Consolidado de Atenciones Médicas</h3>
+        <span class="history-count">Mostrando {{ historialFiltrado.length }} de {{ historialTriage.length }} registros</span>
+      </div>
+
+      <!-- Barra de Filtros y Búsqueda -->
+      <div class="history-controls">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input 
+            type="text" 
+            [(ngModel)]="busquedaHistorial" 
+            placeholder="Buscar por RUT, paciente, diagnóstico..."
+            class="search-input" />
+        </div>
+
+        <div class="filter-pills">
+          <button 
+            type="button" 
+            class="filter-pill" 
+            [class.active]="filtroEstado === 'TODOS'"
+            (click)="filtroEstado = 'TODOS'">
+            Todos ({{ historialTriage.length }})
+          </button>
+          <button 
+            type="button" 
+            class="filter-pill" 
+            [class.active]="filtroEstado === 'EN_ATENCION'"
+            (click)="filtroEstado = 'EN_ATENCION'">
+            En Atención
+          </button>
+          <button 
+            type="button" 
+            class="filter-pill" 
+            [class.active]="filtroEstado === 'ATENDIDO'"
+            (click)="filtroEstado = 'ATENDIDO'">
+            Atendidos
+          </button>
+          <button 
+            type="button" 
+            class="filter-pill" 
+            [class.active]="filtroEstado === 'PENDIENTE'"
+            (click)="filtroEstado = 'PENDIENTE'">
+            En Espera
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla Responsiva -->
     <div class="table-responsive">
       <table class="modern-table">
         <thead>
@@ -111,15 +257,15 @@
           </tr>
         </thead>
         <tbody>
-          @for (hist of historialTriage; track hist.idListaEspera) {
+          @for (hist of historialFiltrado; track hist.idListaEspera) {
             <tr class="history-row">
               <td class="col-date">
                 <span class="mobile-label">Fecha</span>
-                <span>{{ hist.fechaIngreso | date:'dd/MM/yyyy HH:mm' }}</span>
+                <span class="date-text">{{ hist.fechaIngreso | date:'dd/MM/yyyy HH:mm' }}</span>
               </td>
               <td class="col-patient">
-                <strong>{{ hist.nombrePaciente }}</strong>
-                <div class="font-mono text-muted">{{ hist.rutPaciente }}</div>
+                <strong class="patient-name">{{ hist.nombrePaciente }}</strong>
+                <span class="font-mono text-muted">{{ hist.rutPaciente }}</span>
               </td>
               <td class="col-especialidad">
                 <span class="mobile-label">Especialidad</span>
@@ -127,23 +273,37 @@
               </td>
               <td class="col-urgencia">
                 <span class="mobile-label">Urgencia</span>
-                <span class="urgencia-mini-tag" [ngClass]="hist.nivelUrgencia.toLowerCase()">
+                <span class="urgencia-mini-tag" [ngClass]="hist.nivelUrgencia?.toLowerCase()">
                   {{ hist.nivelUrgencia }}
                 </span>
               </td>
               <td class="col-estado">
                 <span class="mobile-label">Estado</span>
-                <span class="status-badge" [class.active]="hist.estado === 'ATENDIDO'" [class.inactive]="hist.estado === 'PENDIENTE'">
-                  {{ hist.estado }}
+                <span class="status-badge" [ngClass]="hist.estado?.toLowerCase()">
+                  {{ hist.estado === 'ATENDIDO' ? 'Alta Médica' : hist.estado === 'EN_ATENCION' ? 'En Atención' : 'En Espera' }}
                 </span>
               </td>
               <td class="col-diag">
                 <span class="mobile-label">Diagnóstico</span>
                 @if (rolActual === 'Médico') {
-                  <div class="diag-text">{{ hist.diagnostico || hist.motivoConsulta || 'En evaluación' }}</div>
+                  <div class="diag-text">{{ hist.diagnostico || hist.motivoConsulta || 'En evaluación clínica' }}</div>
                 } @else {
-                  <div class="diag-confidential">🔒 Diagnóstico Confidencial (Secreto Médico)</div>
+                  <div class="diag-confidential">
+                    <span>🔒 Diagnóstico Confidencial</span>
+                    <small>Secreto Médico</small>
+                  </div>
                 }
+              </td>
+            </tr>
+          }
+          @if (historialFiltrado.length === 0) {
+            <tr>
+              <td colspan="6" class="empty-table-state">
+                <div class="empty-content">
+                  <span class="empty-icon">📋</span>
+                  <h4>No se encontraron atenciones registradas</h4>
+                  <p>Ajusta el término de búsqueda o cambia el filtro de estado.</p>
+                </div>
               </td>
             </tr>
           }
