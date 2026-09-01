@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
+import { environment } from '../../environments/environment';
 
 @Component({
   selector: 'app-login',
@@ -86,7 +87,7 @@ export class Login implements OnInit {
     };
 
     // 2. Disparamos la petición real al Backend
-    this.http.post('http://localhost:8080/api/auth/login', body).subscribe({
+    this.http.post(`${environment.apiUrl}/auth/login`, body).subscribe({
       next: (respuesta: any) => {
         this.cargando = false;
         console.log('¡Conectado exitosamente!', respuesta);

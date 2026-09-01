@@ -1,12 +1,13 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class TriageService {
-  private readonly baseUrl = 'http://localhost:8080/api/triage';
+  private readonly baseUrl = `${environment.apiUrl}/triage`;
 
   constructor(private http: HttpClient) {}
 
