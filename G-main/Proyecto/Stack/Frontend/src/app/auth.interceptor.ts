@@ -1,6 +1,11 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  // Para los endpoints de autenticación pública (login, firebase-login, etc.), no agregamos token
+  if (req.url.includes('/auth/login') || req.url.includes('/auth/firebase-login')) {
+    return next(req);
+  }
+
   // Buscamos el token que guardaste en el login
   const token = localStorage.getItem('token_clinica');
 
