@@ -127,9 +127,32 @@ npm run build
 ```bash
 cd /Users/camnr/Documents/GitHub/RedNorte/G-main/Proyecto/Stack/BackEnd
 ./mvnw clean package -DskipTests
-
 java -jar target/auth-service.jar
-
-
 ```
 *(El archivo ejecutable quedará generado en `target/auth-service-0.0.1-SNAPSHOT.jar`)*
+
+---
+
+## 🚀 7. Despliegue y Actualización en Firebase Hosting
+
+Cada vez que realices cambios en el Frontend y quieras publicar la última versión en internet:
+
+### Opción Rápida (En un solo comando desde la raíz del proyecto):
+```bash
+npm --prefix G-main/Proyecto/Stack/Frontend run build && firebase deploy --only hosting
+```
+
+### O paso a paso:
+
+1. **Compilar el Frontend para producción:**
+   ```bash
+   cd /Users/camnr/Documents/GitHub/RedNorte/G-main/Proyecto/Stack/Frontend
+   npm run build
+   ```
+
+2. **Publicar en Firebase Hosting:**
+   ```bash
+   cd /Users/camnr/Documents/GitHub/RedNorte
+   firebase deploy --only hosting
+   ```
+
