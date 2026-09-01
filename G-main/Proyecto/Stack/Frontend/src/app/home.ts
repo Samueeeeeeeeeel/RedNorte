@@ -11,7 +11,6 @@ import { Router } from '@angular/router';
 })
 export class Home {
   menuAbierto = false;
-  loginMenuAbierto = false;
   dropdownAbierto = '';
   busqueda = '';
   slideActual = 0;
@@ -61,16 +60,10 @@ export class Home {
 
   constructor(private router: Router) {}
 
-  irAAcceso() {
-    this.loginMenuAbierto = !this.loginMenuAbierto;
-    this.menuAbierto = false;
-  }
-
   toggleMenu() { this.menuAbierto = !this.menuAbierto; }
 
   cerrarMenus() {
     this.menuAbierto = false;
-    this.loginMenuAbierto = false;
   }
 
   toggleDropdown(nombre: string) {
@@ -85,9 +78,7 @@ export class Home {
     return this.filtroServicios === 'Todos' ? this.servicios : this.servicios.filter(servicio => servicio.categoria === this.filtroServicios);
   }
 
-  irAlLogin(rol: string) {
-    // Guardamos en la memoria del navegador qué opción eligió
-    localStorage.setItem('portalSeleccionado', rol);
+  irAlLogin() {
     this.router.navigate(['/login']);
   }
 }

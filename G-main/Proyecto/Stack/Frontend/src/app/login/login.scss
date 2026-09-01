@@ -181,56 +181,6 @@ $slate-50: #f8fafc;
   }
 }
 
-// ── Selector de Portales (Pestañas) ───────────────────────────
-.portal-selector-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.375rem;
-  background-color: $slate-100;
-  padding: 0.375rem;
-  border-radius: 1rem;
-  margin-bottom: 1.75rem;
-
-  .portal-tab {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.25rem;
-    padding: 0.5rem 0.25rem;
-    border: none;
-    border-radius: 0.75rem;
-    background: transparent;
-    color: $slate-600;
-    font-size: 0.75rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
-
-    .tab-icon {
-      font-size: 1.15rem;
-      line-height: 1;
-    }
-
-    .tab-label {
-      font-size: 0.75rem;
-      letter-spacing: -0.01em;
-    }
-
-    &:hover:not(.active) {
-      background-color: rgba(223, 243, 239, 0.7);
-      color: $teal-deep;
-    }
-
-    &.active {
-      background-color: $teal-primary;
-      color: #ffffff;
-      font-weight: 700;
-      box-shadow: 0 4px 12px rgba(0, 124, 137, 0.25);
-    }
-  }
-}
-
 // ── Encabezado de la Tarjeta ──────────────────────────────────
 .card-header {
   display: flex;

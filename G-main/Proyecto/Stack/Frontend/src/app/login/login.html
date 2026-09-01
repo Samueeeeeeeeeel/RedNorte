@@ -28,33 +28,17 @@
 
     <div class="login-card-container">
       <div class="rednorte-login-card">
-        
-        <!-- Pestañas Selectoras de Portal (Médico / Admisión / Administrador) -->
-        <div class="portal-selector-tabs" role="tablist" aria-label="Seleccionar Portal">
-          @for (portal of portalesDisponibles; track portal.id) {
-            <button 
-              type="button" 
-              class="portal-tab" 
-              [class.active]="portalSeleccionado === portal.id"
-              (click)="seleccionarPortal(portal.id)"
-              role="tab"
-              [attr.aria-selected]="portalSeleccionado === portal.id">
-              <span class="tab-icon">{{ portal.icono }}</span>
-              <span class="tab-label">{{ portal.nombre }}</span>
-            </button>
-          }
-        </div>
 
-        <!-- Encabezado de la Tarjeta con Identidad Visual RedNorte -->
+        <!-- Encabezado Único de la Tarjeta con Identidad Visual RedNorte -->
         <div class="card-header">
-          <div class="portal-icon-wrapper" [attr.data-portal]="portalSeleccionado">
-            <span class="portal-symbol">{{ portalActualInfo.icono }}</span>
+          <div class="portal-icon-wrapper">
+            <span class="portal-symbol">🩺</span>
           </div>
 
           <div class="portal-heading">
-            <span class="portal-kicker">{{ portalActualInfo.badge }}</span>
-            <h1 class="portal-title">Portal {{ portalSeleccionado }}</h1>
-            <p class="portal-desc">{{ portalActualInfo.desc }}</p>
+            <span class="portal-kicker">Acceso Institucional</span>
+            <h1 class="portal-title">Iniciar Sesión</h1>
+            <p class="portal-desc">Ingresa tus credenciales para acceder a la plataforma clínica</p>
           </div>
         </div>
 
@@ -70,7 +54,7 @@
           </div>
         }
 
-        <!-- Formulario de Acceso -->
+        <!-- Formulario de Acceso Unificado -->
         <form class="rednorte-form" (ngSubmit)="iniciarSesion()">
           <div class="form-field-group">
             <label for="emailOrRut" class="field-label">Correo institucional o RUT</label>
@@ -120,16 +104,16 @@
               <span class="spinner-icon"></span>
               <span>Validando acceso...</span>
             } @else {
-              <span>Ingresar a {{ portalSeleccionado }}</span>
+              <span>Iniciar Sesión</span>
               <span class="arrow-icon">↗</span>
             }
           </button>
         </form>
 
-        <!-- Indicador de Seguridad JWT -->
+        <!-- Indicador de Seguridad -->
         <div class="security-badge-footer">
           <span class="shield-icon">🔒</span>
-          <span>Autenticación clínica segura con JWT & Spring Security</span>
+          <span>Autenticación clínica segura con Firebase Authentication & Spring Security</span>
         </div>
 
       </div>
