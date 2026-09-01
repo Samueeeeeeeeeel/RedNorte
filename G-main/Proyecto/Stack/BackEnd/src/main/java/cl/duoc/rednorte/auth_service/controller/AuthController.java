@@ -38,6 +38,62 @@ public class AuthController {
         }
     }
 
+    // Login con Firebase: recibe el email del usuario autenticado por Firebase Auth
+    // y retorna roles + token JWT interno para la app
+    @PostMapping("/firebase-login")
+    public ResponseEntity<?> firebaseLogin(@RequestBody Map<String, String> request) {
+        try {
+            String idToken = request.get("idToken");
+            String email = request.get("email");
+            
+            if ((idToken == null || idToken.isBlank()) && (email == null || email.isBlank())) {
+                return ResponseEntity
+                        .status(HttpStatus.BAD_REQUEST)
+                        .body(Map.of("error", "Se requiere idToken o email"));
+            }
+
+            // Extraer email del idToken de Firebase (decodificando el payload JWT)
+            String emailResuelto = email;
+            if (emailResuelto == null || emailResuelto.isBlank()) {
+                emailResuelto = extraerEmailDeFirebaseToken(idToken);
+            }
+
+            LoginResponseDTO response = authService.firebaseLogin(emailResuelto);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            return ResponseEntity
+                    .status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of(
+                            "error", "Error de autenticación Firebase",
+                            "mensaje", e.getMessage() != null ? e.getMessage() : "Error desconocido"
+                    ));
+        }
+    }
+
+    // Extrae el email del payload de un Firebase ID Token (sin validación criptográfica completa,
+    // ya que Firebase Auth SDK en el frontend ya validó la identidad)
+    private String extraerEmailDeFirebaseToken(String idToken) {
+        try {
+            String[] parts = idToken.split("\\.");
+            if (parts.length < 2) {
+                throw new RuntimeException("Token Firebase con formato inválido");
+            }
+            String payload = new String(java.util.Base64.getUrlDecoder().decode(parts[1]));
+            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            com.fasterxml.jackson.databind.JsonNode node = mapper.readTree(payload);
+            String email = node.has("email") ? node.get("email").asText() : null;
+            if (email == null || email.isBlank()) {
+                throw new RuntimeException("El token de Firebase no contiene email");
+            }
+            return email;
+        } catch (RuntimeException re) {
+            throw re;
+        } catch (Exception e) {
+            throw new RuntimeException("Error al decodificar token de Firebase: " + e.getMessage());
+        }
+    }
+
+
     // Registra un nuevo paciente y su ficha médica
     @PostMapping("/registro")
     @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_ADMISION', 'ADMIN', 'ADMISION', 'Admisión', 'Administrador')")

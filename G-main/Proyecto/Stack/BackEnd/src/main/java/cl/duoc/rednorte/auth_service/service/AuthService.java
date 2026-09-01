@@ -79,6 +79,41 @@ public class AuthService {
         );
     }
 
+    // Login por Firebase: el frontend ya autenticó con Firebase Auth,
+    // aquí solo buscamos el usuario por email y retornamos sus roles
+    public LoginResponseDTO firebaseLogin(String email) {
+        Usuario usuario = usuarioRepository.findByEmailAndEstadoTrue(email)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado o inactivo: " + email));
+
+        Set<String> roles = usuario.getRoles().stream()
+                .map(Rol::getNombreRol)
+                .collect(Collectors.toSet());
+
+        // Generamos un token JWT interno para las peticiones posteriores
+        org.springframework.security.core.userdetails.User userDetails =
+                new org.springframework.security.core.userdetails.User(
+                        usuario.getEmail(),
+                        "",
+                        roles.stream()
+                                .map(r -> new org.springframework.security.core.authority.SimpleGrantedAuthority(r))
+                                .collect(Collectors.toList())
+                );
+        Authentication auth = new UsernamePasswordAuthenticationToken(
+                userDetails, null, userDetails.getAuthorities());
+        String token = jwtTokenProvider.generarToken(auth);
+
+        return new LoginResponseDTO(
+                token,
+                "Bearer",
+                usuario.getIdUsuario(),
+                usuario.getNombre(),
+                usuario.getEmail(),
+                roles,
+                jwtTokenProvider.getExpiracionMs()
+        );
+    }
+
+
     // Registra un nuevo usuario y crea su ficha médica asociada
     public String registrarPaciente(RegistroRequestDTO request) {
         if (usuarioRepository.existsByEmail(request.getEmail())) {

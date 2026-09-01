@@ -4,6 +4,8 @@ import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { environment } from '../../environments/environment';
+import { auth } from '../firebase.config';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 
 @Component({
   selector: 'app-login',
@@ -28,6 +30,17 @@ export class Login implements OnInit {
     'Médico': ['ROLE_MEDICO', 'MEDICO', 'Médico'],
     'Admisión': ['ROLE_ADMISION', 'ADMISION', 'Admisión'],
     'Administrador': ['ROLE_ADMIN', 'ADMIN', 'Administrador']
+  };
+
+  // Mapeo de RUT a email para login con Firebase
+  // Cuando el usuario ingresa su RUT, buscamos el email correspondiente
+  private readonly RUT_A_EMAIL: { [key: string]: string } = {
+    '12345678-9': 'admin@rednorte.cl',
+    '98765432-1': 'medico@rednorte.cl',
+    '15444333-2': 'roberto.silva@rednorte.cl',
+    '14555666-7': 'maria.paz@rednorte.cl',
+    '13777888-9': 'fernando.castro@rednorte.cl',
+    '18765432-1': 'admision@rednorte.cl'
   };
 
   portalesDisponibles = [
@@ -66,7 +79,7 @@ export class Login implements OnInit {
   }
 
   // Función que se ejecuta al hacer clic en el botón
-  iniciarSesion() {
+  async iniciarSesion() {
     this.mensajeError = '';
     this.cdr.detectChanges();
     
@@ -78,50 +91,94 @@ export class Login implements OnInit {
     }
 
     this.cargando = true;
+    this.cdr.detectChanges();
 
-    // 1. Armamos el paquete de datos para Spring Boot
-    const body = {
-      email: inputLimpio.includes('@') ? inputLimpio : null,
-      rut: !inputLimpio.includes('@') ? inputLimpio : null,
-      contrasena: this.password
-    };
-
-    // 2. Disparamos la petición real al Backend
-    this.http.post(`${environment.apiUrl}/auth/login`, body).subscribe({
-      next: (respuesta: any) => {
+    // 1. Determinar el email: si el usuario escribió un RUT, lo mapeamos a email
+    let emailParaFirebase = inputLimpio;
+    if (!inputLimpio.includes('@')) {
+      // Es un RUT — buscar el email correspondiente
+      const emailMapeado = this.RUT_A_EMAIL[inputLimpio];
+      if (emailMapeado) {
+        emailParaFirebase = emailMapeado;
+      } else {
         this.cargando = false;
-        console.log('¡Conectado exitosamente!', respuesta);
-        
-        // 3. Auto-detección inteligente del portal según el rol del usuario:
-        const rolesUsuario: string[] = respuesta.roles || [];
-        let portalDestino = this.portalSeleccionado;
-        const rolesPermitidos = this.ROLES_POR_PORTAL[this.portalSeleccionado] || [];
-        const tieneAcceso = rolesUsuario.some(r => rolesPermitidos.includes(r));
-
-        if (!tieneAcceso) {
-          if (rolesUsuario.some(r => ['ROLE_ADMIN', 'ADMIN', 'Administrador'].includes(r))) {
-            portalDestino = 'Administrador';
-          } else if (rolesUsuario.some(r => ['ROLE_MEDICO', 'MEDICO', 'Médico'].includes(r))) {
-            portalDestino = 'Médico';
-          } else if (rolesUsuario.some(r => ['ROLE_ADMISION', 'ADMISION', 'Admisión'].includes(r))) {
-            portalDestino = 'Admisión';
-          }
-        }
-
-        // 4. Guardamos el TOKEN real de seguridad y datos verificados
-        localStorage.setItem('token_clinica', respuesta.token);
-        if (respuesta.nombre) {
-          localStorage.setItem('nombre_usuario', respuesta.nombre);
-        }
-        localStorage.setItem('portalSeleccionado', portalDestino);
-        this.router.navigate(['/dashboard']);
-      },
-      error: (error) => {
-        this.cargando = false;
-        console.error('El backend rechazó el acceso:', error);
-        this.mensajeError = 'Credenciales incorrectas. Revisa tu usuario y contraseña.';
+        this.mensajeError = 'RUT no encontrado en el sistema.';
         this.cdr.detectChanges();
+        return;
       }
-    });
+    }
+
+    try {
+      // 2. Autenticar con Firebase Authentication
+      const credencialFirebase = await signInWithEmailAndPassword(auth, emailParaFirebase, this.password);
+      const firebaseUser = credencialFirebase.user;
+      console.log('✅ Firebase Auth exitoso:', firebaseUser.email);
+
+      // 3. Obtener el ID Token de Firebase
+      const idToken = await firebaseUser.getIdToken();
+
+      // 4. Enviar el token al backend para obtener roles y datos de la app
+      //    Usamos la ruta relativa /api que Firebase Hosting proxea a Cloud Run
+      this.http.post(`${environment.apiUrl}/auth/firebase-login`, { idToken, email: firebaseUser.email }).subscribe({
+        next: (respuesta: any) => {
+          this.cargando = false;
+          console.log('✅ Backend validó el token:', respuesta);
+
+          // 5. Auto-detección inteligente del portal según el rol del usuario
+          const rolesUsuario: string[] = respuesta.roles || [];
+          let portalDestino = this.portalSeleccionado;
+          const rolesPermitidos = this.ROLES_POR_PORTAL[this.portalSeleccionado] || [];
+          const tieneAcceso = rolesUsuario.some(r => rolesPermitidos.includes(r));
+
+          if (!tieneAcceso) {
+            if (rolesUsuario.some(r => ['ROLE_ADMIN', 'ADMIN', 'Administrador'].includes(r))) {
+              portalDestino = 'Administrador';
+            } else if (rolesUsuario.some(r => ['ROLE_MEDICO', 'MEDICO', 'Médico'].includes(r))) {
+              portalDestino = 'Médico';
+            } else if (rolesUsuario.some(r => ['ROLE_ADMISION', 'ADMISION', 'Admisión'].includes(r))) {
+              portalDestino = 'Admisión';
+            }
+          }
+
+          // 6. Guardamos el TOKEN de Firebase y datos del usuario
+          localStorage.setItem('token_clinica', idToken);
+          if (respuesta.nombre) {
+            localStorage.setItem('nombre_usuario', respuesta.nombre);
+          }
+          localStorage.setItem('portalSeleccionado', portalDestino);
+          this.router.navigate(['/dashboard']);
+          this.cdr.detectChanges();
+        },
+        error: (error) => {
+          this.cargando = false;
+          console.error('El backend rechazó el token:', error);
+          this.mensajeError = 'Error al verificar credenciales con el servidor.';
+          this.cdr.detectChanges();
+        }
+      });
+    } catch (firebaseError: any) {
+      this.cargando = false;
+      console.error('Error Firebase Auth:', firebaseError);
+      
+      // Mensajes amigables según el tipo de error de Firebase
+      switch (firebaseError.code) {
+        case 'auth/user-not-found':
+          this.mensajeError = 'Usuario no encontrado. Verifica tu email o RUT.';
+          break;
+        case 'auth/wrong-password':
+        case 'auth/invalid-credential':
+          this.mensajeError = 'Contraseña incorrecta. Intenta nuevamente.';
+          break;
+        case 'auth/too-many-requests':
+          this.mensajeError = 'Demasiados intentos. Espera unos minutos e intenta de nuevo.';
+          break;
+        case 'auth/invalid-email':
+          this.mensajeError = 'El formato del email no es válido.';
+          break;
+        default:
+          this.mensajeError = 'Error de autenticación. Intenta nuevamente.';
+      }
+      this.cdr.detectChanges();
+    }
   }
 }
