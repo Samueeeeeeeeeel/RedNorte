@@ -92,17 +92,20 @@ export class Login implements OnInit {
         this.cargando = false;
         console.log('¡Conectado exitosamente!', respuesta);
         
-        // 3. Validación estricta de exclusividad de portal:
+        // 3. Auto-detección inteligente del portal según el rol del usuario:
         const rolesUsuario: string[] = respuesta.roles || [];
+        let portalDestino = this.portalSeleccionado;
         const rolesPermitidos = this.ROLES_POR_PORTAL[this.portalSeleccionado] || [];
-
         const tieneAcceso = rolesUsuario.some(r => rolesPermitidos.includes(r));
 
         if (!tieneAcceso) {
-          console.warn(`Acceso bloqueado: roles [${rolesUsuario}] no coinciden con Portal [${this.portalSeleccionado}]`);
-          this.mensajeError = `No estás autorizado con estas credenciales en el Portal ${this.portalSeleccionado}.`;
-          this.cdr.detectChanges();
-          return;
+          if (rolesUsuario.some(r => ['ROLE_ADMIN', 'ADMIN', 'Administrador'].includes(r))) {
+            portalDestino = 'Administrador';
+          } else if (rolesUsuario.some(r => ['ROLE_MEDICO', 'MEDICO', 'Médico'].includes(r))) {
+            portalDestino = 'Médico';
+          } else if (rolesUsuario.some(r => ['ROLE_ADMISION', 'ADMISION', 'Admisión'].includes(r))) {
+            portalDestino = 'Admisión';
+          }
         }
 
         // 4. Guardamos el TOKEN real de seguridad y datos verificados
@@ -110,7 +113,7 @@ export class Login implements OnInit {
         if (respuesta.nombre) {
           localStorage.setItem('nombre_usuario', respuesta.nombre);
         }
-        localStorage.setItem('portalSeleccionado', this.portalSeleccionado);
+        localStorage.setItem('portalSeleccionado', portalDestino);
         this.router.navigate(['/dashboard']);
       },
       error: (error) => {
