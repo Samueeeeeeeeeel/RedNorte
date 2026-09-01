@@ -19,7 +19,6 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.Arrays;
-import java.util.Collections;
 
 @Configuration
 @EnableWebSecurity
@@ -58,11 +57,25 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        // Cuando allowCredentials es true, NO se debe definir allowedOrigins=["*"],
-        // sino ÚNICAMENTE allowedOriginPatterns=["*"] para cumplir con la especificación W3C CORS.
-        config.setAllowedOriginPatterns(Collections.singletonList("*"));
+        // Orígenes explícitos exactos para coincidencia directa W3C con credenciales
+        config.setAllowedOrigins(Arrays.asList(
+            "https://rednorte-c4b1e.web.app",
+            "https://rednorte-c4b1e.firebaseapp.com",
+            "http://localhost:4200",
+            "http://localhost:8080",
+            "http://localhost:3000"
+        ));
+        config.setAllowedOriginPatterns(Arrays.asList(
+            "https://*.web.app",
+            "https://*.firebaseapp.com",
+            "https://*.run.app",
+            "http://localhost:*",
+            "http://127.0.0.1:*",
+            "https://*",
+            "http://*"
+        ));
         config.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"));
-        config.setAllowedHeaders(Collections.singletonList("*"));
+        config.setAllowedHeaders(Arrays.asList("Origin", "X-Requested-With", "Content-Type", "Accept", "Authorization", "X-Custom-Header", "*"));
         config.setExposedHeaders(Arrays.asList("Authorization", "Content-Disposition"));
         config.setAllowCredentials(true);
         config.setMaxAge(3600L);
