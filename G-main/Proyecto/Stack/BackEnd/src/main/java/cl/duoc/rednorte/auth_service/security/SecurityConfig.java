@@ -17,15 +17,14 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-import org.springframework.web.servlet.config.annotation.CorsRegistry;
-import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.util.Arrays;
+import java.util.Collections;
 
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
-public class SecurityConfig implements WebMvcConfigurer {
+public class SecurityConfig {
 
     @Autowired
     private JwtAuthenticationFilter jwtAuthenticationFilter;
@@ -56,61 +55,18 @@ public class SecurityConfig implements WebMvcConfigurer {
         return http.build();
     }
 
-    // Configuración CORS para Spring Security
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(Arrays.asList(
-            "https://rednorte-c4b1e.web.app",
-            "https://rednorte-c4b1e.firebaseapp.com",
-            "http://localhost:4200",
-            "http://localhost:8080",
-            "http://localhost:3000"
-        ));
-        config.setAllowedOriginPatterns(Arrays.asList(
-            "https://*.web.app",
-            "https://*.firebaseapp.com",
-            "https://*.run.app",
-            "http://localhost:*",
-            "http://127.0.0.1:*",
-            "https://*",
-            "http://*"
-        ));
+        config.setAllowedOriginPatterns(Collections.singletonList("*"));
         config.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"));
-        config.setAllowedHeaders(Arrays.asList("Origin", "X-Requested-With", "Content-Type", "Accept", "Authorization", "X-Custom-Header", "*"));
+        config.setAllowedHeaders(Collections.singletonList("*"));
         config.setExposedHeaders(Arrays.asList("Authorization", "Content-Disposition"));
-        config.setAllowCredentials(true);
+        config.setAllowCredentials(false);
         config.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
-    }
-
-    // Configuración CORS para Spring MVC (DispatcherServlet / Controllers)
-    @Override
-    public void addCorsMappings(CorsRegistry registry) {
-        registry.addMapping("/**")
-            .allowedOrigins(
-                "https://rednorte-c4b1e.web.app",
-                "https://rednorte-c4b1e.firebaseapp.com",
-                "http://localhost:4200",
-                "http://localhost:8080",
-                "http://localhost:3000"
-            )
-            .allowedOriginPatterns(
-                "https://*.web.app",
-                "https://*.firebaseapp.com",
-                "https://*.run.app",
-                "http://localhost:*",
-                "http://127.0.0.1:*",
-                "https://*",
-                "http://*"
-            )
-            .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD")
-            .allowedHeaders("Origin", "X-Requested-With", "Content-Type", "Accept", "Authorization", "X-Custom-Header", "*")
-            .exposedHeaders("Authorization", "Content-Disposition")
-            .allowCredentials(true)
-            .maxAge(3600);
     }
 }
