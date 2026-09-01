@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="rednorte-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#007c89" />
+      <stop offset="100%" stop-color="#005965" />
+    </linearGradient>
+    <filter id="subtle-shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#002d33" flood-opacity="0.25"/>
+    </filter>
+  </defs>
+  <!-- Background Badge: Rounded with subtle asymmetrical corner matching RedNorte branding -->
+  <rect x="2" y="2" width="60" height="60" rx="16" ry="16" fill="url(#rednorte-grad)" filter="url(#subtle-shadow)" />
+  <!-- Medical Plus Symbol in Clean White -->
+  <g fill="#FFFFFF">
+    <rect x="26" y="14" width="12" height="36" rx="4" />
+    <rect x="14" y="26" width="36" height="12" rx="4" />
+  </g>
+  <!-- Small Vibrant Lime Dot Accent in bottom right -->
+  <circle cx="48" cy="48" r="4" fill="#c4d600" />
+</svg>
