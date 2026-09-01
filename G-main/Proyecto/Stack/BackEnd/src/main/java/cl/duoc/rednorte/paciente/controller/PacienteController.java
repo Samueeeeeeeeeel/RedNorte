@@ -15,8 +15,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
-// Controlador REST para gestión de pacientes. Requiere autenticación JWT.
-@CrossOrigin(origins = "*", allowedHeaders = "*")
+// Controlador REST para gestion de pacientes. Requiere autenticacion JWT.
 @RestController
 @RequestMapping("/api/pacientes")
 public class PacienteController {

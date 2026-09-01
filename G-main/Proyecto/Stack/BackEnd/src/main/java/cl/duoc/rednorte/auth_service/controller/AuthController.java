@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
-@CrossOrigin(origins = "*", allowedHeaders = "*")
+// Controlador REST publico y protegido para autenticacion y registro
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
