@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 // Controlador REST para gestión de pacientes. Requiere autenticación JWT.
+@CrossOrigin(origins = "*", allowedHeaders = "*")
 @RestController
 @RequestMapping("/api/pacientes")
 public class PacienteController {
