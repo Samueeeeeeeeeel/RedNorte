@@ -17,13 +17,15 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.util.Arrays;
 
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
-public class SecurityConfig {
+public class SecurityConfig implements WebMvcConfigurer {
 
     @Autowired
     private JwtAuthenticationFilter jwtAuthenticationFilter;
@@ -54,10 +56,10 @@ public class SecurityConfig {
         return http.build();
     }
 
+    // Configuración CORS para Spring Security
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        // Orígenes explícitos exactos para coincidencia directa W3C con credenciales
         config.setAllowedOrigins(Arrays.asList(
             "https://rednorte-c4b1e.web.app",
             "https://rednorte-c4b1e.firebaseapp.com",
@@ -83,5 +85,32 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
+    }
+
+    // Configuración CORS para Spring MVC (DispatcherServlet / Controllers)
+    @Override
+    public void addCorsMappings(CorsRegistry registry) {
+        registry.addMapping("/**")
+            .allowedOrigins(
+                "https://rednorte-c4b1e.web.app",
+                "https://rednorte-c4b1e.firebaseapp.com",
+                "http://localhost:4200",
+                "http://localhost:8080",
+                "http://localhost:3000"
+            )
+            .allowedOriginPatterns(
+                "https://*.web.app",
+                "https://*.firebaseapp.com",
+                "https://*.run.app",
+                "http://localhost:*",
+                "http://127.0.0.1:*",
+                "https://*",
+                "http://*"
+            )
+            .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD")
+            .allowedHeaders("Origin", "X-Requested-With", "Content-Type", "Accept", "Authorization", "X-Custom-Header", "*")
+            .exposedHeaders("Authorization", "Content-Disposition")
+            .allowCredentials(true)
+            .maxAge(3600);
     }
 }
