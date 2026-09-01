@@ -1,0 +1,16 @@
+{
+  "hosting": {
+    "public": "G-main/Proyecto/Stack/Frontend/dist/frontend-clinica/browser",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  }
+}
