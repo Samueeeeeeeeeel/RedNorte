@@ -3,7 +3,7 @@ export const environment = {
   // En producción, usamos ruta relativa '/api' para que Firebase Hosting
   // haga proxy a Cloud Run (mismo origen = sin CORS).
   // En desarrollo local, apuntamos directo al backend local.
-  apiUrl: (typeof window !== 'undefined' && window.location.hostname === 'localhost' && window.location.port === '4200')
+  apiUrl: (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))
     ? 'http://localhost:8080/api'
     : '/api',
   firebase: {

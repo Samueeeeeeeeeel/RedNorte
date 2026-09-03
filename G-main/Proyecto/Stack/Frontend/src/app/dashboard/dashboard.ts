@@ -84,7 +84,7 @@ export class Dashboard implements OnInit {
     private firebaseUserService: FirebaseUserService,
     private router: Router,
     private cdr: ChangeDetectorRef
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     const rolGuardado = localStorage.getItem('portalSeleccionado');
@@ -113,7 +113,7 @@ export class Dashboard implements OnInit {
           this.medicos = medicos.map(u => ({ ...u, estado: u.estado === true || u.estado === 1 || u.estado === '1' }));
         }
       },
-      error: () => {}
+      error: () => { }
     });
   }
 
@@ -163,9 +163,11 @@ export class Dashboard implements OnInit {
             relatoAnamnesis: clinicos.relatoAnamnesis || ''
           };
         });
+        this.cdr.detectChanges();
       },
       error: () => {
         this.mostrarError('Error al conectar con el servidor para cargar pacientes.');
+        this.cdr.detectChanges();
       }
     });
   }
@@ -180,16 +182,18 @@ export class Dashboard implements OnInit {
         this.personalAdmision = usuarios
           .filter(u => u.roles && u.roles.some((r: string) => r.includes('ADMISION')))
           .map(u => ({ ...u, estado: u.estado === true || u.estado === 1 || u.estado === '1' }));
+        this.cdr.detectChanges();
       },
       error: () => {
         // En caso de que no sea admin o falle la conexión
+        this.cdr.detectChanges();
       }
     });
   }
 
   toggleEstadoUsuarioAdmin(usuario: any) {
     const nuevoEstado = !usuario.estado;
-    const accion = nuevoEstado 
+    const accion = nuevoEstado
       ? this.pacienteService.activarUsuarioAdmin(usuario.idUsuario)
       : this.pacienteService.desactivarUsuarioAdmin(usuario.idUsuario);
 
@@ -236,8 +240,8 @@ export class Dashboard implements OnInit {
     const nombreMedico = (this.nombreUsuario || localStorage.getItem('nombre_usuario') || '').trim().toLowerCase();
     return this.listaTriage.filter(item => {
       const medicoAsignado = (item.medicoTratante || '').trim();
-      const esPoolGeneral = !medicoAsignado || 
-        medicoAsignado.toLowerCase().includes('turno') || 
+      const esPoolGeneral = !medicoAsignado ||
+        medicoAsignado.toLowerCase().includes('turno') ||
         medicoAsignado.toLowerCase().includes('sin asignar') ||
         medicoAsignado.toLowerCase().includes('sin preferencia');
       if (esPoolGeneral) return true;
@@ -536,8 +540,8 @@ export class Dashboard implements OnInit {
 
   iniciarAtencion(item: any) {
     const nombreGuardado = localStorage.getItem('nombre_usuario') || this.nombreUsuario;
-    const nombreMedico = nombreGuardado 
-      ? (this.rolActual === 'Médico' && !nombreGuardado.toLowerCase().startsWith('dr') ? `Dr(a). ${nombreGuardado}` : nombreGuardado) 
+    const nombreMedico = nombreGuardado
+      ? (this.rolActual === 'Médico' && !nombreGuardado.toLowerCase().startsWith('dr') ? `Dr(a). ${nombreGuardado}` : nombreGuardado)
       : (this.rolActual === 'Médico' ? 'Dr. Facultativo de Turno' : 'Personal Clínico');
 
     this.triageService.iniciarAtencion(item.idListaEspera, { medicoTratante: nombreMedico }).subscribe({
@@ -553,14 +557,14 @@ export class Dashboard implements OnInit {
 
   darAltaMedica(evento: { item: any, diagnostico: string, observaciones?: string }) {
     const nombreGuardado = localStorage.getItem('nombre_usuario') || this.nombreUsuario;
-    const nombreMedico = evento.item.medicoTratante || (nombreGuardado 
-      ? (this.rolActual === 'Médico' && !nombreGuardado.toLowerCase().startsWith('dr') ? `Dr(a). ${nombreGuardado}` : nombreGuardado) 
+    const nombreMedico = evento.item.medicoTratante || (nombreGuardado
+      ? (this.rolActual === 'Médico' && !nombreGuardado.toLowerCase().startsWith('dr') ? `Dr(a). ${nombreGuardado}` : nombreGuardado)
       : (this.rolActual === 'Médico' ? 'Dr. Facultativo de Turno' : 'Personal Clínico'));
 
-    this.triageService.darAlta(evento.item.idListaEspera, { 
+    this.triageService.darAlta(evento.item.idListaEspera, {
       diagnostico: evento.diagnostico,
       observaciones: evento.observaciones,
-      medicoTratante: nombreMedico 
+      medicoTratante: nombreMedico
     }).subscribe({
       next: () => {
         this.mostrarExito(`Alta médica registrada con éxito para ${evento.item.nombrePaciente}.`);
