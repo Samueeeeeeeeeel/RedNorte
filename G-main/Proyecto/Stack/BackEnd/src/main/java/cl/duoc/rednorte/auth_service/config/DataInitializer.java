@@ -114,9 +114,12 @@ public class DataInitializer implements CommandLineRunner {
 
     // Crea o sincroniza el usuario administrador por defecto
     private void crearAdminSiNoExiste(Rol rolAdmin) {
+        String rut = "12345678-9";
         String email = "admin@rednorte.cl";
-        Usuario admin = usuarioRepository.findByEmail(email).orElseGet(Usuario::new);
-        admin.setRut("12345678-9");
+        Usuario admin = usuarioRepository.findByRut(rut)
+                .or(() -> usuarioRepository.findByEmail(email))
+                .orElseGet(Usuario::new);
+        admin.setRut(rut);
         admin.setNombre("Administrador Sistema");
         admin.setEmail(email);
         admin.setContrasena(passwordEncoder.encode("Admin1234!"));
@@ -127,7 +130,7 @@ public class DataInitializer implements CommandLineRunner {
         admin.setRoles(roles);
 
         usuarioRepository.save(admin);
-        log.info("  [USUARIO ADMIN SINCRONIZADO]  {}", email);
+        log.info("  [USUARIO ADMIN SINCRONIZADO]  {} - {}", rut, email);
     }
 
     // Crea o sincroniza usuarios médicos por especialidad

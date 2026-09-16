@@ -438,3 +438,73 @@ $slate-50: #f8fafc;
     padding: 1.25rem 2.5rem;
   }
 }
+
+// ── OTP / 2FA Estilos ───────────────────────────────────────────
+
+.otp-icon-wrapper {
+  background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+}
+
+// Barra del temporizador
+.otp-timer-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: $mint-soft;
+  border: 1px solid darken($mint-soft, 8%);
+  border-radius: 0.6rem;
+  padding: 0.55rem 1rem;
+  font-size: 0.82rem;
+  color: $slate-700;
+  margin-bottom: 0.5rem;
+
+  .otp-timer-icon { font-size: 0.95rem; }
+
+  strong {
+    color: $teal-primary;
+    font-variant-numeric: tabular-nums;
+    transition: color 0.3s ease;
+
+    &.otp-timer-warning { color: #dc2626; }
+  }
+}
+
+// Hint debajo del input
+.field-hint {
+  display: block;
+  font-size: 0.75rem;
+  color: $slate-500;
+  margin-top: 0.35rem;
+  padding-left: 0.25rem;
+}
+
+// Fila de reenvío de código
+.otp-reenviar-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: $slate-500;
+  margin-top: 0.5rem;
+
+  .btn-reenviar {
+    background: none;
+    border: none;
+    color: $teal-primary;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0;
+    text-decoration: underline;
+    transition: color 0.2s;
+
+    &:hover:not(:disabled) { color: $teal-deep; }
+
+    &:disabled {
+      color: $slate-400;
+      cursor: not-allowed;
+      text-decoration: none;
+    }
+  }
+}

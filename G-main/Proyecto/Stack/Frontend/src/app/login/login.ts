@@ -15,15 +15,33 @@ import { signInWithEmailAndPassword } from 'firebase/auth';
   styleUrl: './login.scss',
 })
 export class Login {
-  // Variables del formulario
+  // ── Variables del formulario Paso 1 (correo/RUT + contraseña) ────
   emailOrRut: string = '';
   password: string = '';
 
-  // Variables de estado
+  // ── Variables del formulario Paso 2 (código OTP) ─────────────────
+  codigoOtp: string = '';
+  /** true cuando el backend solicitó el segundo factor */
+  paso2FA: boolean = false;
+  /** Correo resuelto para el segundo factor */
+  emailParaOtp: string = '';
+  /** Nombre del usuario para mostrar en el mensaje del paso 2 */
+  nombreUsuario: string = '';
+  /** Segundos restantes antes de que el OTP expire (5 minutos) */
+  segundosRestantes: number = 300;
+  private countdownInterval: any = null;
+
+  // ── Estado general ────────────────────────────────────────────────
   mensajeError: string = '';
   cargando: boolean = false;
 
-  // Mapeo inicial de respaldo de RUT a email institucional
+  // Roles que requieren segundo factor de autenticación
+  private readonly ROLES_CON_2FA = [
+    'ROLE_ADMIN', 'ADMIN', 'Administrador', 'ROLE_ADMINISTRADOR',
+    'ROLE_MEDICO', 'MEDICO', 'Médico', 'ROLE_DOCTOR'
+  ];
+
+  // Mapeo de respaldo RUT → email institucional
   private readonly RUT_A_EMAIL: { [key: string]: string } = {
     '12345678-9': 'admin@rednorte.cl',
     '98765432-1': 'medico@rednorte.cl',
@@ -45,11 +63,11 @@ export class Login {
     this.router.navigate(['/']);
   }
 
-  // Función principal de inicio de sesión unificado con Firebase Auth
+  // ── PASO 1: Login con Firebase ────────────────────────────────────
   async iniciarSesion() {
     this.mensajeError = '';
     this.cdr.detectChanges();
-    
+
     const inputLimpio = this.emailOrRut ? this.emailOrRut.trim() : '';
     if (!inputLimpio || !this.password) {
       this.mensajeError = 'Por favor ingresa tu correo/RUT y contraseña.';
@@ -60,24 +78,25 @@ export class Login {
     this.cargando = true;
     this.cdr.detectChanges();
 
-    // 1. Resolver identificador: si es un RUT, lo resolvemos a su correo institucional
+    // 1. Resolver RUT a email si corresponde
     let emailParaFirebase = inputLimpio;
     if (!inputLimpio.includes('@')) {
-      // Primero revisamos el mapa rápido en memoria
       if (this.RUT_A_EMAIL[inputLimpio]) {
         emailParaFirebase = this.RUT_A_EMAIL[inputLimpio];
       } else {
-        // Consultamos dinámicamente al backend para resolver el RUT de usuarios creados
         try {
           const resp = await firstValueFrom(
-            this.http.get<{ email: string }>(`${environment.apiUrl}/auth/resolver-rut/${encodeURIComponent(inputLimpio)}`)
+            this.http.get<{ email: string; nombre?: string }>(
+              `${environment.apiUrl}/auth/resolver-rut/${encodeURIComponent(inputLimpio)}`
+            )
           );
           if (resp && resp.email) {
             emailParaFirebase = resp.email;
+            if (resp.nombre) this.nombreUsuario = resp.nombre;
           } else {
             throw new Error('RUT no encontrado');
           }
-        } catch (rutErr) {
+        } catch {
           this.cargando = false;
           this.mensajeError = 'RUT no encontrado en el sistema o cuenta inactiva.';
           this.cdr.detectChanges();
@@ -95,49 +114,51 @@ export class Login {
       // 3. Obtener el ID Token de Firebase
       const idToken = await firebaseUser.getIdToken();
 
-      // 4. Validar token con el backend Spring Boot para sincronizar roles de base de datos
-      this.http.post(`${environment.apiUrl}/auth/firebase-login`, { idToken, email: firebaseUser.email }).subscribe({
-        next: (respuesta: any) => {
+      // 4. Consultar roles al backend para determinar si necesita 2FA
+      this.http.post<any>(`${environment.apiUrl}/auth/firebase-login`, {
+        idToken,
+        email: firebaseUser.email
+      }).subscribe({
+        next: async (respuesta) => {
           this.cargando = false;
-          console.log('✅ Backend validó el token:', respuesta);
-
-          // 5. Detección automática del rol del usuario
           const rolesUsuario: string[] = respuesta.roles || [];
-          let portalDestino = 'Médico'; // Por defecto
+          const necesita2FA = rolesUsuario.some(r => this.ROLES_CON_2FA.includes(r));
 
-          if (rolesUsuario.some(r => ['ROLE_ADMIN', 'ADMIN', 'Administrador', 'ROLE_ADMINISTRADOR'].includes(r))) {
-            portalDestino = 'Administrador';
-          } else if (rolesUsuario.some(r => ['ROLE_ADMISION', 'ADMISION', 'Admisión', 'ROLE_RECEPCION'].includes(r))) {
-            portalDestino = 'Admisión';
-          } else if (rolesUsuario.some(r => ['ROLE_MEDICO', 'MEDICO', 'Médico', 'ROLE_DOCTOR'].includes(r))) {
-            portalDestino = 'Médico';
+          if (necesita2FA) {
+            // 5a. Requiere segundo factor: solicitar OTP al backend
+            this.emailParaOtp     = firebaseUser.email!;
+            this.nombreUsuario    = respuesta.nombre || this.nombreUsuario || 'Funcionario';
+
+            try {
+              await firstValueFrom(
+                this.http.post(`${environment.apiUrl}/auth/solicitar-otp`, {
+                  email:  this.emailParaOtp,
+                  nombre: this.nombreUsuario
+                })
+              );
+              // Mostrar el formulario del segundo paso
+              this.paso2FA = true;
+              this.iniciarCuentaRegresiva();
+              this.cdr.detectChanges();
+            } catch (otpErr) {
+              this.mensajeError = 'No se pudo enviar el código de verificación. Intenta nuevamente.';
+              this.cdr.detectChanges();
+            }
+
+          } else {
+            // 5b. No requiere 2FA: completar sesión directamente
+            this.completarSesion(respuesta, idToken);
           }
-
-          // 6. Almacenar sesión y credenciales necesarias para peticiones subsecuentes
-          const tokenFinal = respuesta.token || idToken;
-          localStorage.setItem('token_clinica', tokenFinal);
-          localStorage.setItem('portalSeleccionado', portalDestino);
-
-          if (respuesta.nombre) {
-            localStorage.setItem('nombre_usuario', respuesta.nombre);
-          }
-
-          // 7. Redirigir al Dashboard clínico
-          this.router.navigate(['/dashboard']);
-          this.cdr.detectChanges();
         },
         error: (error) => {
           this.cargando = false;
-          console.error('El backend rechazó el token:', error);
           this.mensajeError = error.error?.mensaje || 'Error al sincronizar credenciales con el servidor.';
           this.cdr.detectChanges();
         }
       });
+
     } catch (firebaseError: any) {
       this.cargando = false;
-      console.error('Error Firebase Auth:', firebaseError);
-      
-      // Mensajes amigables según el código de error de Firebase
       switch (firebaseError.code) {
         case 'auth/user-not-found':
           this.mensajeError = 'Usuario no registrado en Firebase. Verifica tu correo o RUT.';
@@ -156,6 +177,113 @@ export class Login {
           this.mensajeError = 'Error de autenticación. Verifica tus datos e intenta nuevamente.';
       }
       this.cdr.detectChanges();
+    }
+  }
+
+  // ── PASO 2: Verificar código OTP ─────────────────────────────────
+  async verificarCodigo() {
+    this.mensajeError = '';
+
+    if (!this.codigoOtp || this.codigoOtp.trim().length !== 6) {
+      this.mensajeError = 'El código debe tener exactamente 6 dígitos.';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    this.cargando = true;
+    this.cdr.detectChanges();
+
+    try {
+      const respuesta = await firstValueFrom(
+        this.http.post<any>(`${environment.apiUrl}/auth/verificar-otp`, {
+          email:  this.emailParaOtp,
+          codigo: this.codigoOtp.trim()
+        })
+      );
+
+      this.detenerCuentaRegresiva();
+      this.completarSesion(respuesta, respuesta.token);
+
+    } catch (error: any) {
+      this.cargando = false;
+      this.mensajeError = error.error?.mensaje || 'Código incorrecto o expirado. Solicita uno nuevo.';
+      this.codigoOtp = '';
+      this.cdr.detectChanges();
+    }
+  }
+
+  // ── Reenviar OTP ──────────────────────────────────────────────────
+  async reenviarCodigo() {
+    this.mensajeError = '';
+    this.codigoOtp = '';
+    this.cargando = true;
+    this.cdr.detectChanges();
+
+    try {
+      await firstValueFrom(
+        this.http.post(`${environment.apiUrl}/auth/solicitar-otp`, {
+          email:  this.emailParaOtp,
+          nombre: this.nombreUsuario
+        })
+      );
+      this.cargando = false;
+      this.segundosRestantes = 300;
+      this.iniciarCuentaRegresiva();
+      this.cdr.detectChanges();
+    } catch {
+      this.cargando = false;
+      this.mensajeError = 'No se pudo reenviar el código. Intenta nuevamente.';
+      this.cdr.detectChanges();
+    }
+  }
+
+  // ── Helpers internos ──────────────────────────────────────────────
+
+  /** Guarda la sesión en localStorage y redirige al Dashboard */
+  private completarSesion(respuesta: any, tokenFallback: string) {
+    const rolesUsuario: string[] = respuesta.roles || [];
+    let portalDestino = 'Médico';
+
+    if (rolesUsuario.some(r => ['ROLE_ADMIN', 'ADMIN', 'Administrador', 'ROLE_ADMINISTRADOR'].includes(r))) {
+      portalDestino = 'Administrador';
+    } else if (rolesUsuario.some(r => ['ROLE_ADMISION', 'ADMISION', 'Admisión', 'ROLE_RECEPCION'].includes(r))) {
+      portalDestino = 'Admisión';
+    } else if (rolesUsuario.some(r => ['ROLE_MEDICO', 'MEDICO', 'Médico', 'ROLE_DOCTOR'].includes(r))) {
+      portalDestino = 'Médico';
+    }
+
+    const tokenFinal = respuesta.token || tokenFallback;
+    localStorage.setItem('token_clinica', tokenFinal);
+    localStorage.setItem('portalSeleccionado', portalDestino);
+    if (respuesta.nombre) localStorage.setItem('nombre_usuario', respuesta.nombre);
+
+    this.router.navigate(['/dashboard']);
+    this.cdr.detectChanges();
+  }
+
+  /** Formatea los segundos restantes como MM:SS */
+  get tiempoRestante(): string {
+    const min = Math.floor(this.segundosRestantes / 60).toString().padStart(2, '0');
+    const seg = (this.segundosRestantes % 60).toString().padStart(2, '0');
+    return `${min}:${seg}`;
+  }
+
+  private iniciarCuentaRegresiva() {
+    this.detenerCuentaRegresiva();
+    this.countdownInterval = setInterval(() => {
+      if (this.segundosRestantes > 0) {
+        this.segundosRestantes--;
+        this.cdr.detectChanges();
+      } else {
+        this.detenerCuentaRegresiva();
+      }
+    }, 1000);
+  }
+
+  private detenerCuentaRegresiva() {
+    if (this.countdownInterval) {
+      clearInterval(this.countdownInterval);
+      this.countdownInterval = null;
     }
   }
 }

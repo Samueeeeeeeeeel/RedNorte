@@ -5,6 +5,7 @@ import cl.duoc.rednorte.auth_service.dto.LoginResponseDTO;
 import cl.duoc.rednorte.auth_service.dto.RegistroRequestDTO;
 import cl.duoc.rednorte.auth_service.dto.UsuarioResponseDTO;
 import cl.duoc.rednorte.auth_service.service.AuthService;
+import cl.duoc.rednorte.auth_service.service.OtpService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -78,6 +79,90 @@ public class AuthController {
                     .status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of(
                             "error", "Error de autenticación Firebase",
+                            "mensaje", e.getMessage() != null ? e.getMessage() : "Error desconocido"
+                    ));
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    // DOBLE FACTOR (2FA) — OTP por Correo Institucional
+    // Solo obligatorio para ROLE_ADMIN y ROLE_MEDICO
+    // ─────────────────────────────────────────────────────────────────
+
+    @Autowired
+    private OtpService otpService;
+
+    /**
+     * PASO 1 del 2FA: El frontend llama a este endpoint DESPUÉS de que
+     * Firebase Auth valida correo + contraseña.
+     * El backend genera un código OTP de 6 dígitos y lo envía al correo del funcionario.
+     *
+     * Body: { "email": "admin@rednorte.cl", "nombre": "Dr. García" }
+     */
+    @PostMapping("/solicitar-otp")
+    public ResponseEntity<?> solicitarOtp(@RequestBody Map<String, String> request) {
+        String email = request.get("email");
+        String nombre = request.getOrDefault("nombre", "Funcionario");
+
+        if (email == null || email.isBlank()) {
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "El campo email es requerido"));
+        }
+
+        try {
+            otpService.generarYEnviarOtp(email, nombre);
+            return ResponseEntity.ok(Map.of(
+                    "mensaje", "Código de verificación enviado al correo institucional",
+                    "email",   email
+            ));
+        } catch (Exception e) {
+            return ResponseEntity
+                    .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of(
+                            "error",   "No se pudo enviar el código de verificación",
+                            "detalle", e.getMessage() != null ? e.getMessage() : "Error desconocido"
+                    ));
+        }
+    }
+
+    /**
+     * PASO 2 del 2FA: El frontend envía el código de 6 dígitos ingresado por el funcionario.
+     * Si es válido y no expiró, el backend emite el JWT institucional definitivo.
+     *
+     * Body: { "email": "admin@rednorte.cl", "codigo": "482910" }
+     */
+    @PostMapping("/verificar-otp")
+    public ResponseEntity<?> verificarOtp(@RequestBody Map<String, String> request) {
+        String email  = request.get("email");
+        String codigo = request.get("codigo");
+
+        if (email == null || email.isBlank() || codigo == null || codigo.isBlank()) {
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "Los campos email y codigo son requeridos"));
+        }
+
+        boolean valido = otpService.validarOtp(email, codigo);
+
+        if (!valido) {
+            return ResponseEntity
+                    .status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of(
+                            "error",   "Código inválido o expirado",
+                            "mensaje", "El código ingresado no es correcto o ya venció. Solicita uno nuevo."
+                    ));
+        }
+
+        // Código correcto → emitir el JWT institucional definitivo
+        try {
+            LoginResponseDTO response = authService.firebaseLogin(email);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            return ResponseEntity
+                    .status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of(
+                            "error",   "Error al emitir credenciales",
                             "mensaje", e.getMessage() != null ? e.getMessage() : "Error desconocido"
                     ));
         }
