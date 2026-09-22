@@ -522,9 +522,32 @@
           </select>
         </div>
 
+        <!-- Signos Vitales Estructurados -->
+        <div class="form-section-box mt-3">
+          <label class="form-section-title">2. Signos Vitales (Triage):</label>
+          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
+            <div>
+              <label style="font-size: 11px; font-weight: bold; color: #64748b;">Presión Arterial (mmHg):</label>
+              <input type="text" class="modal-input" placeholder="ej. 120/80" [(ngModel)]="formaClasificar.presionArterial">
+            </div>
+            <div>
+              <label style="font-size: 11px; font-weight: bold; color: #64748b;">Pulso / FC (lpm):</label>
+              <input type="number" class="modal-input" placeholder="ej. 75" [(ngModel)]="formaClasificar.frecuenciaCardiaca">
+            </div>
+            <div>
+              <label style="font-size: 11px; font-weight: bold; color: #64748b;">Temperatura (°C):</label>
+              <input type="number" step="0.1" class="modal-input" placeholder="ej. 36.8" [(ngModel)]="formaClasificar.temperatura">
+            </div>
+            <div>
+              <label style="font-size: 11px; font-weight: bold; color: #64748b;">Sat. Oxígeno (%):</label>
+              <input type="number" class="modal-input" placeholder="ej. 98" [(ngModel)]="formaClasificar.saturacionOxigeno">
+            </div>
+          </div>
+        </div>
+
         <!-- Asignar médico -->
         <div class="form-section-box mt-3">
-          <label class="form-section-title">2. Derivar al Médico (opcional):</label>
+          <label class="form-section-title">3. Derivar al Médico (opcional):</label>
           <select class="modal-input" [(ngModel)]="formaClasificar.medicoTratante">
             <option value="">Cualquier médico disponible</option>
             @for (medico of medicos; track medico.idUsuario) {
@@ -537,16 +560,16 @@
 
         <!-- Observaciones de enfermería -->
         <div class="form-section-box mt-3">
-          <label class="form-section-title">3. Observaciones de Enfermería (signos vitales, etc.):</label>
-          <textarea class="modal-textarea" rows="3" [(ngModel)]="formaClasificar.observaciones"
-            placeholder="PA: 120/80 mmHg, FC: 90 bpm, Temp: 37.2°C, SpO2: 98%..."></textarea>
+          <label class="form-section-title">4. Observaciones Clínicas Adicionales:</label>
+          <textarea class="modal-textarea" rows="2" [(ngModel)]="formaClasificar.observaciones"
+            placeholder="Detalles sobre dolor, escala EVA o antecedentes inmediatos..."></textarea>
         </div>
       </div>
 
       <div class="modal-footer">
         <button class="btn-cancel" (click)="cerrarModalClasificar()">Cancelar</button>
         <button class="btn-attend" (click)="submitClasificar()">
-          💉 Confirmar Evaluación y Derivar
+          📬 Derivar a Médico / Encolar Ticket
         </button>
       </div>
     </div>

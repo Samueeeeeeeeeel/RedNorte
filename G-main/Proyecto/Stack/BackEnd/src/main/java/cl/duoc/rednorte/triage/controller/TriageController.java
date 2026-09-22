@@ -22,9 +22,9 @@ public class TriageController {
     @Autowired
     private TriageService triageService;
 
-    // Ingresar paciente al proceso de Triage / Lista de Espera (Exclusivo Admisión)
+    // Ingresar paciente al proceso de Triage / Lista de Espera (Admisión y Enfermería)
     @PostMapping("/ingreso")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMISION', 'ADMISION', 'Admisión')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMISION', 'ROLE_ENFERMERA', 'ROLE_MEDICO', 'ROLE_ADMIN', 'ADMISION', 'ENFERMERA', 'MEDICO', 'ADMIN', 'Admisión', 'Enfermera', 'Médico', 'Administrador')")
     public ResponseEntity<?> ingresarPaciente(@Valid @RequestBody IngresoTriageDTO request) {
         try {
             ListaEsperaResponseDTO response = triageService.ingresarPaciente(request);

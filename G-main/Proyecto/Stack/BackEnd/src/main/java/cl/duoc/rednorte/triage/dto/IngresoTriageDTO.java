@@ -19,6 +19,13 @@ public class IngresoTriageDTO {
     @NotBlank(message = "El nivel de urgencia es obligatorio (ALTA, MEDIA, BAJA)")
     private String nivelUrgencia;
 
+    private String escalaTriage; // C1, C2, C3, C4, C5
+    private String presionArterial; // ej. 120/80
+    private Integer frecuenciaCardiaca;
+    private Double temperatura;
+    private Integer saturacionOxigeno;
+    private String enfermeraResponsable;
+
     private String motivoConsulta;
     private String medicoTratante;
 }

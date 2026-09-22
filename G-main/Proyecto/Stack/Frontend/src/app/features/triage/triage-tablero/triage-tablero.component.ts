@@ -41,6 +41,11 @@ export class TriageTableroComponent implements OnChanges {
   itemClasificar: any = null;
   formaClasificar = {
     nivelUrgencia: 'MEDIA',
+    escalaTriage: 'C2',
+    presionArterial: '',
+    frecuenciaCardiaca: null as number | null,
+    temperatura: null as number | null,
+    saturacionOxigeno: null as number | null,
     medicoTratante: '',
     observaciones: ''
   };
@@ -377,6 +382,11 @@ export class TriageTableroComponent implements OnChanges {
     this.itemClasificar = item;
     this.formaClasificar = {
       nivelUrgencia: item.nivelUrgencia || 'MEDIA',
+      escalaTriage: item.escalaTriage || 'C2',
+      presionArterial: item.presionArterial || '',
+      frecuenciaCardiaca: item.frecuenciaCardiaca || null,
+      temperatura: item.temperatura || null,
+      saturacionOxigeno: item.saturacionOxigeno || null,
       medicoTratante: item.medicoTratante || '',
       observaciones: ''
     };
@@ -386,16 +396,41 @@ export class TriageTableroComponent implements OnChanges {
   cerrarModalClasificar() {
     this.modalClasificarAbierto = false;
     this.itemClasificar = null;
-    this.formaClasificar = { nivelUrgencia: 'MEDIA', medicoTratante: '', observaciones: '' };
+    this.formaClasificar = {
+      nivelUrgencia: 'MEDIA',
+      escalaTriage: 'C2',
+      presionArterial: '',
+      frecuenciaCardiaca: null,
+      temperatura: null,
+      saturacionOxigeno: null,
+      medicoTratante: '',
+      observaciones: ''
+    };
   }
 
   submitClasificar() {
     if (!this.itemClasificar) return;
+
+    let signosVitalesStr = '';
+    const partes: string[] = [];
+    if (this.formaClasificar.presionArterial?.trim()) partes.push(`PA: ${this.formaClasificar.presionArterial.trim()} mmHg`);
+    if (this.formaClasificar.frecuenciaCardiaca) partes.push(`FC: ${this.formaClasificar.frecuenciaCardiaca} lpm`);
+    if (this.formaClasificar.temperatura) partes.push(`T°: ${this.formaClasificar.temperatura} °C`);
+    if (this.formaClasificar.saturacionOxigeno) partes.push(`SpO2: ${this.formaClasificar.saturacionOxigeno}%`);
+    if (partes.length > 0) {
+      signosVitalesStr = `[Signos Vitales: ${partes.join(', ')}]`;
+    }
+
+    let observacionesFinal = (this.formaClasificar.observaciones || '').trim();
+    if (signosVitalesStr) {
+      observacionesFinal = observacionesFinal ? `${signosVitalesStr} ${observacionesFinal}` : signosVitalesStr;
+    }
+
     this.onClasificarTriage.emit({
       idListaEspera: this.itemClasificar.idListaEspera,
       nivelUrgencia: this.formaClasificar.nivelUrgencia,
       medicoTratante: this.formaClasificar.medicoTratante || undefined,
-      observaciones: this.formaClasificar.observaciones || undefined
+      observaciones: observacionesFinal || undefined
     });
     this.cerrarModalClasificar();
   }

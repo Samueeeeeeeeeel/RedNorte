@@ -38,7 +38,8 @@ export class Login {
   // Roles que requieren segundo factor de autenticación
   private readonly ROLES_CON_2FA = [
     'ROLE_ADMIN', 'ADMIN', 'Administrador', 'ROLE_ADMINISTRADOR',
-    'ROLE_MEDICO', 'MEDICO', 'Médico', 'ROLE_DOCTOR'
+    'ROLE_MEDICO', 'MEDICO', 'Médico', 'ROLE_DOCTOR',
+    'ROLE_ENFERMERA', 'ENFERMERA', 'Enfermera', 'ROLE_ENFERMERO'
   ];
 
   // Mapeo de respaldo RUT → email institucional
@@ -48,6 +49,8 @@ export class Login {
     '15444333-2': 'roberto.silva@rednorte.cl',
     '14555666-7': 'maria.paz@rednorte.cl',
     '13777888-9': 'fernando.castro@rednorte.cl',
+    '16987654-3': 'enfermera@rednorte.cl',
+    '17654321-0': 'enfermera@rednorte.cl',
     '18765432-1': 'admision@rednorte.cl',
     '11111111-1': 'paciente@rednorte.cl',
     '22222222-2': 'paciente2@rednorte.cl'

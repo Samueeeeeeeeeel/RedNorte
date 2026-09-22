@@ -44,6 +44,24 @@ public class ListaEspera {
     @Column(name = "observaciones", length = 1000)
     private String observaciones;
 
+    @Column(name = "escala_triage", length = 10)
+    private String escalaTriage;
+
+    @Column(name = "presion_arterial", length = 20)
+    private String presionArterial;
+
+    @Column(name = "frecuencia_cardiaca")
+    private Integer frecuenciaCardiaca;
+
+    @Column(name = "temperatura")
+    private Double temperatura;
+
+    @Column(name = "saturacion_oxigeno")
+    private Integer saturacionOxigeno;
+
+    @Column(name = "enfermera_responsable", length = 150)
+    private String enfermeraResponsable;
+
     @Column(name = "medico_tratante", length = 150)
     private String medicoTratante;
 

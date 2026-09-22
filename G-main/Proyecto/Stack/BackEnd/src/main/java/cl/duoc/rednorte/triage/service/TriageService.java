@@ -8,6 +8,7 @@ import cl.duoc.rednorte.triage.dto.AtencionTriageDTO;
 import cl.duoc.rednorte.triage.dto.IngresoTriageDTO;
 import cl.duoc.rednorte.triage.dto.ListaEsperaResponseDTO;
 import cl.duoc.rednorte.triage.dto.ReporteEstadisticasDTO;
+import cl.duoc.rednorte.triage.dto.TicketTriageMensajeDTO;
 import cl.duoc.rednorte.triage.model.ListaEspera;
 import cl.duoc.rednorte.triage.repository.ListaEsperaRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +35,9 @@ public class TriageService {
     @Autowired
     private cl.duoc.rednorte.service.FirebaseEventPublisher firebaseEventPublisher;
 
+    @Autowired
+    private TriageProducerService triageProducerService;
+
     @Transactional
     public ListaEsperaResponseDTO ingresarPaciente(IngresoTriageDTO dto) {
         Usuario usuario = usuarioRepository.findByRut(dto.getRutPaciente().trim())
@@ -46,15 +50,25 @@ public class TriageService {
         Paciente paciente = pacienteRepository.findByUsuario_IdUsuario(usuario.getIdUsuario())
                 .orElseThrow(() -> new RuntimeException("Ficha de paciente no encontrada para el RUT indicado"));
 
-        String urgenciaNormalizada = dto.getNivelUrgencia().toUpperCase().trim();
+        String urgenciaNormalizada = dto.getNivelUrgencia() != null ? dto.getNivelUrgencia().toUpperCase().trim() : "MEDIA";
         if (!List.of("ALTA", "MEDIA", "BAJA").contains(urgenciaNormalizada)) {
             urgenciaNormalizada = "MEDIA";
         }
 
+        String escala = dto.getEscalaTriage() != null && !dto.getEscalaTriage().isBlank()
+                ? dto.getEscalaTriage().trim().toUpperCase()
+                : ("ALTA".equalsIgnoreCase(urgenciaNormalizada) ? "C2" : "C3");
+
         ListaEspera item = ListaEspera.builder()
                 .paciente(paciente)
-                .especialidad(dto.getEspecialidad().trim())
+                .especialidad(dto.getEspecialidad() != null ? dto.getEspecialidad().trim() : "Medicina General")
                 .nivelUrgencia(urgenciaNormalizada)
+                .escalaTriage(escala)
+                .presionArterial(dto.getPresionArterial() != null ? dto.getPresionArterial().trim() : null)
+                .frecuenciaCardiaca(dto.getFrecuenciaCardiaca())
+                .temperatura(dto.getTemperatura())
+                .saturacionOxigeno(dto.getSaturacionOxigeno())
+                .enfermeraResponsable(dto.getEnfermeraResponsable() != null ? dto.getEnfermeraResponsable().trim() : null)
                 .estado("PENDIENTE")
                 .motivoConsulta(dto.getMotivoConsulta())
                 .medicoTratante(dto.getMedicoTratante() != null && !dto.getMedicoTratante().isBlank() ? dto.getMedicoTratante().trim() : null)
@@ -62,7 +76,32 @@ public class TriageService {
                 .build();
 
         ListaEspera guardado = listaEsperaRepository.save(item);
-        firebaseEventPublisher.publishTriageUpdate();
+
+        // ── Publicar en RabbitMQ (Cola de Fila Virtual con Prioridad) ──
+        TicketTriageMensajeDTO ticketRabbit = TicketTriageMensajeDTO.builder()
+                .idListaEspera(guardado.getIdListaEspera())
+                .idPaciente(paciente.getIdPaciente())
+                .rutPaciente(usuario.getRut())
+                .nombrePaciente(usuario.getNombre())
+                .especialidad(guardado.getEspecialidad())
+                .escalaTriage(guardado.getEscalaTriage())
+                .nivelUrgencia(guardado.getNivelUrgencia())
+                .presionArterial(guardado.getPresionArterial())
+                .frecuenciaCardiaca(guardado.getFrecuenciaCardiaca())
+                .temperatura(guardado.getTemperatura())
+                .saturacionOxigeno(guardado.getSaturacionOxigeno())
+                .motivoConsulta(guardado.getMotivoConsulta())
+                .enfermeraResponsable(guardado.getEnfermeraResponsable())
+                .medicoTratante(guardado.getMedicoTratante())
+                .fechaIngreso(guardado.getFechaIngreso())
+                .build();
+
+        triageProducerService.publicarTicketTriage(ticketRabbit);
+
+        try {
+            firebaseEventPublisher.publishTriageUpdate();
+        } catch (Exception ignored) {}
+
         return mapToResponseDTO(guardado);
     }
 
@@ -168,6 +207,8 @@ public class TriageService {
             urgenciaNormalizada = "MEDIA";
         }
 
+        String escala = "ALTA".equalsIgnoreCase(urgenciaNormalizada) ? "C2" : ("BAJA".equalsIgnoreCase(urgenciaNormalizada) ? "C4" : "C3");
+        item.setEscalaTriage(escala);
         item.setNivelUrgencia(urgenciaNormalizada);
         item.setEstado("EN_EVALUACION"); // La enfermera clasificó y derivó al médico
         if (medicoTratante != null && !medicoTratante.isBlank()) {
@@ -178,7 +219,35 @@ public class TriageService {
         }
 
         ListaEspera guardado = listaEsperaRepository.save(item);
-        firebaseEventPublisher.publishTriageUpdate();
+
+        // ── Publicar en RabbitMQ (Cola de Fila Virtual con Prioridad para el Médico) ──
+        Paciente pac = guardado.getPaciente();
+        Usuario usr = pac != null ? pac.getUsuario() : null;
+
+        TicketTriageMensajeDTO ticketRabbit = TicketTriageMensajeDTO.builder()
+                .idListaEspera(guardado.getIdListaEspera())
+                .idPaciente(pac != null ? pac.getIdPaciente() : null)
+                .rutPaciente(usr != null ? usr.getRut() : "N/A")
+                .nombrePaciente(usr != null ? usr.getNombre() : "N/A")
+                .especialidad(guardado.getEspecialidad())
+                .escalaTriage(guardado.getEscalaTriage())
+                .nivelUrgencia(guardado.getNivelUrgencia())
+                .presionArterial(guardado.getPresionArterial())
+                .frecuenciaCardiaca(guardado.getFrecuenciaCardiaca())
+                .temperatura(guardado.getTemperatura())
+                .saturacionOxigeno(guardado.getSaturacionOxigeno())
+                .motivoConsulta(guardado.getMotivoConsulta())
+                .enfermeraResponsable(guardado.getEnfermeraResponsable())
+                .medicoTratante(guardado.getMedicoTratante())
+                .fechaIngreso(guardado.getFechaIngreso())
+                .build();
+
+        triageProducerService.publicarTicketTriage(ticketRabbit);
+
+        try {
+            firebaseEventPublisher.publishTriageUpdate();
+        } catch (Exception ignored) {}
+
         return mapToResponseDTO(guardado);
     }
 
@@ -281,6 +350,12 @@ public class TriageService {
                 .enfermedadesCronicas(cronicas)
                 .especialidad(item.getEspecialidad())
                 .nivelUrgencia(item.getNivelUrgencia())
+                .escalaTriage(item.getEscalaTriage())
+                .presionArterial(item.getPresionArterial())
+                .frecuenciaCardiaca(item.getFrecuenciaCardiaca())
+                .temperatura(item.getTemperatura())
+                .saturacionOxigeno(item.getSaturacionOxigeno())
+                .enfermeraResponsable(item.getEnfermeraResponsable())
                 .estado(item.getEstado())
                 .motivoConsulta(item.getMotivoConsulta())
                 .diagnostico(item.getDiagnostico())

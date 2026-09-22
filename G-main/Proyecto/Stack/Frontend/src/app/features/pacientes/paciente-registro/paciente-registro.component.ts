@@ -16,7 +16,7 @@ export class PacienteRegistroComponent {
   @Output() onRegistrar = new EventEmitter<any>();
   @Output() onCancelar = new EventEmitter<void>();
 
-  tipoUsuario: 'PACIENTE' | 'MEDICO' | 'ADMISION' = 'PACIENTE';
+  tipoUsuario: 'PACIENTE' | 'MEDICO' | 'ADMISION' | 'ENFERMERA' = 'PACIENTE';
 
   nuevoUsuario: any = {
     rut: '',
@@ -33,7 +33,7 @@ export class PacienteRegistroComponent {
 
   constructor(public catalogoService: CatalogoClinicoService) {}
 
-  seleccionarTipo(tipo: 'PACIENTE' | 'MEDICO' | 'ADMISION') {
+  seleccionarTipo(tipo: 'PACIENTE' | 'MEDICO' | 'ADMISION' | 'ENFERMERA') {
     this.tipoUsuario = tipo;
     this.erroresRegistro = {};
     if (tipo === 'MEDICO') {
@@ -44,6 +44,8 @@ export class PacienteRegistroComponent {
       this.nuevoUsuario.especialidad = this.especialidadesSeleccionadas.join(', ');
     } else if (tipo === 'ADMISION' && !this.nuevoUsuario.contrasena) {
       this.nuevoUsuario.contrasena = 'Admision1234!';
+    } else if (tipo === 'ENFERMERA' && !this.nuevoUsuario.contrasena) {
+      this.nuevoUsuario.contrasena = 'Enfermera1234!';
     }
   }
 
@@ -133,14 +135,24 @@ export class PacienteRegistroComponent {
       };
       this.onRegistrar.emit(payload);
     } else {
+      const rol = this.tipoUsuario === 'MEDICO' 
+        ? 'ROLE_MEDICO' 
+        : (this.tipoUsuario === 'ADMISION' 
+          ? 'ROLE_ADMISION' 
+          : (this.tipoUsuario === 'ENFERMERA' ? 'ROLE_ENFERMERA' : 'ROLE_PACIENTE'));
+
+      const defaultPass = this.tipoUsuario === 'MEDICO' 
+        ? 'Medico1234!' 
+        : (this.tipoUsuario === 'ADMISION' ? 'Admision1234!' : 'Enfermera1234!');
+
       const payload = {
         tipo: this.tipoUsuario,
-        rol: this.tipoUsuario === 'MEDICO' ? 'ROLE_MEDICO' : 'ROLE_ADMISION',
+        rol: rol,
         rut: this.nuevoUsuario.rut,
         nombre: this.nuevoUsuario.nombre,
         email: this.nuevoUsuario.email,
-        especialidad: this.tipoUsuario === 'MEDICO' ? (this.nuevoUsuario.especialidad || 'Medicina General') : null,
-        contrasena: this.nuevoUsuario.contrasena || (this.tipoUsuario === 'MEDICO' ? 'Medico1234!' : 'Admision1234!')
+        especialidad: this.tipoUsuario === 'MEDICO' ? (this.nuevoUsuario.especialidad || 'Medicina General') : (this.tipoUsuario === 'ENFERMERA' ? 'Enfermería / Triage' : null),
+        contrasena: this.nuevoUsuario.contrasena || defaultPass
       };
       this.onRegistrar.emit(payload);
     }

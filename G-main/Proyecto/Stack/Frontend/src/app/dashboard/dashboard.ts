@@ -38,6 +38,7 @@ export class Dashboard implements OnInit {
   pacientes: any[] = [];
   medicos: any[] = [];
   personalAdmision: any[] = [];
+  personalEnfermeria: any[] = [];
   pacienteSeleccionado: any = null;
   pacienteParaDerivacion: any = null;
 
@@ -196,6 +197,9 @@ export class Dashboard implements OnInit {
         this.personalAdmision = usuarios
           .filter(u => u.roles && u.roles.some((r: string) => r.includes('ADMISION')))
           .map(u => ({ ...u, estado: u.estado === true || u.estado === 1 || u.estado === '1' }));
+        this.personalEnfermeria = usuarios
+          .filter(u => u.roles && u.roles.some((r: string) => r.includes('ENFERMERA') || r.includes('ENFERMERO')))
+          .map(u => ({ ...u, estado: u.estado === true || u.estado === 1 || u.estado === '1' }));
         this.cdr.detectChanges();
       },
       error: () => {
@@ -283,10 +287,10 @@ export class Dashboard implements OnInit {
     return this.rolActual === 'Administrador' ? 'Administrador General' : (this.rolActual === 'Admisión' ? 'Personal de Admisión' : 'Médico de Turno');
   }
 
-  obtenerResultadosBusquedaGlobal(): { pacientes: any[], medicos: any[], personalAdmision: any[] } {
+  obtenerResultadosBusquedaGlobal(): { pacientes: any[], medicos: any[], personalAdmision: any[], personalEnfermeria: any[] } {
     const q = (this.busquedaGlobal || '').trim().toLowerCase();
     if (!q) {
-      return { pacientes: [], medicos: [], personalAdmision: [] };
+      return { pacientes: [], medicos: [], personalAdmision: [], personalEnfermeria: [] };
     }
 
     const pacientesCoincidentes = this.pacientes.filter(p =>
@@ -299,11 +303,12 @@ export class Dashboard implements OnInit {
       return {
         pacientes: pacientesCoincidentes,
         medicos: [],
-        personalAdmision: []
+        personalAdmision: [],
+        personalEnfermeria: []
       };
     }
 
-    // Si es Administrador, busca multientidad en Médicos y Personal de Admisión
+    // Si es Administrador, busca multientidad en Médicos, Admisión y Enfermería
     const medicosCoincidentes = this.medicos.filter(m =>
       (m.nombre && m.nombre.toLowerCase().includes(q)) ||
       (m.rut && m.rut.toLowerCase().includes(q)) ||
@@ -317,16 +322,23 @@ export class Dashboard implements OnInit {
       (a.email && a.email.toLowerCase().includes(q))
     ).slice(0, 4);
 
+    const enfermeriaCoincidentes = this.personalEnfermeria.filter(e =>
+      (e.nombre && e.nombre.toLowerCase().includes(q)) ||
+      (e.rut && e.rut.toLowerCase().includes(q)) ||
+      (e.email && e.email.toLowerCase().includes(q))
+    ).slice(0, 4);
+
     return {
       pacientes: pacientesCoincidentes,
       medicos: medicosCoincidentes,
-      personalAdmision: admisionCoincidentes
+      personalAdmision: admisionCoincidentes,
+      personalEnfermeria: enfermeriaCoincidentes
     };
   }
 
   tieneResultadosBusqueda(): boolean {
     const res = this.obtenerResultadosBusquedaGlobal();
-    return res.pacientes.length > 0 || res.medicos.length > 0 || res.personalAdmision.length > 0;
+    return res.pacientes.length > 0 || res.medicos.length > 0 || res.personalAdmision.length > 0 || res.personalEnfermeria.length > 0;
   }
 
   seleccionarPacienteBusqueda(paciente: any) {
@@ -459,13 +471,13 @@ export class Dashboard implements OnInit {
     }
 
     // 2. Persistir en la base de datos MySQL a través del Backend
-    if (data.tipo === 'MEDICO' || data.tipo === 'ADMISION') {
+    if (data.tipo === 'MEDICO' || data.tipo === 'ADMISION' || data.tipo === 'ENFERMERA') {
       const payload = {
         rut: data.rut,
         nombre: data.nombre,
         email: email,
         contrasena: contrasena,
-        especialidad: data.especialidad || (data.tipo === 'MEDICO' ? 'Medicina General' : null)
+        especialidad: data.especialidad || (data.tipo === 'MEDICO' ? 'Medicina General' : (data.tipo === 'ENFERMERA' ? 'Enfermería / Triage' : null))
       };
       console.log('[REGISTRO] Llamando registrarPersonalAdmin, url:', 'api/auth/admin/registro?rol=' + data.rol);
 
@@ -475,7 +487,7 @@ export class Dashboard implements OnInit {
       })).subscribe({
         next: (resp) => {
           console.log('[REGISTRO] SUCCESS:', resp);
-          const cargo = data.tipo === 'MEDICO' ? 'Médico' : 'Personal de Admisión';
+          const cargo = data.tipo === 'MEDICO' ? 'Médico' : (data.tipo === 'ENFERMERA' ? 'Enfermera/o' : 'Personal de Admisión');
           this.mostrarExito(`¡${cargo} (${data.nombre}) creado exitosamente y habilitado en Firebase Authentication!`);
           this.cargarUsuariosAdmin();
           this.cargarMedicos();

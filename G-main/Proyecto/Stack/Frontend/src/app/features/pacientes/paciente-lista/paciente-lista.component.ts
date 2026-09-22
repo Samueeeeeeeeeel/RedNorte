@@ -13,6 +13,7 @@ export class PacienteListaComponent {
   @Input() pacientes: any[] = [];
   @Input() medicos: any[] = [];
   @Input() personalAdmision: any[] = [];
+  @Input() personalEnfermeria: any[] = [];
   @Input() rolActual: string = 'Administrador';
 
   @Output() onVerDetalle = new EventEmitter<any>();
@@ -21,7 +22,7 @@ export class PacienteListaComponent {
   @Output() onToggleEstadoUsuario = new EventEmitter<any>();
   @Output() onEditarUsuarioAdmin = new EventEmitter<{ idUsuario: number, payload: any }>();
 
-  tabSeleccionada: 'PACIENTE' | 'MEDICO' | 'ADMISION' = 'PACIENTE';
+  tabSeleccionada: 'PACIENTE' | 'MEDICO' | 'ADMISION' | 'ENFERMERA' = 'PACIENTE';
   terminoBusqueda: string = '';
 
   // Estado del Modal de Edición Administrativa
@@ -44,7 +45,7 @@ export class PacienteListaComponent {
     return especialidadStr.split(',').map(s => s.trim()).filter(Boolean);
   }
 
-  seleccionarTab(tab: 'PACIENTE' | 'MEDICO' | 'ADMISION') {
+  seleccionarTab(tab: 'PACIENTE' | 'MEDICO' | 'ADMISION' | 'ENFERMERA') {
     this.tabSeleccionada = tab;
     this.terminoBusqueda = '';
   }
@@ -72,6 +73,14 @@ export class PacienteListaComponent {
 
   get admisionActivos() {
     return this.personalAdmision.filter(a => a.estado).length;
+  }
+
+  get totalEnfermeria() {
+    return this.personalEnfermeria.length;
+  }
+
+  get enfermeriaActivos() {
+    return this.personalEnfermeria.filter(e => e.estado).length;
   }
 
   // ── Listas Filtradas ───────────────────────────────────────
@@ -103,6 +112,16 @@ export class PacienteListaComponent {
       (a.rut && a.rut.toLowerCase().includes(busq)) || 
       (a.nombre && a.nombre.toLowerCase().includes(busq)) ||
       (a.email && a.email.toLowerCase().includes(busq))
+    );
+  }
+
+  get enfermeriaFiltrados() {
+    if (!this.terminoBusqueda.trim()) return this.personalEnfermeria;
+    const busq = this.terminoBusqueda.toLowerCase().trim();
+    return this.personalEnfermeria.filter(e => 
+      (e.rut && e.rut.toLowerCase().includes(busq)) || 
+      (e.nombre && e.nombre.toLowerCase().includes(busq)) ||
+      (e.email && e.email.toLowerCase().includes(busq))
     );
   }
 

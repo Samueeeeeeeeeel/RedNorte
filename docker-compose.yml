@@ -1,0 +1,11 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: rednorte-rabbitmq
+    ports:
+      - "5672:5672"     # Puerto AMQP para Spring Boot
+      - "15672:15672"   # Panel de Administración Web RabbitMQ (guest/guest)
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    restart: unless-stopped

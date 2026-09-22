@@ -73,7 +73,7 @@
     </nav>
 
     <div class="sidebar-footer">
-      @if (rolActual === 'Médico' || rolActual === 'Admisión') {
+      @if (rolActual === 'Médico' || rolActual === 'Admisión' || rolActual === 'Enfermera') {
       <button type="button" class="btn-account" (click)="abrirGestionCuenta()">
         <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
@@ -175,6 +175,29 @@
                 }
               }
 
+              <!-- Sección Enfermería (Solo Administrador) -->
+              @if (rolActual === 'Administrador' && resultados.personalEnfermeria.length > 0) {
+                <div class="search-group-header">
+                  <span>Personal de Enfermería ({{ resultados.personalEnfermeria.length }})</span>
+                </div>
+                @for (e of resultados.personalEnfermeria; track e.idUsuario || e.rut) {
+                  <button type="button" class="search-result-item" (mousedown)="seleccionarUsuarioBusqueda(e)">
+                    <div class="item-avatar-icon doctor">🩺</div>
+                    <div class="item-info">
+                      <div class="item-title-row">
+                        <strong class="item-title">{{ e.nombre }}</strong>
+                        <span class="item-rut">{{ e.rut }}</span>
+                      </div>
+                      <div class="item-sub-row">
+                        <span class="badge-role doctor">Enfermería / Triage</span>
+                        <span class="item-email">{{ e.email }}</span>
+                      </div>
+                    </div>
+                    <span class="item-action-hint">Gestionar →</span>
+                  </button>
+                }
+              }
+
               <!-- Sección Admisión (Solo Administrador) -->
               @if (rolActual === 'Administrador' && resultados.personalAdmision.length > 0) {
                 <div class="search-group-header">
@@ -236,6 +259,7 @@
         <app-paciente-lista
           [pacientes]="pacientes"
           [medicos]="medicos"
+          [personalEnfermeria]="personalEnfermeria"
           [personalAdmision]="personalAdmision"
           [rolActual]="rolActual"
           (onVerDetalle)="verDetallePaciente($event)"

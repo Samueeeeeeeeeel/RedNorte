@@ -27,6 +27,13 @@ public class ListaEsperaResponseDTO {
 
     private String especialidad;
     private String nivelUrgencia;
+    private String escalaTriage;
+    private String presionArterial;
+    private Integer frecuenciaCardiaca;
+    private Double temperatura;
+    private Integer saturacionOxigeno;
+    private String enfermeraResponsable;
+
     private String estado;
     private String motivoConsulta;
     private String diagnostico;
