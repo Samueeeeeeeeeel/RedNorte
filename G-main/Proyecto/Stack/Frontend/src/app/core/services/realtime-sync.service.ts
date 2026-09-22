@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, NgZone } from '@angular/core';
 import { Subject } from 'rxjs';
 import { getDatabase, ref, onValue } from 'firebase/database';
 import { app } from '../../firebase.config';
@@ -12,7 +12,7 @@ export class RealtimeSyncService {
   // Observable para que los componentes se suscriban
   public triageUpdates$ = this.triageUpdates.asObservable();
 
-  constructor() {
+  constructor(private ngZone: NgZone) {
     this.iniciarEscuchaTriage();
   }
 
@@ -25,7 +25,9 @@ export class RealtimeSyncService {
       const data = snapshot.val();
       if (data && data.lastUpdate) {
         console.log('Firebase RTDB: Actualización detectada, recargando Triage...');
-        this.triageUpdates.next();
+        this.ngZone.run(() => {
+          this.triageUpdates.next();
+        });
       }
     });
   }

@@ -541,9 +541,11 @@ export class Dashboard implements OnInit {
     obs.subscribe({
       next: (data) => {
         this.listaTriage = data;
+        this.cdr.detectChanges();
       },
       error: () => {
         this.mostrarError('Error al cargar la lista de espera de triage.');
+        this.cdr.detectChanges();
       }
     });
   }
@@ -622,15 +624,18 @@ export class Dashboard implements OnInit {
     this.triageService.obtenerReportes().subscribe({
       next: (data) => {
         this.reportesData = data;
+        this.cdr.detectChanges();
       },
       error: () => {
         this.mostrarError('Error al cargar reportes y métricas.');
+        this.cdr.detectChanges();
       }
     });
 
     this.triageService.obtenerTodos().subscribe({
       next: (data) => {
         this.historialTriage = data;
+        this.cdr.detectChanges();
       }
     });
   }
