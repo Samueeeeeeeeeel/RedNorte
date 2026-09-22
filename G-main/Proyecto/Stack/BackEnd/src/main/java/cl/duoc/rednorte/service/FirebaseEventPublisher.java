@@ -3,6 +3,8 @@ package cl.duoc.rednorte.service;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -11,6 +13,19 @@ import java.util.Map;
 public class FirebaseEventPublisher {
 
     public void publishTriageUpdate() {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    doPublish();
+                }
+            });
+        } else {
+            doPublish();
+        }
+    }
+
+    private void doPublish() {
         try {
             DatabaseReference ref = FirebaseDatabase.getInstance().getReference("notificaciones/triage");
             Map<String, Object> update = new HashMap<>();
