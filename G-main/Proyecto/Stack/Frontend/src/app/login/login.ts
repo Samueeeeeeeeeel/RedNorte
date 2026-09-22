@@ -248,6 +248,8 @@ export class Login {
       portalDestino = 'Administrador';
     } else if (rolesUsuario.some(r => ['ROLE_ADMISION', 'ADMISION', 'Admisión', 'ROLE_RECEPCION'].includes(r))) {
       portalDestino = 'Admisión';
+    } else if (rolesUsuario.some(r => ['ROLE_ENFERMERA', 'ENFERMERA', 'Enfermera'].includes(r))) {
+      portalDestino = 'Enfermera';
     } else if (rolesUsuario.some(r => ['ROLE_MEDICO', 'MEDICO', 'Médico', 'ROLE_DOCTOR'].includes(r))) {
       portalDestino = 'Médico';
     }

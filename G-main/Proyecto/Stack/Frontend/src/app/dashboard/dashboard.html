@@ -16,7 +16,7 @@
     </div>
 
     <nav class="sidebar-nav">
-      <!-- Módulo 1: Directorio Médico (CRUD) -->
+      <!-- Módulo 1: Pacientes (CRUD) -->
       <a class="nav-item" [class.active]="vistaActual === 'listado'"
         (click)="cambiarVista('listado')">
         <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor"
@@ -26,18 +26,20 @@
             cy="7" r="4"></circle><path
             d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path
             d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-        Directorio Médico
+        Pacientes
       </a>
 
-      <!-- Módulo 2: Proceso de Triage y Lista de Espera (Exclusivo Médico y Admisión) -->
-      @if (rolActual === 'Médico' || rolActual === 'Admisión') {
+      <!-- Módulo 2: Proceso de Triage y Lista de Espera (Médico, Admisión y Enfermera) -->
+      @if (rolActual === 'Médico' || rolActual === 'Admisión' || rolActual === 'Enfermera') {
       <a class="nav-item" [class.active]="vistaActual === 'triage'"
         (click)="cambiarVista('triage')">
         <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor"
           stroke-width="2" fill="none" stroke-linecap="round"
           stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline
             points="12 6 12 12 16 14"></polyline></svg>
-        Triage & Espera
+        @if (rolActual === 'Enfermera') { Triage — Enfermería }
+        @else if (rolActual === 'Médico') { Lista de Espera }
+        @else { Triage &amp; Espera }
         @if (cantidadTriageVisibles > 0) {
           <span class="nav-badge">{{ cantidadTriageVisibles }}</span>
         }
@@ -255,7 +257,8 @@
           [nombreUsuarioActual]="nombreUsuario"
           (onIngresarTriage)="ingresarTriage($event)"
           (onIniciarAtencion)="iniciarAtencion($event)"
-          (onDarAlta)="darAltaMedica($event)">
+          (onDarAlta)="darAltaMedica($event)"
+          (onClasificarTriage)="clasificarTriage($event)">
         </app-triage-tablero>
       }
 

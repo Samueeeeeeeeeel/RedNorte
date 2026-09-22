@@ -5,6 +5,7 @@ import { getAuth } from 'firebase/auth';
 export const firebaseConfig = {
   apiKey: "AIzaSyCQhSfr3Yjhe6xDfx9sgrssq5IuvE-jwYo",
   authDomain: "rednorte-c4b1e.firebaseapp.com",
+  databaseURL: "https://rednorte-c4b1e-default-rtdb.firebaseio.com",
   projectId: "rednorte-c4b1e",
   storageBucket: "rednorte-c4b1e.firebasestorage.app",
   messagingSenderId: "517296727801",

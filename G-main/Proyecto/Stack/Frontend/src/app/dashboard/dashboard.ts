@@ -8,6 +8,7 @@ import { finalize, timeout } from 'rxjs';
 import { PacienteService } from '../core/services/paciente.service';
 import { TriageService } from '../core/services/triage.service';
 import { FirebaseUserService } from '../core/services/firebase-user.service';
+import { RealtimeSyncService } from '../core/services/realtime-sync.service';
 
 // Modular Feature Components
 import { PacienteListaComponent } from '../features/pacientes/paciente-lista/paciente-lista.component';
@@ -82,6 +83,7 @@ export class Dashboard implements OnInit {
     private pacienteService: PacienteService,
     private triageService: TriageService,
     private firebaseUserService: FirebaseUserService,
+    private realtimeSyncService: RealtimeSyncService,
     private router: Router,
     private cdr: ChangeDetectorRef
   ) { }
@@ -96,6 +98,7 @@ export class Dashboard implements OnInit {
       this.nombreUsuario = nombreGuardado;
     }
     this.cargarPacientes();
+    // Cargar triage para Admision, Enfermera y Medico
     if (this.rolActual !== 'Administrador') {
       this.cargarTriage();
     }
@@ -104,6 +107,17 @@ export class Dashboard implements OnInit {
     if (this.rolActual === 'Administrador') {
       this.cargarUsuariosAdmin();
     }
+    // La enfermera siempre entra en vista triage
+    if (this.rolActual === 'Enfermera') {
+      this.vistaActual = 'triage';
+    }
+
+    // Suscripción a Firebase RTDB para recarga automática
+    this.realtimeSyncService.triageUpdates$.subscribe(() => {
+      console.log('Recargando listas por evento en tiempo real...');
+      this.cargarTriage();
+      this.cargarPacientes();
+    });
   }
 
   cargarMedicos() {
@@ -515,7 +529,16 @@ export class Dashboard implements OnInit {
 
   // ── Triage & Lista de Espera ────────────────────────────────
   cargarTriage() {
-    this.triageService.obtenerActivos().subscribe({
+    // Elegir el endpoint adecuado segun el rol
+    let obs;
+    if (this.rolActual === 'Enfermera') {
+      obs = this.triageService.obtenerPendientesEnfermera();
+    } else if (this.rolActual === 'Médico') {
+      obs = this.triageService.obtenerListaEsperaMedico();
+    } else {
+      obs = this.triageService.obtenerActivos();
+    }
+    obs.subscribe({
       next: (data) => {
         this.listaTriage = data;
       },
@@ -528,12 +551,29 @@ export class Dashboard implements OnInit {
   ingresarTriage(datosIngreso: any) {
     this.triageService.ingresarTriage(datosIngreso).subscribe({
       next: () => {
-        this.mostrarExito('Paciente ingresado a Lista de Espera de Triage.');
+        this.mostrarExito('Paciente ingresado a Lista de Espera.');
         this.cargarTriage();
         this.vistaActual = 'triage';
       },
       error: (err) => {
         this.mostrarError(err.error?.mensaje || 'Error al ingresar paciente a Triage.');
+      }
+    });
+  }
+
+  // La enfermera clasifica la urgencia y deriva el paciente al médico
+  clasificarTriage(evento: { idListaEspera: number; nivelUrgencia: string; medicoTratante?: string; observaciones?: string }) {
+    this.triageService.clasificarTriage(evento.idListaEspera, {
+      nivelUrgencia: evento.nivelUrgencia,
+      medicoTratante: evento.medicoTratante,
+      observaciones: evento.observaciones
+    }).subscribe({
+      next: () => {
+        this.mostrarExito('Paciente clasificado y derivado al médico exitosamente.');
+        this.cargarTriage();
+      },
+      error: (err) => {
+        this.mostrarError(err.error?.mensaje || 'Error al clasificar paciente.');
       }
     });
   }

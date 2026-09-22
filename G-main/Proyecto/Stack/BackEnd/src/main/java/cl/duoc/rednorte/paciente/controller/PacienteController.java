@@ -24,7 +24,7 @@ public class PacienteController {
     private PacienteService pacienteService;
 
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ADMISION', 'ADMIN', 'MEDICO', 'ADMISION', 'Admisión', 'Administrador')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ADMISION', 'ROLE_ENFERMERA', 'ADMIN', 'MEDICO', 'ADMISION', 'Admisión', 'Administrador', 'ENFERMERA')")
     public ResponseEntity<?> listarTodos() {
         try {
             List<PacienteResponseDTO> pacientes = pacienteService.listarTodos();
@@ -40,7 +40,7 @@ public class PacienteController {
     }
 
     @GetMapping("/rut/{rut}")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ADMISION', 'ADMIN', 'MEDICO', 'ADMISION', 'Admisión', 'Administrador')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ADMISION', 'ROLE_ENFERMERA', 'ADMIN', 'MEDICO', 'ADMISION', 'Admisión', 'Administrador', 'ENFERMERA')")
     public ResponseEntity<?> buscarPorRut(@PathVariable String rut) {
         try {
             PacienteResponseDTO paciente = pacienteService.buscarPorRut(rut);
@@ -54,7 +54,7 @@ public class PacienteController {
 
     // Actualiza datos clínicos (los campos que no se envíen en el request se mantienen igual)
     @PutMapping("/rut/{rut}/clinicos")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ADMISION', 'ADMIN', 'MEDICO', 'ADMISION', 'Admisión', 'Administrador', 'Médico')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ADMISION', 'ROLE_ENFERMERA', 'ADMIN', 'MEDICO', 'ADMISION', 'Admisión', 'Administrador', 'Médico', 'ENFERMERA')")
     public ResponseEntity<?> actualizarDatosClinicos(
             @PathVariable String rut,
             @Valid @RequestBody DatosClinicosUpdateRequestDTO request) {

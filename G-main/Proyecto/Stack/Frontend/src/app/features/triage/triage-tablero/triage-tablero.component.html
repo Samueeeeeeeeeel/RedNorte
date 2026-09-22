@@ -1,8 +1,16 @@
 <div class="triage-section">
   <div class="triage-header card">
     <div class="triage-title-area">
-      <h2>Tablero de Triage & Lista de Espera Hospitalaria</h2>
-      <p class="section-desc">Proceso de priorización clínica según nivel de criticidad (Rojo = Alta, Amarillo = Media, Verde = Baja).</p>
+      @if (esEnfermera) {
+        <h2>💉 Panel de Enfermería — Pacientes Pendientes de Triage</h2>
+        <p class="section-desc">Pacientes ingresados por Admisión esperando evaluación de signos vitales y clasificación (C1–C5).</p>
+      } @else if (esMedico) {
+        <h2>🩺 Lista de Espera — Pacientes Derivados para Atención Médica</h2>
+        <p class="section-desc">Pacientes evaluados por enfermería y derivados a su box. Se actualiza en tiempo real.</p>
+      } @else {
+        <h2>Tablero de Triage &amp; Lista de Espera Hospitalaria</h2>
+        <p class="section-desc">Proceso de priorización clínica según nivel de criticidad (Rojo = Alta, Amarillo = Media, Verde = Baja).</p>
+      }
     </div>
     
     <div class="triage-controls">
@@ -20,9 +28,6 @@
         <input type="text" placeholder="Buscar en lista de espera..." [(ngModel)]="busquedaTriage">
       </div>
 
-      <button class="btn-primary" (click)="abrirModalIngreso()">
-        ➕ Ingresar Nuevo a Espera
-      </button>
     </div>
   </div>
 
@@ -35,7 +40,10 @@
             URGENCIA {{ item.nivelUrgencia }}
           </span>
           <span class="estado-tag" [ngClass]="item.estado.toLowerCase()">
-            {{ item.estado === 'PENDIENTE' ? '⏳ EN ESPERA' : '👨‍⚕️ EN ATENCIÓN' }}
+            @if (item.estado === 'PENDIENTE') { ⏳ EN ESPERA }
+            @else if (item.estado === 'EN_EVALUACION') { 💉 EVALUADO }
+            @else if (item.estado === 'EN_ATENCION') { 👨‍⚕️ EN ATENCIÓN }
+            @else { {{ item.estado }} }
           </span>
         </div>
 
@@ -44,7 +52,7 @@
           <div class="patient-subdata">
             <span class="rut-tag">{{ item.rutPaciente }}</span>
             <span class="prev-tag">{{ item.prevision }}</span>
-            @if (rolActual === 'Médico') {
+            @if (esMedico || esEnfermera) {
               <span class="sex-tag">{{ item.sexoBiologico === 'FEMENINO' ? 'Femenino' : item.sexoBiologico === 'MASCULINO' ? 'Masculino' : 'Otro' }}</span>
               <span class="blood-tag">{{ item.grupoSanguineo || 'N/R' }}</span>
             }
@@ -72,8 +80,15 @@
             <p>{{ item.motivoConsulta || 'Sin motivo especificado' }}</p>
           </div>
 
+          @if (item.observaciones && (esEnfermera || esMedico)) {
+            <div class="motivo-box">
+              <strong>Observaciones Enfermería:</strong>
+              <p>{{ item.observaciones }}</p>
+            </div>
+          }
+
           @if (item.alergias && item.alergias.length > 0) {
-            @if (rolActual === 'Médico') {
+            @if (esMedico || esEnfermera) {
               <div class="alerta-alergias">
                 ALERTA CLÍNICA: Paciente alérgico a: {{ item.alergias.join(', ') }}
               </div>
@@ -86,10 +101,20 @@
         </div>
 
         <div class="triage-card-footer">
-          @if (rolActual === 'Médico') {
+          @if (esEnfermera) {
+            <!-- Enfermera: solo puede evaluar/clasificar pacientes PENDIENTE -->
             @if (item.estado === 'PENDIENTE') {
+              <button class="btn-attend" (click)="abrirModalClasificar(item)">
+                💉 Evaluar y Derivar al Médico
+              </button>
+            } @else {
+              <div class="triage-status-info in-progress">Paciente ya derivado al médico</div>
+            }
+          } @else if (esMedico) {
+            <!-- Médico: puede atender los derivados por enfermera (EN_EVALUACION) -->
+            @if (item.estado === 'EN_EVALUACION') {
               <button class="btn-attend" (click)="iniciarAtencion(item)">
-                Iniciar Atención
+                🩺 Atender en Box
               </button>
             } @else if (item.estado === 'EN_ATENCION') {
               <button class="btn-alta" (click)="abrirModalAlta(item)">
@@ -97,15 +122,25 @@
               </button>
             }
           } @else {
-            <div class="triage-status-info" [class.in-progress]="item.estado === 'EN_ATENCION'">
-              {{ item.estado === 'PENDIENTE' ? 'En espera de llamado a box' : 'Paciente en atención médica' }}
+            <!-- Admision / Admin: vista de solo lectura -->
+            <div class="triage-status-info" [class.in-progress]="item.estado === 'EN_ATENCION' || item.estado === 'EN_EVALUACION'">
+              @if (item.estado === 'PENDIENTE') { En espera de evaluación }
+              @else if (item.estado === 'EN_EVALUACION') { Evaluado por enfermería }
+              @else if (item.estado === 'EN_ATENCION') { Paciente en atención médica }
+              @else { {{ item.estado }} }
             </div>
           }
         </div>
       </div>
     } @empty {
       <div class="empty-state card full-width">
-        <p>No hay pacientes registrados en lista de espera o triage para los filtros seleccionados.</p>
+        @if (esEnfermera) {
+          <p>✅ No hay pacientes pendientes de evaluación de enfermería en este momento.</p>
+        } @else if (esMedico) {
+          <p>✅ No hay pacientes derivados a su box en este momento.</p>
+        } @else {
+          <p>No hay pacientes registrados en lista de espera o triage para los filtros seleccionados.</p>
+        }
       </div>
     }
   </div>
@@ -458,6 +493,60 @@
         <button class="btn-alta" [disabled]="!diagnosticoAlta.trim()" (click)="submitAlta()">
           <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none" class="inline mr-1"><polyline points="20 6 9 17 4 12"></polyline></svg>
           Registrar Alta y Firma Médica
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Modal: Clasificación de Triage por Enfermera -->
+@if (modalClasificarAbierto && itemClasificar) {
+  <div class="modal-overlay">
+    <div class="modal-card" style="max-width: 560px">
+      <div class="modal-header">
+        <div>
+          <h3>💉 Evaluación de Enfermería — Triage</h3>
+          <p class="modal-subtitle">Paciente: <strong>{{ itemClasificar.nombrePaciente }}</strong> · {{ itemClasificar.rutPaciente }}</p>
+        </div>
+        <button class="btn-close" (click)="cerrarModalClasificar()">×</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Nivel de urgencia C1-C5 -->
+        <div class="form-section-box">
+          <label class="form-section-title">1. Clasificar Nivel de Urgencia (Manchester / ESI):</label>
+          <select class="modal-input" [(ngModel)]="formaClasificar.nivelUrgencia">
+            <option value="ALTA">🔴 ALTA — C1/C2 Emergencia / Urgencia Inmediata</option>
+            <option value="MEDIA">🟡 MEDIA — C3 Urgente (puede esperar hasta 30 min)</option>
+            <option value="BAJA">🟢 BAJA — C4/C5 Menos Urgente / No Urgente</option>
+          </select>
+        </div>
+
+        <!-- Asignar médico -->
+        <div class="form-section-box mt-3">
+          <label class="form-section-title">2. Derivar al Médico (opcional):</label>
+          <select class="modal-input" [(ngModel)]="formaClasificar.medicoTratante">
+            <option value="">Cualquier médico disponible</option>
+            @for (medico of medicos; track medico.idUsuario) {
+              @if (medico.estado) {
+                <option [value]="medico.nombre">{{ medico.nombre }} — {{ medico.especialidad }}</option>
+              }
+            }
+          </select>
+        </div>
+
+        <!-- Observaciones de enfermería -->
+        <div class="form-section-box mt-3">
+          <label class="form-section-title">3. Observaciones de Enfermería (signos vitales, etc.):</label>
+          <textarea class="modal-textarea" rows="3" [(ngModel)]="formaClasificar.observaciones"
+            placeholder="PA: 120/80 mmHg, FC: 90 bpm, Temp: 37.2°C, SpO2: 98%..."></textarea>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-cancel" (click)="cerrarModalClasificar()">Cancelar</button>
+        <button class="btn-attend" (click)="submitClasificar()">
+          💉 Confirmar Evaluación y Derivar
         </button>
       </div>
     </div>

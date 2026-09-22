@@ -51,10 +51,12 @@ public class DataInitializer implements CommandLineRunner {
         Rol rolMedico = crearRolSiNoExiste("ROLE_MEDICO", "Médico o profesional de salud");
         Rol rolAdmision = crearRolSiNoExiste("ROLE_ADMISION", "Personal de admisión y recepción");
         Rol rolPaciente = crearRolSiNoExiste("ROLE_PACIENTE", "Paciente del sistema de toma de horas");
+        Rol rolEnfermera = crearRolSiNoExiste("ROLE_ENFERMERA", "Enfermera / TENS — evalúa triage y deriva a médico");
 
         crearAdminSiNoExiste(rolAdmin);
         crearMedicosSiNoExisten(rolMedico);
         crearAdmisionSiNoExiste(rolAdmision);
+        crearEnfermeraSiNoExiste(rolEnfermera);
         eliminarPacientesPrecargados();
         actualizarSexoPacientesExistentes();
         actualizarEspecialidadMedicosExistentes();
@@ -162,6 +164,26 @@ public class DataInitializer implements CommandLineRunner {
             usuarioRepository.save(medico);
             log.info("  [MEDICO SINCRONIZADO] {} - {}", m.nombre(), m.email());
         }
+    }
+
+    // Crea o sincroniza usuario de enfermería (TENS / Enfermera)
+    private void crearEnfermeraSiNoExiste(Rol rolEnfermera) {
+        String email = "enfermera@rednorte.cl";
+        Usuario enfermera = usuarioRepository.findByEmail(email)
+            .or(() -> usuarioRepository.findByRut("16987654-3"))
+            .orElseGet(Usuario::new);
+        enfermera.setRut("16987654-3");
+        enfermera.setNombre("Enfermera Central");
+        enfermera.setEmail(email);
+        enfermera.setContrasena(passwordEncoder.encode("Enfermera1234!"));
+        enfermera.setEstado(true);
+
+        Set<Rol> roles = enfermera.getRoles() != null ? enfermera.getRoles() : new HashSet<>();
+        roles.add(rolEnfermera);
+        enfermera.setRoles(roles);
+
+        usuarioRepository.save(enfermera);
+        log.info("  [ENFERMERA SINCRONIZADA]  {}", email);
     }
 
     // Crea o sincroniza usuario de admisión

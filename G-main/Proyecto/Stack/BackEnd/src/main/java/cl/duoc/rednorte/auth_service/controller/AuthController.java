@@ -213,7 +213,7 @@ public class AuthController {
 
     // Registra personal administrativo (Solo accesible por ROLE_ADMIN)
     @PostMapping("/admin/registro")
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ADMIN', 'Administrador', 'ROLE_ADMINISTRADOR') or hasRole('ADMIN')")
     public ResponseEntity<?> registrarAdmin(
             @RequestBody RegistroRequestDTO request,
             @RequestParam(defaultValue = "ROLE_MEDICO") String rol) {
@@ -280,7 +280,7 @@ public class AuthController {
 
     // Listado de médicos para triage y asignación clínica
     @GetMapping("/medicos")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ADMIN', 'Administrador', 'ROLE_MEDICO', 'MEDICO', 'ROLE_ADMISION', 'ADMISION')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ADMIN', 'Administrador', 'ROLE_MEDICO', 'MEDICO', 'ROLE_ADMISION', 'ADMISION', 'ROLE_ENFERMERA', 'ENFERMERA')")
     public ResponseEntity<?> listarMedicosActivos() {
         try {
             List<UsuarioResponseDTO> medicos = authService.listarUsuarios("MEDICO");

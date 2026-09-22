@@ -6,7 +6,6 @@ services:
     image: postgres:15-alpine
     container_name: rednorte-db-postgre
     environment:
-      # Toma los valores del .env, o usa los valores por defecto (después del :-) si falla
       POSTGRES_DB: ${DB_NAME:-postgres}
       POSTGRES_USER: ${DB_USER:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-admin}
@@ -15,7 +14,7 @@ services:
     networks:
       - rednorte-network
     volumes:
-      - pgdata:/var/lib/postgresql/data # Guarda los datos si se apaga el contenedor
+      - pgdata:/var/lib/postgresql/data
 
   # Componente 2: Base de Datos Secundaria (MySQL)
   db-mysql:
@@ -29,7 +28,27 @@ services:
     networks:
       - rednorte-network
 
-  # Componente 3: Tu Backend (Spring Boot)
+  # Componente 3: Cola de Mensajes (RabbitMQ + Management Web UI)
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: rednorte-rabbitmq
+    ports:
+      - "5672:5672"    # AMQP Protocol Port
+      - "15672:15672"  # Management Web UI (http://localhost:15672)
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - rednorte-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Componente 4: Tu Backend (Spring Boot)
   backend:
     build: .
     container_name: rednorte-backend
@@ -38,12 +57,17 @@ services:
     depends_on:
       - db-postgre
       - db-mysql
+      - rabbitmq
     environment:
       - DB_HOST=db-postgre
       - DB_PORT=5432
       - DB_NAME=${DB_NAME:-postgres}
       - DB_USER=${DB_USER:-postgres}
       - DB_PASSWORD=${DB_PASSWORD:-admin}
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - SPRING_RABBITMQ_PORT=5672
+      - SPRING_RABBITMQ_USERNAME=guest
+      - SPRING_RABBITMQ_PASSWORD=guest
       - SPRING_PROFILES_ACTIVE=test
     networks:
       - rednorte-network
@@ -54,3 +78,4 @@ networks:
 
 volumes:
   pgdata:
+  rabbitmq_data:

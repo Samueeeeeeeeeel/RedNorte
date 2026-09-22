@@ -10,6 +10,9 @@ import cl.duoc.rednorte.auth_service.repository.UsuarioRepository;
 import cl.duoc.rednorte.auth_service.security.JwtTokenProvider;
 import cl.duoc.rednorte.paciente.model.Paciente;
 import cl.duoc.rednorte.paciente.repository.PacienteRepository;
+import cl.duoc.rednorte.service.FirebaseEventPublisher;
+import cl.duoc.rednorte.triage.model.ListaEspera;
+import cl.duoc.rednorte.triage.repository.ListaEsperaRepository;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -49,6 +52,12 @@ public class AuthService {
 
     @Autowired
     private JwtTokenProvider jwtTokenProvider;
+
+    @Autowired
+    private FirebaseEventPublisher firebaseEventPublisher;
+
+    @Autowired
+    private ListaEsperaRepository listaEsperaRepository;
 
     // Autentica al usuario (por email o RUT) y genera su token JWT
     public LoginResponseDTO login(LoginRequestDTO request) {
@@ -154,6 +163,20 @@ public class AuthService {
         }
         
         pacienteRepository.save(paciente);
+
+        // Ingresar automáticamente a la lista de espera de Triage
+        ListaEspera itemTriage = ListaEspera.builder()
+                .paciente(paciente)
+                .especialidad("Medicina General")
+                .nivelUrgencia("MEDIA") // Urgencia por defecto para evaluación de enfermería
+                .estado("PENDIENTE")
+                .motivoConsulta("Ingreso por registro en Admisión")
+                .fechaIngreso(java.time.LocalDateTime.now())
+                .build();
+        listaEsperaRepository.save(itemTriage);
+
+        // Notificar que se agregó un nuevo paciente para que las Enfermeras lo vean en su Dashboard
+        firebaseEventPublisher.publishTriageUpdate();
 
         return "Paciente registrado exitosamente con ID: " + usuarioGuardado.getIdUsuario();
     }

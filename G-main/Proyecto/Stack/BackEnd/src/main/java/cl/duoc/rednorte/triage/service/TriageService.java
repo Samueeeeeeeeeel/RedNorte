@@ -31,6 +31,9 @@ public class TriageService {
     @Autowired
     private UsuarioRepository usuarioRepository;
 
+    @Autowired
+    private cl.duoc.rednorte.service.FirebaseEventPublisher firebaseEventPublisher;
+
     @Transactional
     public ListaEsperaResponseDTO ingresarPaciente(IngresoTriageDTO dto) {
         Usuario usuario = usuarioRepository.findByRut(dto.getRutPaciente().trim())
@@ -59,11 +62,28 @@ public class TriageService {
                 .build();
 
         ListaEspera guardado = listaEsperaRepository.save(item);
+        firebaseEventPublisher.publishTriageUpdate();
         return mapToResponseDTO(guardado);
     }
 
     public List<ListaEsperaResponseDTO> listarActivosPriorizados() {
         return listaEsperaRepository.findActivosOrdenadosPorPrioridad()
+                .stream()
+                .map(this::mapToResponseDTO)
+                .collect(Collectors.toList());
+    }
+
+    // Solo PENDIENTE — para la enfermera: pacientes ingresados por admisión aún sin evaluar
+    public List<ListaEsperaResponseDTO> listarPendientesParaEnfermera() {
+        return listaEsperaRepository.findPendientesParaEnfermera()
+                .stream()
+                .map(this::mapToResponseDTO)
+                .collect(Collectors.toList());
+    }
+
+    // EN_EVALUACION + EN_ATENCION — para el médico: lista de espera asignada
+    public List<ListaEsperaResponseDTO> listarListaEsperaParaMedico() {
+        return listaEsperaRepository.findListaEsperaParaMedico()
                 .stream()
                 .map(this::mapToResponseDTO)
                 .collect(Collectors.toList());
@@ -101,6 +121,7 @@ public class TriageService {
         }
 
         ListaEspera guardado = listaEsperaRepository.save(item);
+        firebaseEventPublisher.publishTriageUpdate();
         return mapToResponseDTO(guardado);
     }
 
@@ -128,6 +149,36 @@ public class TriageService {
         }
 
         ListaEspera guardado = listaEsperaRepository.save(item);
+        firebaseEventPublisher.publishTriageUpdate();
+        return mapToResponseDTO(guardado);
+    }
+
+    @Transactional
+    public ListaEsperaResponseDTO clasificarTriage(Long idListaEspera, String nivelUrgencia, String medicoTratante, String observaciones) {
+        ListaEspera item = listaEsperaRepository.findById(idListaEspera)
+                .orElseThrow(() -> new RuntimeException("Registro de lista de espera no encontrado"));
+
+        // Solo se puede clasificar si está PENDIENTE
+        if (!"PENDIENTE".equalsIgnoreCase(item.getEstado())) {
+            throw new RuntimeException("Solo se puede clasificar un paciente en estado PENDIENTE");
+        }
+
+        String urgenciaNormalizada = nivelUrgencia != null ? nivelUrgencia.toUpperCase().trim() : "MEDIA";
+        if (!List.of("ALTA", "MEDIA", "BAJA").contains(urgenciaNormalizada)) {
+            urgenciaNormalizada = "MEDIA";
+        }
+
+        item.setNivelUrgencia(urgenciaNormalizada);
+        item.setEstado("EN_EVALUACION"); // La enfermera clasificó y derivó al médico
+        if (medicoTratante != null && !medicoTratante.isBlank()) {
+            item.setMedicoTratante(medicoTratante.trim());
+        }
+        if (observaciones != null && !observaciones.isBlank()) {
+            item.setObservaciones(observaciones.trim());
+        }
+
+        ListaEspera guardado = listaEsperaRepository.save(item);
+        firebaseEventPublisher.publishTriageUpdate();
         return mapToResponseDTO(guardado);
     }
 

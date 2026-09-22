@@ -22,9 +22,9 @@ public class TriageController {
     @Autowired
     private TriageService triageService;
 
-    // Ingresar paciente al proceso de Triage / Lista de Espera (Exclusivo Admisión y Médicos)
+    // Ingresar paciente al proceso de Triage / Lista de Espera (Exclusivo Admisión)
     @PostMapping("/ingreso")
-    @PreAuthorize("hasAnyAuthority('ROLE_MEDICO', 'ROLE_ADMISION', 'MEDICO', 'ADMISION', 'Admisión', 'Médico')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMISION', 'ADMISION', 'Admisión')")
     public ResponseEntity<?> ingresarPaciente(@Valid @RequestBody IngresoTriageDTO request) {
         try {
             ListaEsperaResponseDTO response = triageService.ingresarPaciente(request);
@@ -39,7 +39,7 @@ public class TriageController {
 
     // Listar pacientes en espera y en atención ordenados por prioridad de urgencia (Asistencial)
     @GetMapping("/activos")
-    @PreAuthorize("hasAnyAuthority('ROLE_MEDICO', 'ROLE_ADMISION', 'MEDICO', 'ADMISION', 'Admisión', 'Médico')")
+    @PreAuthorize("hasAnyAuthority('ROLE_MEDICO', 'ROLE_ADMISION', 'ROLE_ENFERMERA', 'MEDICO', 'ADMISION', 'ENFERMERA', 'Admisión', 'Médico', 'Enfermera')")
     public ResponseEntity<?> listarActivos() {
         try {
             List<ListaEsperaResponseDTO> lista = triageService.listarActivosPriorizados();
@@ -52,9 +52,39 @@ public class TriageController {
         }
     }
 
+    // Lista exclusiva de enfermera: pacientes PENDIENTE ingresados por Admisión
+    @GetMapping("/enfermera/pendientes")
+    @PreAuthorize("hasAnyAuthority('ROLE_ENFERMERA', 'ENFERMERA', 'Enfermera')")
+    public ResponseEntity<?> listarPendientesEnfermera() {
+        try {
+            List<ListaEsperaResponseDTO> lista = triageService.listarPendientesParaEnfermera();
+            return ResponseEntity.ok(lista);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
+                    "error", "Error al listar pacientes pendientes para enfermera",
+                    "mensaje", e.getMessage() != null ? e.getMessage() : "Error desconocido"
+            ));
+        }
+    }
+
+    // Lista exclusiva del médico: pacientes EN_EVALUACION + EN_ATENCION (derivados por enfermera)
+    @GetMapping("/medico/lista-espera")
+    @PreAuthorize("hasAnyAuthority('ROLE_MEDICO', 'MEDICO', 'Médico')")
+    public ResponseEntity<?> listarListaEsperaMedico() {
+        try {
+            List<ListaEsperaResponseDTO> lista = triageService.listarListaEsperaParaMedico();
+            return ResponseEntity.ok(lista);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
+                    "error", "Error al listar lista de espera del médico",
+                    "mensaje", e.getMessage() != null ? e.getMessage() : "Error desconocido"
+            ));
+        }
+    }
+
     // Listar historial completo de ingresos a Triage
     @GetMapping("/todos")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ADMISION', 'ADMIN', 'MEDICO', 'ADMISION', 'Admisión', 'Administrador', 'Médico')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ADMISION', 'ROLE_ENFERMERA', 'ADMIN', 'MEDICO', 'ADMISION', 'ENFERMERA', 'Admisión', 'Administrador', 'Médico', 'Enfermera')")
     public ResponseEntity<?> listarTodos() {
         try {
             List<ListaEsperaResponseDTO> lista = triageService.listarTodos();
@@ -69,7 +99,7 @@ public class TriageController {
 
     // Listar historial de atenciones de un paciente específico por RUT
     @GetMapping("/paciente/rut/{rut}")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ADMISION', 'ADMIN', 'MEDICO', 'ADMISION', 'Admisión', 'Administrador', 'Médico')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ADMISION', 'ROLE_ENFERMERA', 'ADMIN', 'MEDICO', 'ADMISION', 'ENFERMERA', 'Admisión', 'Administrador', 'Médico', 'Enfermera')")
     public ResponseEntity<?> listarPorPaciente(@PathVariable String rut) {
         try {
             List<ListaEsperaResponseDTO> lista = triageService.listarPorRutPaciente(rut);
@@ -114,7 +144,7 @@ public class TriageController {
 
     // Reporte consolidado y estadísticas por pantalla
     @GetMapping("/reportes")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ADMISION', 'ADMIN', 'MEDICO', 'ADMISION', 'Admisión', 'Administrador')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ADMISION', 'ROLE_ENFERMERA', 'ADMIN', 'MEDICO', 'ADMISION', 'ENFERMERA', 'Admisión', 'Administrador')")
     public ResponseEntity<?> obtenerReportes() {
         try {
             ReporteEstadisticasDTO reportes = triageService.obtenerReportesEstadisticos();
@@ -122,6 +152,24 @@ public class TriageController {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
                     "error", "Error al obtener estadísticas de reporte",
+                    "mensaje", e.getMessage() != null ? e.getMessage() : "Error desconocido"
+            ));
+        }
+    }
+
+    // Clasificar triage y derivar al médico (Exclusivo Enfermera / TENS)
+    @PatchMapping("/{id}/clasificar")
+    @PreAuthorize("hasAnyAuthority('ROLE_ENFERMERA', 'ENFERMERA', 'Enfermera')")
+    public ResponseEntity<?> clasificarTriage(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        try {
+            String nivelUrgencia   = body.getOrDefault("nivelUrgencia", "MEDIA");
+            String medicoTratante  = body.getOrDefault("medicoTratante", null);
+            String observaciones   = body.getOrDefault("observaciones", null);
+            ListaEsperaResponseDTO response = triageService.clasificarTriage(id, nivelUrgencia, medicoTratante, observaciones);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
+                    "error", "Error al clasificar triage",
                     "mensaje", e.getMessage() != null ? e.getMessage() : "Error desconocido"
             ));
         }

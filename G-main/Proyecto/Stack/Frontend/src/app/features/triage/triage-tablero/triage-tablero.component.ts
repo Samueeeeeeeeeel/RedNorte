@@ -26,6 +26,7 @@ export class TriageTableroComponent implements OnChanges {
   @Output() onIngresarTriage = new EventEmitter<any>();
   @Output() onIniciarAtencion = new EventEmitter<any>();
   @Output() onDarAlta = new EventEmitter<{ item: any, diagnostico: string, observaciones?: string }>();
+  @Output() onClasificarTriage = new EventEmitter<{ idListaEspera: number; nivelUrgencia: string; medicoTratante?: string; observaciones?: string }>();
 
   filtroUrgenciaTriage: string = 'TODAS';
   busquedaTriage: string = '';
@@ -34,6 +35,15 @@ export class TriageTableroComponent implements OnChanges {
   modalTriageAbierto: boolean = false;
   modalAltaAbierto: boolean = false;
   itemSeleccionadoAlta: any = null;
+
+  // Modal Clasificacion Enfermera
+  modalClasificarAbierto: boolean = false;
+  itemClasificar: any = null;
+  formaClasificar = {
+    nivelUrgencia: 'MEDIA',
+    medicoTratante: '',
+    observaciones: ''
+  };
 
   // Formulario de Ingreso a Triage Renovado (DAU / Triage)
   busquedaPacienteIngreso: string = '';
@@ -86,33 +96,22 @@ export class TriageTableroComponent implements OnChanges {
 
   constructor(public catalogoService: CatalogoClinicoService) {}
 
-  get triageFiltrado() {
-    const nombreMedicoConectado = (this.nombreUsuarioActual || localStorage.getItem('nombre_usuario') || '').trim().toLowerCase();
+  get esEnfermera(): boolean {
+    return this.rolActual === 'Enfermera' || this.rolActual === 'ENFERMERA' || this.rolActual === 'ROLE_ENFERMERA';
+  }
 
+  get esMedico(): boolean {
+    return this.rolActual === 'Médico' || this.rolActual === 'MEDICO' || this.rolActual === 'ROLE_MEDICO';
+  }
+
+  get triageFiltrado() {
     return this.listaTriage.filter(item => {
       const cumpleUrgencia = this.filtroUrgenciaTriage === 'TODAS' || item.nivelUrgencia === this.filtroUrgenciaTriage;
       const cumpleBusqueda = !this.busquedaTriage.trim() || 
         item.nombrePaciente?.toLowerCase().includes(this.busquedaTriage.toLowerCase()) ||
         item.rutPaciente?.toLowerCase().includes(this.busquedaTriage.toLowerCase()) ||
         item.especialidad?.toLowerCase().includes(this.busquedaTriage.toLowerCase());
-
-      // ── Regla de Privacidad / Asignación Exclusiva de Médico ──
-      let cumpleVisibilidadMedico = true;
-      if (this.rolActual === 'Médico' && nombreMedicoConectado) {
-        const medicoAsignado = (item.medicoTratante || '').trim();
-        const esPoolGeneral = !medicoAsignado || 
-          medicoAsignado.toLowerCase().includes('turno') || 
-          medicoAsignado.toLowerCase().includes('sin asignar') ||
-          medicoAsignado.toLowerCase().includes('sin preferencia');
-
-        if (!esPoolGeneral) {
-          // Si el paciente solicitó un médico en específico, solo es visible si coincide con el médico conectado
-          const asignadoLower = medicoAsignado.toLowerCase();
-          cumpleVisibilidadMedico = asignadoLower.includes(nombreMedicoConectado) || nombreMedicoConectado.includes(asignadoLower);
-        }
-      }
-
-      return cumpleUrgencia && cumpleBusqueda && cumpleVisibilidadMedico;
+      return cumpleUrgencia && cumpleBusqueda;
     });
   }
 
@@ -371,5 +370,33 @@ export class TriageTableroComponent implements OnChanges {
       observaciones: observacionesCompletas.trim()
     });
     this.cerrarModalAlta();
+  }
+
+  // ── Modal Clasificación de Enfermera ──────────────────────────────
+  abrirModalClasificar(item: any) {
+    this.itemClasificar = item;
+    this.formaClasificar = {
+      nivelUrgencia: item.nivelUrgencia || 'MEDIA',
+      medicoTratante: item.medicoTratante || '',
+      observaciones: ''
+    };
+    this.modalClasificarAbierto = true;
+  }
+
+  cerrarModalClasificar() {
+    this.modalClasificarAbierto = false;
+    this.itemClasificar = null;
+    this.formaClasificar = { nivelUrgencia: 'MEDIA', medicoTratante: '', observaciones: '' };
+  }
+
+  submitClasificar() {
+    if (!this.itemClasificar) return;
+    this.onClasificarTriage.emit({
+      idListaEspera: this.itemClasificar.idListaEspera,
+      nivelUrgencia: this.formaClasificar.nivelUrgencia,
+      medicoTratante: this.formaClasificar.medicoTratante || undefined,
+      observaciones: this.formaClasificar.observaciones || undefined
+    });
+    this.cerrarModalClasificar();
   }
 }

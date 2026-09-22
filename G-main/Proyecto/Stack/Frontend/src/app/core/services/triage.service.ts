@@ -43,4 +43,19 @@ export class TriageService {
   obtenerReportes(): Observable<any> {
     return this.http.get<any>(`${this.baseUrl}/reportes`, this.getHttpOptions());
   }
+
+  // Lista exclusiva para la enfermera: pacientes PENDIENTE ingresados por Admisión
+  obtenerPendientesEnfermera(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/enfermera/pendientes`, this.getHttpOptions());
+  }
+
+  // Lista exclusiva para el médico: pacientes EN_EVALUACION + EN_ATENCION derivados por enfermera
+  obtenerListaEsperaMedico(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/medico/lista-espera`, this.getHttpOptions());
+  }
+
+  // Enfermera clasifica la urgencia y deriva el paciente al médico
+  clasificarTriage(idListaEspera: number, payload: { nivelUrgencia: string; medicoTratante?: string; observaciones?: string }): Observable<any> {
+    return this.http.patch<any>(`${this.baseUrl}/${idListaEspera}/clasificar`, payload, this.getHttpOptions());
+  }
 }
