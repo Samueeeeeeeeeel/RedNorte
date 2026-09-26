@@ -268,25 +268,17 @@
         <!-- 3. Especialidad y Asignación de Médico -->
         <div class="form-section-box mt-3">
           <label class="form-section-title">3. Especialidad y Asignación Médica:</label>
+          <!-- Se removió Especialidad Requerida para que la decida la enfermera -->
           <div class="two-cols-grid">
-            <div class="form-col">
-              <label class="form-sublabel">Especialidad Requerida:</label>
-              <select class="modal-input" [(ngModel)]="nuevoIngresoTriage.especialidad" (change)="alCambiarEspecialidad()">
-                @for (esp of catalogoService.especialidadesMedicas; track esp) {
-                  <option [value]="esp">{{ esp }}</option>
-                }
-              </select>
-            </div>
-
-            <div class="form-col">
-              <label class="form-sublabel">Médico Solicitado / Asignado (Opcional):</label>
-              <select class="modal-input" [(ngModel)]="medicoSolicitadoSeleccionado" (change)="alCambiarMedicoSolicitado()">
-                <option value="">Médico de Turno / Sin preferencia</option>
-                @for (m of medicosFiltradosPorEspecialidad; track m.idUsuario) {
-                  <option [value]="m.nombre">{{ m.nombre }} — {{ m.especialidad || 'Medicina General' }}</option>
-                }
-              </select>
-            </div>
+              <div class="form-col">
+                <label class="form-sublabel">Médico Asignado (Obligatorio para Triage):</label>
+                <select class="modal-input" [(ngModel)]="medicoSolicitadoSeleccionado" (change)="alCambiarMedicoSolicitado()">
+                  <option value="" disabled selected>Seleccione el médico a derivar...</option>
+                  @for (m of medicosFiltradosPorEspecialidad; track m.idUsuario) {
+                    <option [value]="m.nombre">{{ m.nombre }} — {{ m.especialidad || 'Medicina General' }}</option>
+                  }
+                </select>
+              </div>
           </div>
         </div>
 
@@ -547,15 +539,28 @@
 
         <!-- Asignar médico -->
         <div class="form-section-box mt-3">
-          <label class="form-section-title">3. Derivar al Médico (opcional):</label>
-          <select class="modal-input" [(ngModel)]="formaClasificar.medicoTratante">
-            <option value="">Cualquier médico disponible</option>
-            @for (medico of medicos; track medico.idUsuario) {
-              @if (medico.estado) {
-                <option [value]="medico.nombre">{{ medico.nombre }} — {{ medico.especialidad }}</option>
-              }
-            }
-          </select>
+          <label class="form-section-title">3. Derivar al Médico (Obligatorio):</label>
+          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 10px;">
+            <div>
+              <label style="font-size: 11px; font-weight: bold; color: #64748b;">Especialidad Requerida:</label>
+              <select class="modal-input" [(ngModel)]="formaClasificar.especialidad" (change)="formaClasificar.medicoTratante = ''">
+                @for (esp of catalogoService.especialidadesMedicas; track esp) {
+                  <option [value]="esp">{{ esp }}</option>
+                }
+              </select>
+            </div>
+            <div>
+              <label style="font-size: 11px; font-weight: bold; color: #64748b;">Médico Asignado:</label>
+              <select class="modal-input" [(ngModel)]="formaClasificar.medicoTratante">
+                <option value="" disabled selected>Seleccione el médico...</option>
+                @for (medico of medicosFiltradosPorEspecialidadClasificacion; track medico.idUsuario) {
+                  @if (medico.estado) {
+                    <option [value]="medico.nombre">{{ medico.nombre }}</option>
+                  }
+                }
+              </select>
+            </div>
+          </div>
         </div>
 
         <!-- Observaciones de enfermería -->
@@ -568,7 +573,7 @@
 
       <div class="modal-footer">
         <button class="btn-cancel" (click)="cerrarModalClasificar()">Cancelar</button>
-        <button class="btn-attend" (click)="submitClasificar()">
+        <button class="btn-attend" (click)="submitClasificar()" [disabled]="!formaClasificar.medicoTratante">
           📬 Derivar a Médico / Encolar Ticket
         </button>
       </div>

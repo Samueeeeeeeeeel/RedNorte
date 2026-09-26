@@ -193,7 +193,7 @@ public class TriageService {
     }
 
     @Transactional
-    public ListaEsperaResponseDTO clasificarTriage(Long idListaEspera, String nivelUrgencia, String medicoTratante, String observaciones) {
+    public ListaEsperaResponseDTO clasificarTriage(Long idListaEspera, String nivelUrgencia, String medicoTratante, String observaciones, String especialidad) {
         ListaEspera item = listaEsperaRepository.findById(idListaEspera)
                 .orElseThrow(() -> new RuntimeException("Registro de lista de espera no encontrado"));
 
@@ -216,6 +216,9 @@ public class TriageService {
         }
         if (observaciones != null && !observaciones.isBlank()) {
             item.setObservaciones(observaciones.trim());
+        }
+        if (especialidad != null && !especialidad.isBlank()) {
+            item.setEspecialidad(especialidad.trim());
         }
 
         ListaEspera guardado = listaEsperaRepository.save(item);

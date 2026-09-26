@@ -55,7 +55,7 @@ export class TriageService {
   }
 
   // Enfermera clasifica la urgencia y deriva el paciente al médico
-  clasificarTriage(idListaEspera: number, payload: { nivelUrgencia: string; medicoTratante?: string; observaciones?: string }): Observable<any> {
+  clasificarTriage(idListaEspera: number, payload: { nivelUrgencia: string; medicoTratante?: string; observaciones?: string; especialidad?: string }): Observable<any> {
     return this.http.patch<any>(`${this.baseUrl}/${idListaEspera}/clasificar`, payload, this.getHttpOptions());
   }
 }

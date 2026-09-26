@@ -154,7 +154,7 @@
       <!-- Previsión (Solo Pacientes) -->
       @if (tipoUsuario === 'PACIENTE') {
       <div class="form-group">
-        <label>Previsión de Salud Normalizada</label>
+        <label>Previsión de salud</label>
         <select name="prevision" [(ngModel)]="nuevoUsuario.prevision" required #previsionInput="ngModel"
           [ngClass]="{'has-error': (previsionInput.invalid && previsionInput.touched) || erroresRegistro['prevision']}">
           <option value="" disabled selected>Seleccione previsión...</option>
@@ -169,7 +169,7 @@
 
       <!-- Sexo Registral (Solo Pacientes) -->
       <div class="form-group">
-        <label>Sexo Registral (Cédula de Identidad)</label>
+        <label>Sexo</label>
         <select name="sexoBiologico" [(ngModel)]="nuevoUsuario.sexoBiologico" required>
           @for (gen of catalogoService.generosOpciones; track gen.valor) {
             <option [value]="gen.valor">{{ gen.label }}</option>

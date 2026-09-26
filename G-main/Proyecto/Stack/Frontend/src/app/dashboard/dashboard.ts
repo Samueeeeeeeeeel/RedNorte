@@ -524,11 +524,32 @@ export class Dashboard implements OnInit {
       this.registroEnProceso = false;
       this.cdr.markForCheck();
     })).subscribe({
-      next: (resp) => {
+      next: (resp: any) => {
         console.log('[REGISTRO] SUCCESS Paciente:', resp);
-        this.mostrarExito('¡Paciente registrado con éxito y habilitado en Firebase Authentication!');
+        // Ingresar automáticamente a la Lista de Espera de Triage
+        const idPaciente = resp?.idUsuario || resp?.id || null;
+        const datosIngreso: any = {
+          rutPaciente: data.rut,
+          nombrePaciente: data.nombre,
+          nivelUrgencia: 'MEDIA',
+          motivoConsulta: 'Ingreso desde Admisión',
+          observaciones: ''
+        };
+        if (idPaciente) datosIngreso.idPaciente = idPaciente;
+
+        this.triageService.ingresarTriage(datosIngreso).subscribe({
+          next: () => {
+            console.log('[REGISTRO] Paciente ingresado automáticamente a Triage.');
+            this.cargarTriage();
+          },
+          error: (err: any) => {
+            console.warn('[REGISTRO] No se pudo ingresar automáticamente al Triage:', err);
+          }
+        });
+
+        this.mostrarExito('¡Paciente registrado y agregado automáticamente a la Lista de Espera!');
         this.cargarPacientes();
-        this.vistaActual = 'listado';
+        this.vistaActual = 'triage';
         this.cdr.markForCheck();
       },
       error: (err) => {
@@ -576,11 +597,12 @@ export class Dashboard implements OnInit {
   }
 
   // La enfermera clasifica la urgencia y deriva el paciente al médico
-  clasificarTriage(evento: { idListaEspera: number; nivelUrgencia: string; medicoTratante?: string; observaciones?: string }) {
+  clasificarTriage(evento: { idListaEspera: number; nivelUrgencia: string; medicoTratante?: string; observaciones?: string; especialidad?: string }) {
     this.triageService.clasificarTriage(evento.idListaEspera, {
       nivelUrgencia: evento.nivelUrgencia,
       medicoTratante: evento.medicoTratante,
-      observaciones: evento.observaciones
+      observaciones: evento.observaciones,
+      especialidad: evento.especialidad
     }).subscribe({
       next: () => {
         this.mostrarExito('Paciente clasificado y derivado al médico exitosamente.');

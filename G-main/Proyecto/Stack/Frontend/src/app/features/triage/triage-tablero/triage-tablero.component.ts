@@ -26,7 +26,7 @@ export class TriageTableroComponent implements OnChanges {
   @Output() onIngresarTriage = new EventEmitter<any>();
   @Output() onIniciarAtencion = new EventEmitter<any>();
   @Output() onDarAlta = new EventEmitter<{ item: any, diagnostico: string, observaciones?: string }>();
-  @Output() onClasificarTriage = new EventEmitter<{ idListaEspera: number; nivelUrgencia: string; medicoTratante?: string; observaciones?: string }>();
+  @Output() onClasificarTriage = new EventEmitter<{ idListaEspera: number; nivelUrgencia: string; medicoTratante?: string; observaciones?: string; especialidad?: string }>();
 
   filtroUrgenciaTriage: string = 'TODAS';
   busquedaTriage: string = '';
@@ -40,6 +40,7 @@ export class TriageTableroComponent implements OnChanges {
   modalClasificarAbierto: boolean = false;
   itemClasificar: any = null;
   formaClasificar = {
+    especialidad: 'Medicina General',
     nivelUrgencia: 'MEDIA',
     escalaTriage: 'C2',
     presionArterial: '',
@@ -116,13 +117,39 @@ export class TriageTableroComponent implements OnChanges {
         item.nombrePaciente?.toLowerCase().includes(this.busquedaTriage.toLowerCase()) ||
         item.rutPaciente?.toLowerCase().includes(this.busquedaTriage.toLowerCase()) ||
         item.especialidad?.toLowerCase().includes(this.busquedaTriage.toLowerCase());
-      return cumpleUrgencia && cumpleBusqueda;
+        
+      let cumpleMedico = true;
+      if (this.rolActual === 'Médico' || this.rolActual === 'MEDICO') {
+        const nombreMedico = (this.nombreUsuarioActual || localStorage.getItem('nombre_usuario') || '').trim().toLowerCase();
+        const medicoAsignado = (item.medicoTratante || '').trim().toLowerCase();
+        
+        // Si no hay médico asignado o no coincide exactamente, no se muestra a este médico.
+        if (!medicoAsignado || (!medicoAsignado.includes(nombreMedico) && !nombreMedico.includes(medicoAsignado))) {
+          cumpleMedico = false;
+        }
+      }
+
+      return cumpleUrgencia && cumpleBusqueda && cumpleMedico;
     });
   }
 
   // ── Filtro Inteligente de Médicos (Soporte Multi-Especialidad) ───
   get medicosFiltradosPorEspecialidad() {
     const esp = this.nuevoIngresoTriage.especialidad;
+    if (!this.medicos || this.medicos.length === 0) return [];
+    return this.medicos.filter(m => {
+      if (!m.estado) return false;
+      if (!esp) return true;
+      const especialidades = (m.especialidad || 'Medicina General')
+        .split(',')
+        .map((s: string) => s.trim().toLowerCase());
+      return especialidades.includes(esp.toLowerCase());
+    });
+  }
+
+  // Filtro de médicos para la ventana de Clasificación (Enfermera)
+  get medicosFiltradosPorEspecialidadClasificacion() {
+    const esp = this.formaClasificar?.especialidad || 'Medicina General';
     if (!this.medicos || this.medicos.length === 0) return [];
     return this.medicos.filter(m => {
       if (!m.estado) return false;
@@ -381,6 +408,7 @@ export class TriageTableroComponent implements OnChanges {
   abrirModalClasificar(item: any) {
     this.itemClasificar = item;
     this.formaClasificar = {
+      especialidad: item.especialidad || 'Medicina General',
       nivelUrgencia: item.nivelUrgencia || 'MEDIA',
       escalaTriage: item.escalaTriage || 'C2',
       presionArterial: item.presionArterial || '',
@@ -397,6 +425,7 @@ export class TriageTableroComponent implements OnChanges {
     this.modalClasificarAbierto = false;
     this.itemClasificar = null;
     this.formaClasificar = {
+      especialidad: 'Medicina General',
       nivelUrgencia: 'MEDIA',
       escalaTriage: 'C2',
       presionArterial: '',
@@ -429,8 +458,9 @@ export class TriageTableroComponent implements OnChanges {
     this.onClasificarTriage.emit({
       idListaEspera: this.itemClasificar.idListaEspera,
       nivelUrgencia: this.formaClasificar.nivelUrgencia,
-      medicoTratante: this.formaClasificar.medicoTratante || undefined,
-      observaciones: observacionesFinal || undefined
+      medicoTratante: this.formaClasificar.medicoTratante,
+      observaciones: observacionesFinal || undefined,
+      especialidad: this.formaClasificar.especialidad
     });
     this.cerrarModalClasificar();
   }

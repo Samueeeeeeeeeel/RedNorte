@@ -165,7 +165,8 @@ public class TriageController {
             String nivelUrgencia   = body.getOrDefault("nivelUrgencia", "MEDIA");
             String medicoTratante  = body.getOrDefault("medicoTratante", null);
             String observaciones   = body.getOrDefault("observaciones", null);
-            ListaEsperaResponseDTO response = triageService.clasificarTriage(id, nivelUrgencia, medicoTratante, observaciones);
+            String especialidad    = body.getOrDefault("especialidad", null);
+            ListaEsperaResponseDTO response = triageService.clasificarTriage(id, nivelUrgencia, medicoTratante, observaciones, especialidad);
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(

@@ -13,7 +13,7 @@ public class IngresoTriageDTO {
     @NotBlank(message = "El RUT del paciente es obligatorio")
     private String rutPaciente;
 
-    @NotBlank(message = "La especialidad es obligatoria")
+    // Especialidad es opcional en el ingreso; la asigna la enfermera durante la clasificación
     private String especialidad;
 
     @NotBlank(message = "El nivel de urgencia es obligatorio (ALTA, MEDIA, BAJA)")

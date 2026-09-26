@@ -24,7 +24,7 @@ services:
       MYSQL_DATABASE: rednorte_logs
       MYSQL_ROOT_PASSWORD: rootpassword
     ports:
-      - "3306:3306"
+      - "3307:3306"
     networks:
       - rednorte-network
 
