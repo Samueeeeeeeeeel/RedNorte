@@ -18,6 +18,12 @@
         }
 
         @if (!modoEdicion) {
+          @if (rolActual === 'Administrador') {
+            <button class="btn-rectify-action" (click)="abrirModalRectificar()">
+              <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+              Rectificar Identidad
+            </button>
+          }
           @if (rolActual === 'Médico' || rolActual === 'Administrador' || rolActual === 'Admisión') {
             <button class="btn-edit-action" (click)="activarEdicion()">
               <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
@@ -640,5 +646,78 @@
       </div>
     }
   </div>
+
+  <!-- Modal: Rectificación Legal de Identidad (Solo Administrador) -->
+  @if (mostrarModalRectificar) {
+    <div class="modal-backdrop" (click)="cerrarModalRectificar()">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="modal-title-box">
+            <div class="modal-icon-shield">
+              <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2" fill="none"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            </div>
+            <div>
+              <h3>Rectificación Legal de Identidad</h3>
+              <span class="modal-subtitle">Modificación con trazabilidad inmutable y evento AMQP en clúster RabbitMQ</span>
+            </div>
+          </div>
+          <button type="button" class="btn-close-modal" (click)="cerrarModalRectificar()">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="alert-audit-notice">
+            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+            <div>
+              <strong>Control de Auditoría Hospitalaria (Ley 20.584):</strong>
+              <p>Esta acción registrará el nombre anterior, nuevo nombre, identificador de usuario y motivo en la cola <code>queue.auditoria.logs</code>.</p>
+            </div>
+          </div>
+
+          <div class="form-group mt-3">
+            <label class="form-label">RUT del Paciente (Inmutable):</label>
+            <input type="text" class="form-control-disabled" [value]="paciente.rut" disabled>
+          </div>
+
+          <div class="form-group mt-3">
+            <label class="form-label">Nuevo Nombre Completo <span class="required">*</span>:</label>
+            <input type="text" class="form-control" [(ngModel)]="nuevoNombreRectificar" placeholder="Ej: Juan Carlos Pérez González" [disabled]="guardandoRectificacion">
+          </div>
+
+          <div class="form-group mt-3">
+            <label class="form-label">Motivo Legal / Médico de la Rectificación <span class="required">*</span>:</label>
+            <textarea class="form-control" rows="3" [(ngModel)]="motivoRectificar" placeholder="Indicar razón (ej: Rectificación registral según RUN 12.345.678-9 del Registro Civil, corrección tipográfica aprobada por SOME)..." [disabled]="guardandoRectificacion"></textarea>
+          </div>
+
+          @if (mensajeErrorRectificacion) {
+            <div class="error-banner mt-3">
+              <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+              <span>{{ mensajeErrorRectificacion }}</span>
+            </div>
+          }
+
+          @if (mensajeExitoRectificacion) {
+            <div class="success-banner mt-3">
+              <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+              <span>{{ mensajeExitoRectificacion }}</span>
+            </div>
+          }
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" (click)="cerrarModalRectificar()" [disabled]="guardandoRectificacion">
+            Cancelar
+          </button>
+          <button type="button" class="btn-confirm-rectify" (click)="ejecutarRectificacion()" [disabled]="guardandoRectificacion || !nuevoNombreRectificar.trim() || !motivoRectificar.trim()">
+            @if (guardandoRectificacion) {
+              <span class="spinner-inline"></span> Guardando & Auditando...
+            } @else {
+              <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+              Confirmar Rectificación
+            }
+          </button>
+        </div>
+      </div>
+    </div>
+  }
 </div>
 }

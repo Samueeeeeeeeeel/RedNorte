@@ -44,6 +44,24 @@
         <small>Rol Admisión (ROLE_ADMISION)</small>
       </div>
     </button>
+    <button type="button" class="tab-btn" [class.active]="tipoUsuario === 'ENFERMERA'" (click)="seleccionarTipo('ENFERMERA')">
+      <span class="tab-icon">
+        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none"><path d="M12 2v20M2 12h20"></path></svg>
+      </span>
+      <div class="tab-info">
+        <strong>Enfermería / TENS</strong>
+        <small>Rol Triage (ROLE_ENFERMERA)</small>
+      </div>
+    </button>
+    <button type="button" class="tab-btn" [class.active]="tipoUsuario === 'FARMACEUTICO'" (click)="seleccionarTipo('FARMACEUTICO')">
+      <span class="tab-icon">
+        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+      </span>
+      <div class="tab-info">
+        <strong>Químico Farmacéutico</strong>
+        <small>Farmacia (ROLE_FARMACEUTICO)</small>
+      </div>
+    </button>
   </div>
   }
 
@@ -62,6 +80,12 @@
       } @else if (tipoUsuario === 'MEDICO') {
         <strong>Alta de Profesional Médico (ROLE_MEDICO) • Firebase Authentication</strong>
         <p>Se creará la cuenta en Firebase Auth y base de datos clínica. El profesional podrá ingresar mediante el <strong>Login Único</strong> de RedNorte y acceder a fichas médicas, diagnósticos y triage.</p>
+      } @else if (tipoUsuario === 'ENFERMERA') {
+        <strong>Alta de Enfermero/a / TENS (ROLE_ENFERMERA) • Firebase Authentication</strong>
+        <p>Se creará la cuenta en Firebase Auth y base de datos clínica. El profesional podrá ingresar mediante el <strong>Login Único</strong> para categorizar pacientes en el <strong>Tablero de Triage Manchester</strong> y derivar a médicos.</p>
+      } @else if (tipoUsuario === 'FARMACEUTICO') {
+        <strong>Alta de Químico Farmacéutico (ROLE_FARMACEUTICO) • Firebase Authentication</strong>
+        <p>Se creará la cuenta en Firebase Auth y base de datos hospitalaria. El profesional podrá acceder al portal de <strong>Farmacia &amp; Bodega</strong> para gestionar picking de recetas AMQP, dispensación y control de inventario.</p>
       } @else {
         <strong>Alta de Personal de Admisión (ROLE_ADMISION) • Firebase Authentication</strong>
         <p>Se creará la cuenta en Firebase Auth y base de datos clínica. El funcionario podrá ingresar mediante el <strong>Login Único</strong> de RedNorte para gestionar admisión y lista de espera.</p>

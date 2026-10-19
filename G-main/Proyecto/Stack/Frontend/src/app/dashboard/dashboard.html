@@ -16,7 +16,17 @@
     </div>
 
     <nav class="sidebar-nav">
-      <!-- Módulo 1: Pacientes (CRUD) -->
+      <!-- Módulo Paciente: Mi Historial Clínico & Documentos Oficiales -->
+      @if (rolActual === 'Paciente') {
+      <a class="nav-item" [class.active]="vistaActual === 'paciente'"
+        (click)="cambiarVista('paciente')">
+        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+        Mis Atenciones &amp; Recetas
+      </a>
+      }
+
+      <!-- Módulo 1: Pacientes (CRUD) - Personal Asistencial y Administrativo -->
+      @if (rolActual !== 'Paciente') {
       <a class="nav-item" [class.active]="vistaActual === 'listado'"
         (click)="cambiarVista('listado')">
         <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor"
@@ -28,6 +38,7 @@
             d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
         Pacientes
       </a>
+      }
 
       <!-- Módulo 2: Proceso de Triage y Lista de Espera (Médico, Admisión y Enfermera) -->
       @if (rolActual === 'Médico' || rolActual === 'Admisión' || rolActual === 'Enfermera') {
@@ -47,6 +58,7 @@
       }
 
       <!-- Módulo 3: Reportes y Estadísticas Clínicas -->
+      @if (rolActual !== 'Paciente') {
       <a class="nav-item" [class.active]="vistaActual === 'reportes'"
         (click)="cambiarVista('reportes')">
         <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor"
@@ -56,6 +68,29 @@
             y2="14"></line></svg>
         Reportes Clínicos
       </a>
+      }
+
+      <!-- Módulo Farmacia & Bodega (Farmacia, Administrador, Médico, Enfermera) -->
+      @if (rolActual === 'Farmacia' || rolActual === 'Administrador' || rolActual === 'Médico' || rolActual === 'Enfermera') {
+      <a class="nav-item" [class.active]="vistaActual === 'farmacia'"
+        (click)="cambiarVista('farmacia')">
+        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2v20M2 12h20M7 7l10 10M17 7L7 17"></path>
+        </svg>
+        Farmacia &amp; Bodega
+      </a>
+      }
+
+      <!-- Módulo Bitácora Auditoría AMQP (Administrador, Médico, Enfermera) -->
+      @if (rolActual === 'Administrador' || rolActual === 'Médico' || rolActual === 'Enfermera') {
+      <a class="nav-item" [class.active]="vistaActual === 'auditoria'"
+        (click)="cambiarVista('auditoria')">
+        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+        </svg>
+        Auditoría AMQP
+      </a>
+      }
 
       <!-- Módulo 4: Nuevo Usuario (Administrador) / Nuevo Paciente (Admisión) -->
       @if (rolActual === 'Administrador' || rolActual === 'Admisión') {
@@ -198,6 +233,29 @@
                 }
               }
 
+              <!-- Sección Químicos Farmacéuticos (Solo Administrador) -->
+              @if (rolActual === 'Administrador' && resultados.farmaceuticos.length > 0) {
+                <div class="search-group-header">
+                  <span>Químicos Farmacéuticos ({{ resultados.farmaceuticos.length }})</span>
+                </div>
+                @for (f of resultados.farmaceuticos; track f.idUsuario || f.rut) {
+                  <button type="button" class="search-result-item" (mousedown)="seleccionarUsuarioBusqueda(f)">
+                    <div class="item-avatar-icon doctor">💊</div>
+                    <div class="item-info">
+                      <div class="item-title-row">
+                        <strong class="item-title">{{ f.nombre }}</strong>
+                        <span class="item-rut">{{ f.rut }}</span>
+                      </div>
+                      <div class="item-sub-row">
+                        <span class="badge-role doctor" style="background: rgba(8, 145, 178, 0.15); color: #0891b2; border-color: rgba(8, 145, 178, 0.3);">{{ f.especialidad || 'Farmacia Hospitalaria' }}</span>
+                        <span class="item-email">{{ f.email }}</span>
+                      </div>
+                    </div>
+                    <span class="item-action-hint">Gestionar →</span>
+                  </button>
+                }
+              }
+
               <!-- Estado Vacío -->
               @if (!tieneResultadosBusqueda()) {
                 <div class="search-empty-state">
@@ -209,11 +267,47 @@
         </div>
       </div>
 
-      <div class="user-profile">
-        <div class="avatar">{{ obtenerIniciales() }}</div>
-        <div class="user-details">
-          <span class="user-name">{{ obtenerNombreMostrar() }}</span>
-          <span class="role">{{ rolActual }}</span>
+      <div class="topbar-right">
+        <!-- Selector Rápido de Perspectiva (Superuser / Modo Auditor) -->
+        @if (esSuperuser) {
+          <div class="superuser-role-switcher" title="Modo Superuser: Cambia de perspectiva instantáneamente sin desloguearte">
+            <span class="switcher-label">
+              <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+              Modo:
+            </span>
+            <div class="switcher-pills">
+              <button type="button" class="pill-btn" [class.active]="rolActual === 'Administrador'" (click)="cambiarRolSuperuser('Administrador')">
+                👑 Admin
+              </button>
+              <button type="button" class="pill-btn" [class.active]="rolActual === 'Médico'" (click)="cambiarRolSuperuser('Médico')">
+                🩺 Médico
+              </button>
+              <button type="button" class="pill-btn" [class.active]="rolActual === 'Enfermera'" (click)="cambiarRolSuperuser('Enfermera')">
+                👩‍⚕️ Enfermera
+              </button>
+              <button type="button" class="pill-btn" [class.active]="rolActual === 'Admisión'" (click)="cambiarRolSuperuser('Admisión')">
+                📋 Admisión
+              </button>
+              <button type="button" class="pill-btn" [class.active]="rolActual === 'Farmacia'" (click)="cambiarRolSuperuser('Farmacia')">
+                💊 Farmacia
+              </button>
+              <button type="button" class="pill-btn" [class.active]="rolActual === 'Paciente'" (click)="cambiarRolSuperuser('Paciente')">
+                👤 Paciente
+              </button>
+            </div>
+          </div>
+        }
+
+        <!-- Reloj y Fecha Universal RedNorte -->
+        <app-universal-clock></app-universal-clock>
+
+        <!-- Perfil del Usuario -->
+        <div class="user-profile">
+          <div class="avatar">{{ obtenerIniciales() }}</div>
+          <div class="user-details">
+            <span class="user-name">{{ obtenerNombreMostrar() }}</span>
+            <span class="role">{{ rolActual }}</span>
+          </div>
         </div>
       </div>
     </header>
@@ -232,11 +326,13 @@
 
     <div class="content-area">
       <!-- 1. Vista: Directorio de Pacientes y Usuarios -->
-      @if (vistaActual === 'listado') {
+      @if (vistaActual === 'listado' && rolActual !== 'Paciente') {
         <app-paciente-lista
           [pacientes]="pacientes"
           [medicos]="medicos"
           [personalAdmision]="personalAdmision"
+          [enfermeras]="enfermeras"
+          [farmaceuticos]="farmaceuticos"
           [rolActual]="rolActual"
           (onVerDetalle)="verDetallePaciente($event)"
           (onIngresarTriage)="solicitarDerivacionTriage($event)"
@@ -247,7 +343,7 @@
       }
 
       <!-- 2. Vista: Tablero de Triage & Espera -->
-      @if (vistaActual === 'triage') {
+      @if (vistaActual === 'triage' && rolActual !== 'Paciente') {
         <app-triage-tablero
           [listaTriage]="listaTriage"
           [pacientes]="pacientes"
@@ -255,15 +351,18 @@
           [rolActual]="rolActual"
           [pacienteInicial]="pacienteParaDerivacion"
           [nombreUsuarioActual]="nombreUsuario"
+          [esSuperuser]="esSuperuser"
           (onIngresarTriage)="ingresarTriage($event)"
           (onIniciarAtencion)="iniciarAtencion($event)"
           (onDarAlta)="darAltaMedica($event)"
-          (onClasificarTriage)="clasificarTriage($event)">
+          (onReasignarAtencion)="reasignarAtencionMedica($event)"
+          (onClasificarTriage)="clasificarTriage($event)"
+          (onVerFichaPaciente)="verFichaDesdeTriage($event)">
         </app-triage-tablero>
       }
 
       <!-- 3. Vista: Reportes y Estadísticas -->
-      @if (vistaActual === 'reportes') {
+      @if (vistaActual === 'reportes' && rolActual !== 'Paciente') {
         <app-reportes-clinicos
           [reportesData]="reportesData"
           [historialTriage]="historialTriage"
@@ -272,7 +371,7 @@
       }
 
       <!-- 4. Vista: Registro de Nuevo Paciente / Usuario -->
-      @if (vistaActual === 'registro') {
+      @if (vistaActual === 'registro' && rolActual !== 'Paciente') {
         <app-paciente-registro
           [rolActual]="rolActual"
           [registroEnProceso]="registroEnProceso"
@@ -282,14 +381,29 @@
       }
 
       <!-- 5. Vista: Detalle Ficha Clínica -->
-      @if (vistaActual === 'detalle' && pacienteSeleccionado) {
+      @if (vistaActual === 'detalle' && pacienteSeleccionado && rolActual !== 'Paciente') {
         <app-paciente-detalle
           [paciente]="pacienteSeleccionado"
           [rolActual]="rolActual"
-          (onVolver)="cambiarVista('listado')"
+          (onVolver)="volverDesdeDetalle()"
           (onDerivarTriage)="solicitarDerivacionTriage($event)"
           (onGuardar)="guardarEdicionPaciente($event)">
         </app-paciente-detalle>
+      }
+
+      <!-- 6. Vista: Farmacia Hospitalaria & Bodega (Flujo 3 AMQP) -->
+      @if (vistaActual === 'farmacia' && rolActual !== 'Paciente') {
+        <app-farmacia-tablero [rolActual]="rolActual"></app-farmacia-tablero>
+      }
+
+      <!-- 7. Vista: Auditoría Clínica y Logs AMQP (Flujo 4 AMQP) -->
+      @if (vistaActual === 'auditoria' && rolActual !== 'Paciente') {
+        <app-auditoria-visor></app-auditoria-visor>
+      }
+
+      <!-- 8. Vista: Portal del Paciente (Self-Service de Atenciones y Epicrisis) -->
+      @if (vistaActual === 'paciente' || rolActual === 'Paciente') {
+        <app-portal-paciente [rolActual]="rolActual"></app-portal-paciente>
       }
     </div>
   </main>

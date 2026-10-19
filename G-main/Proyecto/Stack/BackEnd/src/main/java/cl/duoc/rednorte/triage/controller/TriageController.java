@@ -127,9 +127,9 @@ public class TriageController {
         }
     }
 
-    // Finalizar atención y dar de alta médica con diagnóstico (Exclusivo Personal Médico)
+    // Finalizar atención y dar de alta médica con diagnóstico (Exclusivo Personal Médico y Superuser/Admin)
     @PutMapping("/{id}/alta")
-    @PreAuthorize("hasAnyAuthority('ROLE_MEDICO', 'MEDICO', 'Médico')")
+    @PreAuthorize("hasAnyAuthority('ROLE_MEDICO', 'MEDICO', 'Médico', 'ROLE_ADMIN', 'ADMIN', 'Administrador')")
     public ResponseEntity<?> darAlta(@PathVariable Long id, @RequestBody(required = false) AtencionTriageDTO request) {
         try {
             ListaEsperaResponseDTO response = triageService.darAlta(id, request);
@@ -137,6 +137,21 @@ public class TriageController {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
                     "error", "Error al dar de alta al paciente",
+                    "mensaje", e.getMessage() != null ? e.getMessage() : "Error desconocido"
+            ));
+        }
+    }
+
+    // Reasignar médico tratante / Tomar caso en atención (Exclusivo Personal Médico y Superuser/Admin)
+    @PutMapping("/{id}/reasignar")
+    @PreAuthorize("hasAnyAuthority('ROLE_MEDICO', 'MEDICO', 'Médico', 'ROLE_ADMIN', 'ADMIN', 'Administrador')")
+    public ResponseEntity<?> reasignarAtencion(@PathVariable Long id, @RequestBody(required = false) AtencionTriageDTO request) {
+        try {
+            ListaEsperaResponseDTO response = triageService.reasignarAtencion(id, request);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
+                    "error", "Error al reasignar atención médica",
                     "mensaje", e.getMessage() != null ? e.getMessage() : "Error desconocido"
             ));
         }
@@ -157,9 +172,9 @@ public class TriageController {
         }
     }
 
-    // Clasificar triage y derivar al médico (Exclusivo Enfermera / TENS)
+    // Clasificar triage y derivar al médico (Exclusivo Enfermera / TENS y Superuser/Admin)
     @PatchMapping("/{id}/clasificar")
-    @PreAuthorize("hasAnyAuthority('ROLE_ENFERMERA', 'ENFERMERA', 'Enfermera')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ENFERMERA', 'ENFERMERA', 'Enfermera', 'ROLE_ADMIN', 'ADMIN', 'Administrador')")
     public ResponseEntity<?> clasificarTriage(@PathVariable Long id, @RequestBody Map<String, String> body) {
         try {
             String nivelUrgencia   = body.getOrDefault("nivelUrgencia", "MEDIA");
@@ -173,5 +188,33 @@ public class TriageController {
                     "mensaje", e.getMessage() != null ? e.getMessage() : "Error desconocido"
             ));
         }
+    }
+
+    @Autowired
+    private cl.duoc.rednorte.farmacia.repository.DispensacionRecetaRepository dispensacionRecetaRepository;
+
+    @Autowired
+    private cl.duoc.rednorte.service.PdfGeneratorService pdfGeneratorService;
+
+    // Descargar PDF oficial de la receta / epicrisis emitida tras el alta
+    @GetMapping("/{id}/receta-pdf")
+    public ResponseEntity<byte[]> descargarRecetaPdf(@PathVariable Long id) {
+        cl.duoc.rednorte.farmacia.model.DispensacionReceta receta = dispensacionRecetaRepository.findByIdListaEspera(id)
+                .orElseGet(() -> {
+                    // Si no está por idListaEspera, buscar por ID directo
+                    return dispensacionRecetaRepository.findById(id)
+                            .orElseThrow(() -> new RuntimeException("No se encontró receta emitida para la atención N° " + id));
+                });
+
+        byte[] pdfBytes = pdfGeneratorService.generarRecetaEpicrisisPdf(receta);
+
+        org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
+        headers.setContentType(org.springframework.http.MediaType.APPLICATION_PDF);
+        headers.setContentDispositionFormData("inline", String.format("receta_urgencia_%s_%d.pdf", receta.getRutPaciente(), receta.getIdListaEspera()));
+        headers.setContentLength(pdfBytes.length);
+
+        return ResponseEntity.ok()
+                .headers(headers)
+                .body(pdfBytes);
     }
 }

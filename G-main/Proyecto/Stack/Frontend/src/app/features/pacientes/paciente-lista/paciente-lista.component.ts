@@ -13,6 +13,8 @@ export class PacienteListaComponent {
   @Input() pacientes: any[] = [];
   @Input() medicos: any[] = [];
   @Input() personalAdmision: any[] = [];
+  @Input() enfermeras: any[] = [];
+  @Input() farmaceuticos: any[] = [];
   @Input() rolActual: string = 'Administrador';
 
   @Output() onVerDetalle = new EventEmitter<any>();
@@ -21,7 +23,7 @@ export class PacienteListaComponent {
   @Output() onToggleEstadoUsuario = new EventEmitter<any>();
   @Output() onEditarUsuarioAdmin = new EventEmitter<{ idUsuario: number, payload: any }>();
 
-  tabSeleccionada: 'PACIENTE' | 'MEDICO' | 'ADMISION' = 'PACIENTE';
+  tabSeleccionada: 'PACIENTE' | 'MEDICO' | 'ADMISION' | 'ENFERMERA' | 'FARMACEUTICO' = 'PACIENTE';
   terminoBusqueda: string = '';
 
   // Estado del Modal de Edición Administrativa
@@ -44,7 +46,7 @@ export class PacienteListaComponent {
     return especialidadStr.split(',').map(s => s.trim()).filter(Boolean);
   }
 
-  seleccionarTab(tab: 'PACIENTE' | 'MEDICO' | 'ADMISION') {
+  seleccionarTab(tab: 'PACIENTE' | 'MEDICO' | 'ADMISION' | 'ENFERMERA' | 'FARMACEUTICO') {
     this.tabSeleccionada = tab;
     this.terminoBusqueda = '';
   }
@@ -72,6 +74,22 @@ export class PacienteListaComponent {
 
   get admisionActivos() {
     return this.personalAdmision.filter(a => a.estado).length;
+  }
+
+  get totalEnfermeras() {
+    return this.enfermeras.length;
+  }
+
+  get enfermerasActivas() {
+    return this.enfermeras.filter(e => e.estado).length;
+  }
+
+  get totalFarmaceuticos() {
+    return this.farmaceuticos.length;
+  }
+
+  get farmaceuticosActivos() {
+    return this.farmaceuticos.filter(f => f.estado).length;
   }
 
   // ── Listas Filtradas ───────────────────────────────────────
@@ -103,6 +121,26 @@ export class PacienteListaComponent {
       (a.rut && a.rut.toLowerCase().includes(busq)) || 
       (a.nombre && a.nombre.toLowerCase().includes(busq)) ||
       (a.email && a.email.toLowerCase().includes(busq))
+    );
+  }
+
+  get enfermerasFiltradas() {
+    if (!this.terminoBusqueda.trim()) return this.enfermeras;
+    const busq = this.terminoBusqueda.toLowerCase().trim();
+    return this.enfermeras.filter(e => 
+      (e.rut && e.rut.toLowerCase().includes(busq)) || 
+      (e.nombre && e.nombre.toLowerCase().includes(busq)) ||
+      (e.email && e.email.toLowerCase().includes(busq))
+    );
+  }
+
+  get farmaceuticosFiltrados() {
+    if (!this.terminoBusqueda.trim()) return this.farmaceuticos;
+    const busq = this.terminoBusqueda.toLowerCase().trim();
+    return this.farmaceuticos.filter(f => 
+      (f.rut && f.rut.toLowerCase().includes(busq)) || 
+      (f.nombre && f.nombre.toLowerCase().includes(busq)) ||
+      (f.email && f.email.toLowerCase().includes(busq))
     );
   }
 

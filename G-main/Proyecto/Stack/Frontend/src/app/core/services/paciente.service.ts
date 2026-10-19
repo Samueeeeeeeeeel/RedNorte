@@ -31,6 +31,10 @@ export class PacienteService {
     return this.http.put<any>(`${this.baseUrl}/pacientes/rut/${rut}/clinicos`, payload);
   }
 
+  rectificarIdentidad(rut: string, payload: { nuevoNombre: string; motivo: string }): Observable<any> {
+    return this.http.put<any>(`${this.baseUrl}/pacientes/rut/${rut}/rectificar-identidad`, payload);
+  }
+
   desactivarPaciente(rut: string): Observable<any> {
     return this.http.patch<any>(`${this.baseUrl}/pacientes/rut/${rut}/desactivar`, {});
   }

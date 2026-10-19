@@ -2,6 +2,7 @@ package cl.duoc.rednorte.paciente.controller;
 
 import cl.duoc.rednorte.datos_clinicos.dto.DatosClinicosUpdateRequestDTO;
 import cl.duoc.rednorte.paciente.dto.PacienteResponseDTO;
+import cl.duoc.rednorte.paciente.dto.RectificarIdentidadRequestDTO;
 import cl.duoc.rednorte.datos_clinicos.model.DatosClinicos;
 import cl.duoc.rednorte.paciente.service.PacienteService;
 
@@ -9,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
@@ -76,6 +78,32 @@ public class PacienteController {
             return ResponseEntity
                     .status(HttpStatus.NOT_FOUND)
                     .body(Map.of("error", e.getMessage() != null ? e.getMessage() : "Error al actualizar"));
+        }
+    }
+
+    // Rectificación legal/administrativa de nombre con auditoría inmutable (Solo Administrador)
+    @PutMapping("/rut/{rut}/rectificar-identidad")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ADMIN', 'Administrador')")
+    public ResponseEntity<?> rectificarIdentidad(
+            @PathVariable String rut,
+            @Valid @RequestBody RectificarIdentidadRequestDTO request,
+            Authentication authentication) {
+        try {
+            String ejecutor = (authentication != null && authentication.getName() != null) 
+                    ? authentication.getName() 
+                    : "Administrador";
+
+            PacienteResponseDTO actualizado = pacienteService.rectificarIdentidad(
+                    rut,
+                    request.getNuevoNombre(),
+                    request.getMotivo(),
+                    ejecutor
+            );
+            return ResponseEntity.ok(actualizado);
+        } catch (Exception e) {
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", e.getMessage() != null ? e.getMessage() : "Error al rectificar identidad"));
         }
     }
 

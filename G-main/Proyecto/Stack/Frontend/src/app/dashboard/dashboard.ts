@@ -16,6 +16,10 @@ import { PacienteDetalleComponent } from '../features/pacientes/paciente-detalle
 import { PacienteRegistroComponent } from '../features/pacientes/paciente-registro/paciente-registro.component';
 import { TriageTableroComponent } from '../features/triage/triage-tablero/triage-tablero.component';
 import { ReportesClinicosComponent } from '../features/reportes/reportes-clinicos/reportes-clinicos.component';
+import { FarmaciaTableroComponent } from '../features/farmacia/farmacia-tablero/farmacia-tablero.component';
+import { AuditoriaVisorComponent } from '../features/admin/auditoria-visor/auditoria-visor.component';
+import { PortalPacienteComponent } from '../features/pacientes/portal-paciente/portal-paciente.component';
+import { UniversalClockComponent } from '../core/components/universal-clock/universal-clock.component';
 
 @Component({
   selector: 'app-dashboard',
@@ -26,20 +30,29 @@ import { ReportesClinicosComponent } from '../features/reportes/reportes-clinico
     PacienteDetalleComponent,
     PacienteRegistroComponent,
     TriageTableroComponent,
-    ReportesClinicosComponent
+    ReportesClinicosComponent,
+    FarmaciaTableroComponent,
+    AuditoriaVisorComponent,
+    PortalPacienteComponent,
+    UniversalClockComponent
   ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss'
 })
 export class Dashboard implements OnInit {
   rolActual: string = 'Administrador';
-  vistaActual: 'listado' | 'registro' | 'detalle' | 'triage' | 'reportes' = 'listado';
+  vistaActual: 'listado' | 'registro' | 'detalle' | 'triage' | 'reportes' | 'farmacia' | 'auditoria' | 'paciente' = 'listado';
+  esSuperuser: boolean = false;
+  rolesDisponibles: string[] = ['Administrador', 'Médico', 'Enfermera', 'Admisión', 'Farmacia', 'Paciente'];
 
   pacientes: any[] = [];
   medicos: any[] = [];
   personalAdmision: any[] = [];
+  enfermeras: any[] = [];
+  farmaceuticos: any[] = [];
   pacienteSeleccionado: any = null;
   pacienteParaDerivacion: any = null;
+  vistaOrigen: 'listado' | 'triage' | 'reportes' | 'farmacia' | 'auditoria' | 'paciente' = 'listado';
 
   listaTriage: any[] = [];
   historialTriage: any[] = [];
@@ -97,27 +110,83 @@ export class Dashboard implements OnInit {
     if (nombreGuardado) {
       this.nombreUsuario = nombreGuardado;
     }
-    this.cargarPacientes();
+
+    // Detectar si el usuario tiene privilegios de Superuser / Multirol
+    const rolesStr = localStorage.getItem('user_roles');
+    if (rolesStr) {
+      try {
+        const rolesArr: string[] = JSON.parse(rolesStr);
+        this.esSuperuser = rolesArr.some(r => r.includes('ADMIN')) || rolesArr.length >= 3;
+      } catch {
+        this.esSuperuser = this.rolActual === 'Administrador';
+      }
+    } else {
+      this.esSuperuser = this.rolActual === 'Administrador';
+    }
+
+    if (this.rolActual !== 'Paciente') {
+      this.cargarPacientes();
+      this.cargarReportes();
+      this.cargarMedicos();
+    }
     // Cargar triage para Admision, Enfermera y Medico
-    if (this.rolActual !== 'Administrador') {
+    if (this.rolActual !== 'Administrador' && this.rolActual !== 'Paciente') {
       this.cargarTriage();
     }
-    this.cargarReportes();
-    this.cargarMedicos();
     if (this.rolActual === 'Administrador') {
       this.cargarUsuariosAdmin();
     }
-    // La enfermera siempre entra en vista triage
+    // La enfermera siempre entra en vista triage, Farmacia en farmacia, Paciente en paciente
     if (this.rolActual === 'Enfermera') {
       this.vistaActual = 'triage';
+    } else if (this.rolActual === 'Farmacia') {
+      this.vistaActual = 'farmacia';
+    } else if (this.rolActual === 'Paciente') {
+      this.vistaActual = 'paciente';
     }
 
     // Suscripción a Firebase RTDB para recarga automática
     this.realtimeSyncService.triageUpdates$.subscribe(() => {
-      console.log('Recargando listas por evento en tiempo real...');
+      if (this.rolActual !== 'Paciente') {
+        console.log('Recargando listas por evento en tiempo real...');
+        this.cargarTriage();
+        this.cargarPacientes();
+      }
+    });
+  }
+
+  cambiarRolSuperuser(nuevoRol: string) {
+    if (this.rolActual === nuevoRol) return;
+    this.rolActual = nuevoRol;
+    this.pacienteParaDerivacion = null;
+    localStorage.setItem('portalSeleccionado', nuevoRol);
+    this.mostrarExito(`Cambiado a perspectiva: ${nuevoRol}`);
+
+    if (nuevoRol === 'Enfermera') {
+      this.vistaActual = 'triage';
+      this.cargarTriage();
+    } else if (nuevoRol === 'Farmacia') {
+      this.vistaActual = 'farmacia';
+    } else if (nuevoRol === 'Administrador') {
+      this.vistaActual = 'listado';
+      this.cargarUsuariosAdmin();
+      this.cargarPacientes();
+    } else if (nuevoRol === 'Paciente') {
+      this.vistaActual = 'paciente';
+    } else if (nuevoRol === 'Admisión') {
+      if (this.vistaActual === 'farmacia' || this.vistaActual === 'auditoria' || this.vistaActual === 'paciente') {
+        this.vistaActual = 'listado';
+      }
       this.cargarTriage();
       this.cargarPacientes();
-    });
+    } else {
+      this.cargarTriage();
+      this.cargarPacientes();
+      if (this.vistaActual === 'registro' && nuevoRol === 'Médico') {
+        this.vistaActual = 'listado';
+      }
+    }
+    this.cdr.detectChanges();
   }
 
   cargarMedicos() {
@@ -139,11 +208,21 @@ export class Dashboard implements OnInit {
     this.menuMovilAbierto = false;
   }
 
-  cambiarVista(vista: 'listado' | 'registro' | 'detalle' | 'triage' | 'reportes') {
+  cambiarVista(vista: 'listado' | 'registro' | 'detalle' | 'triage' | 'reportes' | 'farmacia' | 'auditoria' | 'paciente') {
+    if (this.rolActual === 'Paciente') {
+      this.vistaActual = 'paciente';
+      return;
+    }
     if (vista === 'triage' && this.rolActual === 'Administrador') {
       this.vistaActual = 'listado';
       return;
     }
+    if ((vista === 'farmacia' || vista === 'auditoria') && this.rolActual === 'Admisión') {
+      this.vistaActual = 'listado';
+      return;
+    }
+    // Al navegar manualmente entre vistas, limpiar cualquier paciente derivado previo
+    this.pacienteParaDerivacion = null;
     this.vistaActual = vista;
     this.cerrarMenuMovil();
     this.limpiarAlertas();
@@ -195,6 +274,12 @@ export class Dashboard implements OnInit {
           .map(u => ({ ...u, estado: u.estado === true || u.estado === 1 || u.estado === '1' }));
         this.personalAdmision = usuarios
           .filter(u => u.roles && u.roles.some((r: string) => r.includes('ADMISION')))
+          .map(u => ({ ...u, estado: u.estado === true || u.estado === 1 || u.estado === '1' }));
+        this.enfermeras = usuarios
+          .filter(u => u.roles && u.roles.some((r: string) => r.includes('ENFERMERA')))
+          .map(u => ({ ...u, estado: u.estado === true || u.estado === 1 || u.estado === '1' }));
+        this.farmaceuticos = usuarios
+          .filter(u => u.roles && u.roles.some((r: string) => r.includes('FARMACEUTICO') || r.includes('FARMACIA')))
           .map(u => ({ ...u, estado: u.estado === true || u.estado === 1 || u.estado === '1' }));
         this.cdr.detectChanges();
       },
@@ -283,10 +368,10 @@ export class Dashboard implements OnInit {
     return this.rolActual === 'Administrador' ? 'Administrador General' : (this.rolActual === 'Admisión' ? 'Personal de Admisión' : 'Médico de Turno');
   }
 
-  obtenerResultadosBusquedaGlobal(): { pacientes: any[], medicos: any[], personalAdmision: any[] } {
+  obtenerResultadosBusquedaGlobal(): { pacientes: any[], medicos: any[], personalAdmision: any[], farmaceuticos: any[] } {
     const q = (this.busquedaGlobal || '').trim().toLowerCase();
     if (!q) {
-      return { pacientes: [], medicos: [], personalAdmision: [] };
+      return { pacientes: [], medicos: [], personalAdmision: [], farmaceuticos: [] };
     }
 
     const pacientesCoincidentes = this.pacientes.filter(p =>
@@ -299,11 +384,12 @@ export class Dashboard implements OnInit {
       return {
         pacientes: pacientesCoincidentes,
         medicos: [],
-        personalAdmision: []
+        personalAdmision: [],
+        farmaceuticos: []
       };
     }
 
-    // Si es Administrador, busca multientidad en Médicos y Personal de Admisión
+    // Si es Administrador, busca multientidad en Médicos, Admisión y Farmacia
     const medicosCoincidentes = this.medicos.filter(m =>
       (m.nombre && m.nombre.toLowerCase().includes(q)) ||
       (m.rut && m.rut.toLowerCase().includes(q)) ||
@@ -317,16 +403,24 @@ export class Dashboard implements OnInit {
       (a.email && a.email.toLowerCase().includes(q))
     ).slice(0, 4);
 
+    const farmaciaCoincidentes = this.farmaceuticos.filter(f =>
+      (f.nombre && f.nombre.toLowerCase().includes(q)) ||
+      (f.rut && f.rut.toLowerCase().includes(q)) ||
+      (f.email && f.email.toLowerCase().includes(q)) ||
+      (f.especialidad && f.especialidad.toLowerCase().includes(q))
+    ).slice(0, 4);
+
     return {
       pacientes: pacientesCoincidentes,
       medicos: medicosCoincidentes,
-      personalAdmision: admisionCoincidentes
+      personalAdmision: admisionCoincidentes,
+      farmaceuticos: farmaciaCoincidentes
     };
   }
 
   tieneResultadosBusqueda(): boolean {
     const res = this.obtenerResultadosBusquedaGlobal();
-    return res.pacientes.length > 0 || res.medicos.length > 0 || res.personalAdmision.length > 0;
+    return res.pacientes.length > 0 || res.medicos.length > 0 || res.personalAdmision.length > 0 || res.farmaceuticos.length > 0;
   }
 
   seleccionarPacienteBusqueda(paciente: any) {
@@ -357,8 +451,47 @@ export class Dashboard implements OnInit {
   }
 
   verDetallePaciente(paciente: any) {
+    this.vistaOrigen = 'listado';
     this.pacienteSeleccionado = { ...paciente };
     this.vistaActual = 'detalle';
+  }
+
+  verFichaDesdeTriage(item: any) {
+    this.vistaOrigen = 'triage';
+    const rut = (item.rutPaciente || item.rut || '').trim();
+    const pacienteEncontrado = this.pacientes.find(p => p.rut === rut);
+    if (pacienteEncontrado) {
+      this.pacienteSeleccionado = { ...pacienteEncontrado };
+      this.vistaActual = 'detalle';
+    } else {
+      this.pacienteService.buscarPorRut(rut).subscribe({
+        next: (p: any) => {
+          const clinicos = p.datosClinicosSensibles || {};
+          this.pacienteSeleccionado = {
+            ...p,
+            estado: p.estado === true || p.estado === 1 || p.estado === '1',
+            grupoSanguineo: clinicos.grupoSanguineo || 'N/R',
+            pesoKg: clinicos.pesoKg || null,
+            alturaCm: clinicos.alturaCm || null,
+            niegaAlergias: clinicos.niegaAlergias === true,
+            alergias: Array.isArray(clinicos.alergias) ? clinicos.alergias : [],
+            enfermedadesCronicas: Array.isArray(clinicos.enfermedadesCronicas) ? clinicos.enfermedadesCronicas : [],
+            farmacosHabituales: Array.isArray(clinicos.farmacosHabituales) ? clinicos.farmacosHabituales : [],
+            sintomasGuia: Array.isArray(clinicos.sintomasGuia) ? clinicos.sintomasGuia : [],
+            relatoAnamnesis: clinicos.relatoAnamnesis || ''
+          };
+          this.vistaActual = 'detalle';
+          this.cdr.detectChanges();
+        },
+        error: () => {
+          this.mostrarError('No se pudo cargar la ficha clínica del paciente.');
+        }
+      });
+    }
+  }
+
+  volverDesdeDetalle() {
+    this.cambiarVista(this.vistaOrigen || 'listado');
   }
 
   guardarEdicionPaciente(pacienteEditado: any) {
@@ -380,11 +513,14 @@ export class Dashboard implements OnInit {
     };
 
     this.pacienteService.actualizarDatosClinicos(pacienteEditado.rut, payload).subscribe({
-      next: (resp) => {
+      next: (resp: any) => {
         this.mostrarExito('Ficha médica actualizada exitosamente con estándares CIE-10 y vademécum.');
         this.cargarPacientes();
+        if (this.rolActual !== 'Administrador') {
+          this.cargarTriage();
+        }
       },
-      error: (err) => {
+      error: (err: any) => {
         this.mostrarError(err.error?.mensaje || err.error?.error || 'Error al actualizar la ficha clínica.');
       }
     });
@@ -459,13 +595,13 @@ export class Dashboard implements OnInit {
     }
 
     // 2. Persistir en la base de datos MySQL a través del Backend
-    if (data.tipo === 'MEDICO' || data.tipo === 'ADMISION') {
+    if (data.tipo === 'MEDICO' || data.tipo === 'ADMISION' || data.tipo === 'ENFERMERA' || data.tipo === 'FARMACEUTICO') {
       const payload = {
         rut: data.rut,
         nombre: data.nombre,
         email: email,
         contrasena: contrasena,
-        especialidad: data.especialidad || (data.tipo === 'MEDICO' ? 'Medicina General' : null)
+        especialidad: data.especialidad || (data.tipo === 'MEDICO' ? 'Medicina General' : (data.tipo === 'ENFERMERA' ? 'Triage y Cuidados' : (data.tipo === 'FARMACEUTICO' ? 'Farmacia Hospitalaria & Bodega' : null)))
       };
       console.log('[REGISTRO] Llamando registrarPersonalAdmin, url:', 'api/auth/admin/registro?rol=' + data.rol);
 
@@ -475,7 +611,11 @@ export class Dashboard implements OnInit {
       })).subscribe({
         next: (resp) => {
           console.log('[REGISTRO] SUCCESS:', resp);
-          const cargo = data.tipo === 'MEDICO' ? 'Médico' : 'Personal de Admisión';
+          let cargo = 'Personal de Admisión';
+          if (data.tipo === 'MEDICO') cargo = 'Médico';
+          else if (data.tipo === 'ENFERMERA') cargo = 'Enfermero/a';
+          else if (data.tipo === 'FARMACEUTICO') cargo = 'Químico Farmacéutico';
+
           this.mostrarExito(`¡${cargo} (${data.nombre}) creado exitosamente y habilitado en Firebase Authentication!`);
           this.cargarUsuariosAdmin();
           this.cargarMedicos();
@@ -597,15 +737,17 @@ export class Dashboard implements OnInit {
     });
   }
 
-  darAltaMedica(evento: { item: any, diagnostico: string, observaciones?: string }) {
+  darAltaMedica(evento: { item: any, diagnostico: string, observaciones?: string, indicaciones?: string, farmacos?: any[] }) {
     const nombreGuardado = localStorage.getItem('nombre_usuario') || this.nombreUsuario;
-    const nombreMedico = evento.item.medicoTratante || (nombreGuardado
+    const nombreMedico = nombreGuardado
       ? (this.rolActual === 'Médico' && !nombreGuardado.toLowerCase().startsWith('dr') ? `Dr(a). ${nombreGuardado}` : nombreGuardado)
-      : (this.rolActual === 'Médico' ? 'Dr. Facultativo de Turno' : 'Personal Clínico'));
+      : (evento.item.medicoTratante || (this.rolActual === 'Médico' ? 'Dr. Facultativo de Turno' : 'Personal Clínico'));
 
     this.triageService.darAlta(evento.item.idListaEspera, {
       diagnostico: evento.diagnostico,
       observaciones: evento.observaciones,
+      indicaciones: evento.indicaciones,
+      farmacos: evento.farmacos,
       medicoTratante: nombreMedico
     }).subscribe({
       next: () => {
@@ -615,6 +757,31 @@ export class Dashboard implements OnInit {
       },
       error: (err) => {
         this.mostrarError(err.error?.mensaje || 'Error al registrar alta médica.');
+      }
+    });
+  }
+
+  reasignarAtencionMedica(item: any) {
+    const nombreGuardado = localStorage.getItem('nombre_usuario') || this.nombreUsuario;
+    const nombreMedico = nombreGuardado
+      ? (this.rolActual === 'Médico' && !nombreGuardado.toLowerCase().startsWith('dr') ? `Dr(a). ${nombreGuardado}` : nombreGuardado)
+      : (this.rolActual === 'Médico' ? 'Dr. Facultativo de Turno' : 'Personal Clínico');
+
+    const medicoAnterior = item.medicoTratante || 'Médico Asignado';
+    if (!confirm(`¿Confirmas que deseas asumir la atención médica de ${item.nombrePaciente} (actualmente en atención con ${medicoAnterior})?`)) {
+      return;
+    }
+
+    this.triageService.reasignarAtencion(item.idListaEspera, {
+      medicoTratante: nombreMedico,
+      observaciones: `Traspaso de caso asumido por ${nombreMedico}`
+    }).subscribe({
+      next: () => {
+        this.mostrarExito(`Caso de ${item.nombrePaciente} reasignado exitosamente a ${nombreMedico}.`);
+        this.cargarTriage();
+      },
+      error: (err) => {
+        this.mostrarError(err.error?.mensaje || 'Error al reasignar atención médica.');
       }
     });
   }

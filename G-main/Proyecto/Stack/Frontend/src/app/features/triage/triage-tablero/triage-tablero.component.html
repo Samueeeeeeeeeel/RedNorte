@@ -1,4 +1,26 @@
 <div class="triage-section">
+  <!-- 🚨 BANNER DE ALERTA SHOCK ROOM (Flujo 2 AMQP) -->
+  @if (pacientesCriticosC1.length > 0 && !alertaSilenciada) {
+    <div class="shock-room-banner">
+      <div class="banner-content">
+        <div class="siren-icon">🚨</div>
+        <div class="banner-text">
+          <h3>¡ALERTA CRÍTICA DE SHOCK ROOM — MANCHESTER C1!</h3>
+          <p>
+            Se ha detectado ingreso de paciente en riesgo vital inmediato (C1/C2). 
+            Paciente: <strong>{{ pacientesCriticosC1[0].nombrePaciente }}</strong> (RUT: {{ pacientesCriticosC1[0].rutPaciente }}) 
+            | Box asignado: <strong>Box Reanimación</strong>.
+          </p>
+        </div>
+      </div>
+      <div class="banner-actions">
+        <button type="button" class="btn-silence" (click)="silenciarAlerta()">
+          🔕 Silenciar Alerta
+        </button>
+      </div>
+    </div>
+  }
+
   <div class="triage-header card">
     <div class="triage-title-area">
       @if (esEnfermera) {
@@ -28,6 +50,11 @@
         <input type="text" placeholder="Buscar en lista de espera..." [(ngModel)]="busquedaTriage">
       </div>
 
+      @if (rolActual === 'Admisión' || rolActual === 'ADMISION') {
+        <button type="button" class="btn-primary" (click)="abrirModalIngreso()">
+          ➕ Ingresar Paciente DAU
+        </button>
+      }
     </div>
   </div>
 
@@ -48,7 +75,15 @@
         </div>
 
         <div class="triage-card-body">
-          <h3 class="paciente-name">{{ item.nombrePaciente }}</h3>
+          <div class="paciente-header-flex">
+            <h3 class="paciente-name">{{ item.nombrePaciente }}</h3>
+            @if (esMedico || esEnfermera || rolActual === 'Administrador') {
+              <button type="button" class="btn-icon-ficha" (click)="verFichaPaciente(item)" title="Consultar o editar Ficha Clínica completa de {{ item.nombrePaciente }}">
+                <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                <span>Ficha</span>
+              </button>
+            }
+          </div>
           <div class="patient-subdata">
             <span class="rut-tag">{{ item.rutPaciente }}</span>
             <span class="prev-tag">{{ item.prevision }}</span>
@@ -117,9 +152,33 @@
                 🩺 Atender en Box
               </button>
             } @else if (item.estado === 'EN_ATENCION') {
-              <button class="btn-alta" (click)="abrirModalAlta(item)">
-                Dar de Alta Médica
-              </button>
+              <div class="doctor-actions-row">
+                <button type="button" class="btn-ficha-medica" (click)="verFichaPaciente(item)" title="Revisar antecedentes, alergias y editar la ficha clínica del paciente">
+                  <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                    <polyline points="10 9 9 9 8 9"></polyline>
+                  </svg>
+                  <span>📋 Ficha Médica</span>
+                </button>
+
+                @if (puedeDarAlta(item)) {
+                  <button class="btn-alta" (click)="abrirModalAlta(item)">
+                    🩺 Dar Alta
+                  </button>
+                } @else {
+                  <div class="doctor-locked-box">
+                    <span class="locked-badge" title="Atención asignada a otro facultativo">
+                      🔒 Por: {{ item.medicoTratante || 'Otro Facultativo' }}
+                    </span>
+                    <button class="btn-reassign" (click)="tomarCaso(item)" title="Transferir custodia médica a su box">
+                      🔄 Tomar
+                    </button>
+                  </div>
+                }
+              </div>
             }
           } @else {
             <!-- Admision / Admin: vista de solo lectura -->
@@ -499,54 +558,300 @@
   </div>
 }
 
-<!-- Modal: Clasificación de Triage por Enfermera -->
+<!-- Modal: Evaluación de Enfermería y Clasificación de Triage (UI/UX Premium) -->
 @if (modalClasificarAbierto && itemClasificar) {
   <div class="modal-overlay">
-    <div class="modal-card" style="max-width: 560px">
+    <div class="modal-card modal-evaluacion-enfermeria">
+      <!-- Cabecera del Modal -->
       <div class="modal-header">
-        <div>
-          <h3>💉 Evaluación de Enfermería — Triage</h3>
-          <p class="modal-subtitle">Paciente: <strong>{{ itemClasificar.nombrePaciente }}</strong> · {{ itemClasificar.rutPaciente }}</p>
+        <div class="modal-title-wrap">
+          <div class="header-icon-badge">
+            <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2.2" fill="none">
+              <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+            </svg>
+          </div>
+          <div>
+            <h3>Evaluación de Enfermería — Categorización &amp; Triage Clínico</h3>
+            <p class="modal-subtitle">Control de signos vitales, escala de dolor y derivación según protocolo Manchester</p>
+          </div>
         </div>
-        <button class="btn-close" (click)="cerrarModalClasificar()">×</button>
+        <button type="button" class="btn-close" (click)="cerrarModalClasificar()">×</button>
       </div>
 
       <div class="modal-body">
-        <!-- Nivel de urgencia C1-C5 -->
-        <div class="form-section-box">
-          <label class="form-section-title">1. Clasificar Nivel de Urgencia (Manchester / ESI):</label>
-          <select class="modal-input" [(ngModel)]="formaClasificar.nivelUrgencia">
-            <option value="ALTA">🔴 ALTA — C1/C2 Emergencia / Urgencia Inmediata</option>
-            <option value="MEDIA">🟡 MEDIA — C3 Urgente (puede esperar hasta 30 min)</option>
-            <option value="BAJA">🟢 BAJA — C4/C5 Menos Urgente / No Urgente</option>
-          </select>
-        </div>
-
-        <!-- Asignar médico -->
-        <div class="form-section-box mt-3">
-          <label class="form-section-title">2. Derivar al Médico (opcional):</label>
-          <select class="modal-input" [(ngModel)]="formaClasificar.medicoTratante">
-            <option value="">Cualquier médico disponible</option>
-            @for (medico of medicos; track medico.idUsuario) {
-              @if (medico.estado) {
-                <option [value]="medico.nombre">{{ medico.nombre }} — {{ medico.especialidad }}</option>
+        <!-- 0. Ficha Resumen del Paciente -->
+        <div class="eval-patient-banner">
+          <div class="eval-patient-avatar">
+            {{ itemClasificar.nombrePaciente?.charAt(0) || 'P' }}
+          </div>
+          <div class="eval-patient-info">
+            <div class="patient-title-row">
+              <h4>{{ itemClasificar.nombrePaciente }}</h4>
+              <span class="rut-badge-pill">{{ itemClasificar.rutPaciente }}</span>
+            </div>
+            <div class="patient-meta-tags">
+              <span class="meta-tag">Previsión: <strong>{{ itemClasificar.prevision }}</strong></span>
+              @if (itemClasificar.sexoBiologico) {
+                <span class="meta-tag">Sexo: <strong>{{ itemClasificar.sexoBiologico }}</strong></span>
               }
+              @if (itemClasificar.grupoSanguineo) {
+                <span class="meta-tag">G. Sanguíneo: <strong>{{ itemClasificar.grupoSanguineo }}</strong></span>
+              }
+              <span class="meta-tag wait-tag">Espera: <strong>{{ itemClasificar.minutosEnEspera }} min</strong></span>
+            </div>
+            @if (itemClasificar.motivoConsulta) {
+              <div class="motivo-admision-quote">
+                <strong>Motivo de Ingreso (Admisión):</strong> {{ itemClasificar.motivoConsulta }}
+              </div>
             }
-          </select>
+          </div>
         </div>
 
-        <!-- Observaciones de enfermería -->
+        <!-- Alerta de Alergias si existen -->
+        @if (itemClasificar.alergias && itemClasificar.alergias.length > 0) {
+          <div class="eval-allergy-alert">
+            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            <span><strong>ALERTA DE ALERGIAS:</strong> Paciente alérgico a: <strong>{{ itemClasificar.alergias.join(', ') }}</strong></span>
+          </div>
+        }
+
+        <!-- 1. Panel de Control de Signos Vitales Clínicos -->
         <div class="form-section-box mt-3">
-          <label class="form-section-title">3. Observaciones de Enfermería (signos vitales, etc.):</label>
-          <textarea class="modal-textarea" rows="3" [(ngModel)]="formaClasificar.observaciones"
-            placeholder="PA: 120/80 mmHg, FC: 90 bpm, Temp: 37.2°C, SpO2: 98%..."></textarea>
+          <div class="section-header-flex">
+            <label class="form-section-title">
+              <span class="step-num">1</span> Control de Signos Vitales &amp; Parámetros Fisiológicos:
+            </label>
+            <span class="section-hint">Valores en tiempo real</span>
+          </div>
+
+          <div class="vitals-inputs-grid">
+            <!-- Presión Arterial -->
+            <div class="vital-card">
+              <div class="vital-card-header">
+                <span class="vital-name">Presión Arterial (PA)</span>
+                <span class="vital-status-pill" [ngClass]="getEstadoPA().clase">{{ getEstadoPA().texto }}</span>
+              </div>
+              <div class="vital-double-input">
+                <input type="number" class="modal-input vital-field" [(ngModel)]="signosVitales.paSistolica" placeholder="Sist. (120)">
+                <span class="slash">/</span>
+                <input type="number" class="modal-input vital-field" [(ngModel)]="signosVitales.paDiastolica" placeholder="Diast. (80)">
+                <span class="vital-unit">mmHg</span>
+              </div>
+            </div>
+
+            <!-- Frecuencia Cardíaca -->
+            <div class="vital-card">
+              <div class="vital-card-header">
+                <span class="vital-name">Frec. Cardíaca (FC)</span>
+                <span class="vital-status-pill" [ngClass]="getEstadoFC().clase">{{ getEstadoFC().texto }}</span>
+              </div>
+              <div class="vital-single-input">
+                <input type="number" class="modal-input vital-field" [(ngModel)]="signosVitales.fc" placeholder="Ej: 75">
+                <span class="vital-unit">lpm / bpm</span>
+              </div>
+            </div>
+
+            <!-- Saturación O2 -->
+            <div class="vital-card">
+              <div class="vital-card-header">
+                <span class="vital-name">Sat. Oxígeno (SpO2)</span>
+                <span class="vital-status-pill" [ngClass]="getEstadoSpO2().clase">{{ getEstadoSpO2().texto }}</span>
+              </div>
+              <div class="vital-single-input">
+                <input type="number" class="modal-input vital-field" [(ngModel)]="signosVitales.spo2" placeholder="Ej: 98">
+                <span class="vital-unit">%</span>
+              </div>
+            </div>
+
+            <!-- Temperatura -->
+            <div class="vital-card">
+              <div class="vital-card-header">
+                <span class="vital-name">Temperatura Axilar</span>
+                <span class="vital-status-pill" [ngClass]="getEstadoTemp().clase">{{ getEstadoTemp().texto }}</span>
+              </div>
+              <div class="vital-single-input">
+                <input type="number" step="0.1" class="modal-input vital-field" [(ngModel)]="signosVitales.temp" placeholder="Ej: 36.6">
+                <span class="vital-unit">°C</span>
+              </div>
+            </div>
+
+            <!-- Frecuencia Respiratoria -->
+            <div class="vital-card">
+              <div class="vital-card-header">
+                <span class="vital-name">Frec. Respiratoria (FR)</span>
+                <span class="vital-unit-mini">Normal: 12-20</span>
+              </div>
+              <div class="vital-single-input">
+                <input type="number" class="modal-input vital-field" [(ngModel)]="signosVitales.fr" placeholder="Ej: 16">
+                <span class="vital-unit">rpm</span>
+              </div>
+            </div>
+
+            <!-- Hemoglucotest (HGT) -->
+            <div class="vital-card">
+              <div class="vital-card-header">
+                <span class="vital-name">Hemoglucotest (HGT)</span>
+                <span class="vital-unit-mini">Opcional</span>
+              </div>
+              <div class="vital-single-input">
+                <input type="number" class="modal-input vital-field" [(ngModel)]="signosVitales.hgt" placeholder="Ej: 110">
+                <span class="vital-unit">mg/dL</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Escala Análoga Visual del Dolor (EVA 0 - 10) -->
+          <div class="eva-pain-section mt-3">
+            <div class="eva-header">
+              <span class="eva-title">Escala de Dolor EVA (0 Sin Dolor - 10 Inaguantable):</span>
+              <span class="eva-selected-value" [ngClass]="'eva-lvl-' + signosVitales.eva">
+                Nivel: <strong>{{ signosVitales.eva }}/10</strong> 
+                ({{ signosVitales.eva === 0 ? 'Sin dolor' : signosVitales.eva <= 3 ? 'Dolor Leve' : signosVitales.eva <= 6 ? 'Dolor Moderado' : signosVitales.eva <= 8 ? 'Dolor Severo' : 'Dolor Inaguantable' }})
+              </span>
+            </div>
+            <div class="eva-scale-bar">
+              @for (nivel of [0,1,2,3,4,5,6,7,8,9,10]; track nivel) {
+                <button type="button" class="eva-btn" 
+                  [class.active]="signosVitales.eva === nivel"
+                  [ngClass]="'eva-btn-' + nivel"
+                  (click)="setNivelDolorEVA(nivel)">
+                  {{ nivel }}
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Clasificación de Criticidad Manchester (C1 a C5) -->
+        <div class="form-section-box mt-3">
+          <div class="section-header-flex">
+            <label class="form-section-title">
+              <span class="step-num">2</span> Categorización de Urgencia (Protocolo Manchester / ESI):
+            </label>
+            <span class="section-hint">Seleccione nivel de criticidad clínica</span>
+          </div>
+
+          <div class="manchester-grid">
+            <!-- C1 Reanimación -->
+            <button type="button" class="manchester-card cat-c1" [class.active]="categoriaManchester === 'C1'" (click)="seleccionarManchester('C1')">
+              <div class="manchester-top">
+                <span class="m-badge c1">C1</span>
+                <span class="m-time">0 min</span>
+              </div>
+              <strong class="m-name">Reanimación / Paro</strong>
+              <p class="m-desc">Riesgo vital inminente. Vía aérea o hemodinamia inestable.</p>
+            </button>
+
+            <!-- C2 Emergencia -->
+            <button type="button" class="manchester-card cat-c2" [class.active]="categoriaManchester === 'C2'" (click)="seleccionarManchester('C2')">
+              <div class="manchester-top">
+                <span class="m-badge c2">C2</span>
+                <span class="m-time">&lt; 15 min</span>
+              </div>
+              <strong class="m-name">Emergencia / Alta</strong>
+              <p class="m-desc">Dolor torácico severo, alteración neurológica o hipoxia.</p>
+            </button>
+
+            <!-- C3 Urgencia -->
+            <button type="button" class="manchester-card cat-c3" [class.active]="categoriaManchester === 'C3'" (click)="seleccionarManchester('C3')">
+              <div class="manchester-top">
+                <span class="m-badge c3">C3</span>
+                <span class="m-time">&lt; 30 min</span>
+              </div>
+              <strong class="m-name">Urgencia Relativa</strong>
+              <p class="m-desc">Dolor agudo moderado, fiebre alta o patología compensada.</p>
+            </button>
+
+            <!-- C4 Menos Urgente -->
+            <button type="button" class="manchester-card cat-c4" [class.active]="categoriaManchester === 'C4'" (click)="seleccionarManchester('C4')">
+              <div class="manchester-top">
+                <span class="m-badge c4">C4</span>
+                <span class="m-time">&lt; 120 min</span>
+              </div>
+              <strong class="m-name">Menos Urgente</strong>
+              <p class="m-desc">Condición clínica subaguda o dolor leve sin compromiso general.</p>
+            </button>
+
+            <!-- C5 No Urgente -->
+            <button type="button" class="manchester-card cat-c5" [class.active]="categoriaManchester === 'C5'" (click)="seleccionarManchester('C5')">
+              <div class="manchester-top">
+                <span class="m-badge c5">C5</span>
+                <span class="m-time">Ambulatorio</span>
+              </div>
+              <strong class="m-name">No Urgente</strong>
+              <p class="m-desc">Consulta médica general, controles crónicos o trámites.</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. Hallazgos Clínicos & Síntomas Rápidos de Enfermería -->
+        <div class="form-section-box mt-3">
+          <label class="form-section-title">
+            <span class="step-num">3</span> Hallazgos Clínicos Rápidos de Triage:
+          </label>
+          <div class="clinical-tags-grid">
+            @for (h of hallazgosDisponibles; track h) {
+              <button type="button" class="btn-finding-tag" 
+                [class.selected]="hallazgosSeleccionados.includes(h)"
+                (click)="toggleHallazgo(h)">
+                <span class="tag-check">{{ hallazgosSeleccionados.includes(h) ? '✓' : '+' }}</span>
+                <span>{{ h }}</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- 4. Destino de Box & Derivación Médica -->
+        <div class="form-section-box mt-3">
+          <label class="form-section-title">
+            <span class="step-num">4</span> Destino de Box &amp; Derivación Médica:
+          </label>
+          <div class="two-cols-grid">
+            <div class="form-col">
+              <label class="form-sublabel">Box de Atención Asignado:</label>
+              <select class="modal-input" [(ngModel)]="boxDestino">
+                <option value="Box de Reanimación (Shock Room)">🚨 Box de Reanimación (Shock Room)</option>
+                <option value="Box Urgencia Adulto">🩺 Box Urgencia Adulto</option>
+                <option value="Box Urgencia Infantil">👶 Box Urgencia Infantil</option>
+                <option value="Box de Procedimientos / Curaciones">🩹 Box de Procedimientos / Curaciones</option>
+                <option value="Box Consulta Rápida">📋 Box Consulta Rápida</option>
+                <option value="Box General">🏢 Box General</option>
+              </select>
+            </div>
+
+            <div class="form-col">
+              <label class="form-sublabel">Médico Tratante (Opcional):</label>
+              <select class="modal-input" [(ngModel)]="formaClasificar.medicoTratante">
+                <option value="">Cualquier médico de turno disponible</option>
+                @for (medico of medicos; track medico.idUsuario) {
+                  @if (medico.estado) {
+                    <option [value]="medico.nombre">{{ medico.nombre }} — {{ medico.especialidad || 'Medicina General' }}</option>
+                  }
+                }
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Observaciones de Evolución y Cuidados de Enfermería -->
+        <div class="form-section-box mt-3">
+          <label class="form-section-title">
+            <span class="step-num">5</span> Evolución &amp; Observaciones Adicionales de Enfermería:
+          </label>
+          <textarea class="modal-textarea" rows="2" [(ngModel)]="formaClasificar.observaciones"
+            placeholder="Observaciones de ingreso, estado anímico, administración de analgesia o indicaciones inmediatas..."></textarea>
         </div>
       </div>
 
+      <!-- Footer del Modal -->
       <div class="modal-footer">
-        <button class="btn-cancel" (click)="cerrarModalClasificar()">Cancelar</button>
-        <button class="btn-attend" (click)="submitClasificar()">
-          💉 Confirmar Evaluación y Derivar
+        <button type="button" class="btn-cancel" (click)="cerrarModalClasificar()">Cancelar</button>
+        <button type="button" class="btn-attend btn-attend-lg" (click)="submitClasificar()">
+          <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.5" fill="none">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+          Confirmar Evaluación &amp; Derivar al Médico
         </button>
       </div>
     </div>

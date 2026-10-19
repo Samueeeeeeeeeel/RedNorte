@@ -40,6 +40,10 @@ export class TriageService {
     return this.http.put<any>(`${this.baseUrl}/${idListaEspera}/alta`, payload, this.getHttpOptions());
   }
 
+  reasignarAtencion(idListaEspera: number, payload: any): Observable<any> {
+    return this.http.put<any>(`${this.baseUrl}/${idListaEspera}/reasignar`, payload, this.getHttpOptions());
+  }
+
   obtenerReportes(): Observable<any> {
     return this.http.get<any>(`${this.baseUrl}/reportes`, this.getHttpOptions());
   }

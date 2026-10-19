@@ -7,10 +7,14 @@ import cl.duoc.rednorte.paciente.dto.PacienteResponseDTO;
 import cl.duoc.rednorte.paciente.model.Paciente;
 import cl.duoc.rednorte.paciente.repository.PacienteRepository;
 
+import cl.duoc.rednorte.producer.AuditLogProducer;
+import cl.duoc.rednorte.producer.dto.AuditLogDTO;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -24,6 +28,9 @@ public class PacienteService {
 
     @Autowired
     private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private AuditLogProducer auditLogProducer;
 
     // Retorna todos los pacientes (Solo para Admin y Médico)
     public List<PacienteResponseDTO> listarTodos() {
@@ -64,6 +71,34 @@ public class PacienteService {
         }
 
         return toDTO(pacienteRepository.save(paciente));
+    }
+
+    // Rectifica el nombre de un paciente (Exclusivo Administrador con auditoría AMQP)
+    @Transactional
+    public PacienteResponseDTO rectificarIdentidad(String rut, String nuevoNombre, String motivo, String usuarioEjecutor) {
+        Paciente paciente = getPacienteEntityByRut(rut);
+        String nombreAnterior = paciente.getUsuario().getNombre();
+
+        paciente.getUsuario().setNombre(nuevoNombre.trim());
+        usuarioRepository.save(paciente.getUsuario());
+
+        // Emitir evento asíncrono a RabbitMQ para bitácora de auditoría
+        try {
+            auditLogProducer.registrarAuditoria(new AuditLogDTO(
+                    "GESTION_PACIENTES",
+                    "RECTIFICACION_IDENTIDAD",
+                    rut,
+                    usuarioEjecutor != null ? usuarioEjecutor : "Administrador",
+                    String.format("Rectificación de nombre de '%s' a '%s'. Motivo legal/médico: %s", 
+                                  nombreAnterior, nuevoNombre.trim(), motivo.trim()),
+                    LocalDateTime.now()
+            ));
+        } catch (Exception e) {
+            // Log de contingencia si RabbitMQ estuviese temporalmente inaccesible
+            System.err.println("⚠️ Fallo no bloqueante emitiendo auditoría RabbitMQ: " + e.getMessage());
+        }
+
+        return toDTO(paciente);
     }
 
     // Bloquea el acceso del paciente al sistema

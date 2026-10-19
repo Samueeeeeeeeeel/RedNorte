@@ -1,0 +1,227 @@
+<div class="portal-container">
+  
+  <!-- Banner de Identidad / Selector de Perspectiva Paciente -->
+  <div class="demo-selector-bar">
+    <div class="demo-info">
+      <div class="patient-status-icon">
+        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+      </div>
+      <div>
+        <strong>Portal Oficial del Paciente · RedNorte</strong>
+        <span class="demo-sub">Historial clínico digitalizado, atenciones de urgencia y recetas electrónicas</span>
+      </div>
+    </div>
+    
+    <div class="patient-select-wrapper">
+      <label for="select-paciente-portal">Perspectiva:</label>
+      <select id="select-paciente-portal" class="demo-select" [(ngModel)]="rutPacienteDemo" (change)="cambiarPacienteDemo()">
+        @for (p of listaPacientesDemo; track p.rut) {
+          <option [value]="p.rut">{{ p.nombre }} ({{ p.rut }}) — {{ p.prevision }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  <!-- Hero Card del Paciente -->
+  @if (perfil) {
+    <div class="patient-card">
+      <div class="patient-avatar">
+        {{ iniciales }}
+      </div>
+      <div class="patient-info">
+        <div class="patient-name-row">
+          <h2>{{ perfil.nombre }}</h2>
+          <span class="badge-prevision">{{ perfil.prevision }}</span>
+          <span class="badge-status" [class.active]="perfil.estado">{{ perfil.estado ? 'Afiliación Activa' : 'Inactiva' }}</span>
+        </div>
+        <div class="patient-meta">
+          <span><strong>RUT:</strong> {{ perfil.rut }}</span>
+          <span class="meta-dot">·</span>
+          <span><strong>Email:</strong> {{ perfil.email }}</span>
+          <span class="meta-dot">·</span>
+          <span><strong>Sexo Registral:</strong> {{ perfil.sexoBiologico || 'No especificado' }}</span>
+          <span class="meta-dot">·</span>
+          <span><strong>Grupo Sanguíneo:</strong> {{ perfil.datosClinicosSensibles?.grupoSanguineo || 'O+' }}</span>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Métricas Rápidas / Resumen Estadístico -->
+  <div class="stats-overview-grid">
+    <div class="stat-card" [class.active]="filtroTipoDocumento === 'TODOS'" (click)="filtroTipoDocumento = 'TODOS'">
+      <div class="stat-icon total">📋</div>
+      <div class="stat-details">
+        <span class="stat-value">{{ atenciones.length }}</span>
+        <span class="stat-label">Atenciones Totales</span>
+      </div>
+    </div>
+    
+    <div class="stat-card" [class.active]="filtroTipoDocumento === 'CON_RECETA'" (click)="filtroTipoDocumento = 'CON_RECETA'">
+      <div class="stat-icon rx">💊</div>
+      <div class="stat-details">
+        <span class="stat-value">{{ totalConReceta }}</span>
+        <span class="stat-label">Con Receta Farmacéutica</span>
+      </div>
+    </div>
+
+    <div class="stat-card" [class.active]="filtroTipoDocumento === 'SOLO_EPICRISIS'" (click)="filtroTipoDocumento = 'SOLO_EPICRISIS'">
+      <div class="stat-icon epicrisis">📄</div>
+      <div class="stat-details">
+        <span class="stat-value">{{ totalSoloEpicrisis }}</span>
+        <span class="stat-label">Epicrisis de Alta Médica</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barra de Filtros y Búsqueda Multi-Criterio (PD2) -->
+  <div class="filters-toolbar">
+    <div class="search-input-wrapper">
+      <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      <input
+        type="text"
+        placeholder="Buscar por diagnóstico CIE-10, médico, síntoma o fármaco..."
+        [(ngModel)]="busquedaTexto"
+        class="search-input"
+      />
+      @if (busquedaTexto) {
+        <button type="button" class="btn-clear-search" (click)="busquedaTexto = ''">×</button>
+      }
+    </div>
+
+    <div class="filters-group">
+      <!-- Filtro Tipo de Documento -->
+      <div class="filter-item">
+        <label>Tipo Documento:</label>
+        <select [(ngModel)]="filtroTipoDocumento" class="filter-select">
+          <option value="TODOS">Todos los documentos</option>
+          <option value="CON_RECETA">💊 Con Receta de Fármacos</option>
+          <option value="SOLO_EPICRISIS">📄 Solo Epicrisis de Alta</option>
+        </select>
+      </div>
+
+      <!-- Filtro Urgencia Manchester -->
+      <div class="filter-item">
+        <label>Prioridad Triage:</label>
+        <select [(ngModel)]="filtroUrgencia" class="filter-select">
+          <option value="TODAS">Todas las prioridades</option>
+          <option value="ALTA">🔴 Alta / C1-C2</option>
+          <option value="MEDIA">🟡 Media / C3</option>
+          <option value="BAJA">🟢 Baja / C4-C5</option>
+        </select>
+      </div>
+
+      <!-- Filtro Médico Tratante -->
+      @if (medicosDisponibles.length > 0) {
+        <div class="filter-item">
+          <label>Médico Tratante:</label>
+          <select [(ngModel)]="filtroMedico" class="filter-select">
+            <option value="TODOS">Todos los médicos</option>
+            @for (med of medicosDisponibles; track med) {
+              <option [value]="med">{{ med }}</option>
+            }
+          </select>
+        </div>
+      }
+
+      @if (busquedaTexto || filtroTipoDocumento !== 'TODOS' || filtroUrgencia !== 'TODAS' || filtroMedico !== 'TODOS') {
+        <button type="button" class="btn-reset-filters" (click)="limpiarFiltros()">
+          Limpiar Filtros
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Sección de Historial Clínico y Atenciones -->
+  <div class="section-header">
+    <div class="section-title">
+      <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2" fill="none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+      <h3>Mis Atenciones de Urgencia y Documentos Oficiales</h3>
+    </div>
+    <span class="section-badge">{{ atencionesFiltradas.length }} de {{ atenciones.length }} atenciones</span>
+  </div>
+
+  @if (cargando) {
+    <div class="loading-box">
+      <div class="spinner"></div>
+      <span>Cargando historial médico y comprobantes oficiales...</span>
+    </div>
+  } @else if (atencionesFiltradas.length === 0) {
+    <div class="empty-state">
+      <svg viewBox="0 0 24 24" width="48" height="48" stroke="currentColor" stroke-width="1.5" fill="none"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+      <h4>No se encontraron atenciones médicas</h4>
+      <p>No existen atenciones que coincidan con los filtros aplicados. Intenta restablecer los filtros de búsqueda.</p>
+      <button type="button" class="btn-reset-filters" (click)="limpiarFiltros()">Restablecer Filtros</button>
+    </div>
+  } @else {
+    <div class="encounters-grid">
+      @for (atencion of atencionesFiltradas; track atencion.idListaEspera) {
+        <div class="encounter-card" [class.alta]="atencion.estado === 'ATENDIDO'">
+          <div class="card-top">
+            <div class="date-badge">
+              <span class="day">{{ atencion.fechaAlta || atencion.fechaIngreso | date:'dd/MM/yyyy' }}</span>
+              <span class="time">{{ atencion.fechaAlta || atencion.fechaIngreso | date:'HH:mm' }} hrs</span>
+            </div>
+
+            <div class="status-tags">
+              <span class="doc-type-pill" [class.rx]="tieneReceta(atencion)" [class.epicrisis]="!tieneReceta(atencion)">
+                {{ tieneReceta(atencion) ? '💊 Receta & Epicrisis' : '📄 Epicrisis de Alta' }}
+              </span>
+              <span class="priority-pill" [ngClass]="(atencion.nivelUrgencia || '').toLowerCase()">
+                Prioridad {{ atencion.nivelUrgencia }}
+              </span>
+              <span class="state-pill" [class.atendido]="atencion.estado === 'ATENDIDO'">
+                {{ atencion.estado === 'ATENDIDO' ? 'Alta Médica' : atencion.estado }}
+              </span>
+            </div>
+          </div>
+
+          <div class="card-content">
+            <div class="doctor-row">
+              <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              <span>Médico Tratante: <strong>{{ atencion.medicoTratante || 'Personal de Turno' }}</strong></span>
+              <span class="spec-tag">{{ atencion.especialidad }}</span>
+            </div>
+
+            @if (atencion.diagnostico) {
+              <div class="diag-box">
+                <span class="diag-label">Diagnóstico de Alta (CIE-10):</span>
+                <span class="diag-text">{{ atencion.diagnostico }}</span>
+              </div>
+            }
+
+            @if (atencion.motivoConsulta) {
+              <div class="motive-row">
+                <span class="motive-label">Motivo de Ingreso:</span>
+                <p>{{ atencion.motivoConsulta }}</p>
+              </div>
+            }
+
+            @if (atencion.observaciones) {
+              <div class="indications-box">
+                <span class="ind-label">Indicaciones de Cuidado & Posología:</span>
+                <p>{{ atencion.observaciones }}</p>
+              </div>
+            }
+          </div>
+
+          <div class="card-bottom">
+            <div class="security-seal">
+              <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+              <span>Firma Ley 19.799 · AMQP SHA-256</span>
+            </div>
+
+            <button type="button" class="btn-download-pdf" (click)="descargarPdf(atencion.idListaEspera)" [disabled]="descargandoPdfId === atencion.idListaEspera">
+              @if (descargandoPdfId === atencion.idListaEspera) {
+                <span class="spinner-sm"></span> Descargando...
+              } @else {
+                <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                Descargar Documento Oficial (PDF)
+              }
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

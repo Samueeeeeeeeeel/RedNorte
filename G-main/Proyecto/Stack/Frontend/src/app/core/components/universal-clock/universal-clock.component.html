@@ -1,0 +1,82 @@
+<div class="universal-clock-container" role="timer" [attr.aria-label]="'Hora oficial del sistema: ' + clock.time + ' ' + clock.date">
+  <div class="clock-badge" (click)="toggleDetails()" [title]="'Zona horaria: ' + clock.timezone + ' (' + clock.utcOffset + '). Clic para ver detalles'">
+    <!-- Indicador de Pulso en Vivo -->
+    <div class="live-pulse" title="Reloj Sincronizado en Tiempo Real">
+      <span class="pulse-dot"></span>
+      <span class="pulse-ring"></span>
+    </div>
+
+    <!-- Icono de Reloj -->
+    <svg class="clock-icon" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"></circle>
+      <polyline points="12 6 12 12 16 14"></polyline>
+    </svg>
+
+    <!-- Visualización de Hora Digital -->
+    <div class="clock-display">
+      <span class="clock-time">{{ clock.time }}</span>
+      <span class="clock-date-compact">{{ clock.date }}</span>
+    </div>
+
+    <!-- Etiqueta de Zona Horaria Intercambiable -->
+    <button type="button" class="tz-pill" (click)="$event.stopPropagation(); toggleTz()" [class.utc]="clock.isUtc" [title]="clock.isUtc ? 'Cambiar a Hora Oficial Chile (CLT)' : 'Cambiar a Hora Universal (UTC)'">
+      {{ clock.timezoneLabel }}
+    </button>
+  </div>
+
+  <!-- Popover / Menú Desplegable con Información de Sincronización Clínica -->
+  @if (showDetails) {
+    <div class="clock-dropdown-backdrop" (click)="showDetails = false"></div>
+    <div class="clock-dropdown" (click)="$event.stopPropagation()">
+      <div class="dropdown-header">
+        <div class="header-title">
+          <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
+            <path d="M2 12h20"></path>
+          </svg>
+          <strong>Hora Universal RedNorte</strong>
+        </div>
+        <span class="badge-status-live">EN LÍNEA</span>
+      </div>
+
+      <div class="dropdown-body">
+        <div class="time-hero">
+          <div class="hero-time">{{ clock.time }}</div>
+          <div class="hero-date">{{ clock.dateFull }}</div>
+        </div>
+
+        <div class="info-grid">
+          <div class="info-row">
+            <span class="label">Zona Horaria:</span>
+            <span class="val font-mono">{{ clock.timezone }}</span>
+          </div>
+          <div class="info-row">
+            <span class="label">Desfase UTC:</span>
+            <span class="val font-mono">{{ clock.utcOffset }}</span>
+          </div>
+          <div class="info-row">
+            <span class="label">Servidor Base:</span>
+            <span class="val">America/Santiago</span>
+          </div>
+        </div>
+
+        <div class="toggle-mode-section">
+          <span class="toggle-desc">Modo de visualización actual:</span>
+          <div class="mode-buttons">
+            <button type="button" class="btn-mode" [class.active]="!clock.isUtc" (click)="timeService.setUtcMode(false)">
+              🇨🇱 Hora Oficial (CLT)
+            </button>
+            <button type="button" class="btn-mode" [class.active]="clock.isUtc" (click)="timeService.setUtcMode(true)">
+              🌐 UTC Universal
+            </button>
+          </div>
+        </div>
+
+        <div class="dropdown-footer">
+          <small>⚡ Sincronización unificada para Triage, Recetas Médicas y Auditoría AMQP.</small>
+        </div>
+      </div>
+    </div>
+  }
+</div>

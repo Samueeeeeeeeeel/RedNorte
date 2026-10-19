@@ -1,0 +1,79 @@
+<div class="auditoria-container">
+  <div class="modulo-header">
+    <div class="header-info">
+      <div class="icon-badge">
+        <svg viewBox="0 0 24 24" width="28" height="28" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+        </svg>
+      </div>
+      <div>
+        <h1 class="modulo-titulo">Bitácora de Auditoría Clínica &amp; Mensajería AMQP</h1>
+        <p class="modulo-subtitulo">Registro inmutable de actos médicos, reasignaciones, clasificaciones y altas hospitalarias consumidas desde RabbitMQ.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      <input 
+        type="text" 
+        [(ngModel)]="busqueda" 
+        placeholder="Buscar por RUT, acción, usuario o detalle..." />
+    </div>
+    <div class="filter-group">
+      <label>Módulo:</label>
+      <select [(ngModel)]="filtroModulo">
+        <option value="TODOS">Todos los Módulos</option>
+        <option value="TRIAGE">Triage Urgencias</option>
+        <option value="ALTA_MEDICA">Altas Médicas</option>
+        <option value="TRIAGE_REASIGNACION">Reasignaciones</option>
+      </select>
+    </div>
+    <button type="button" class="btn-refresh" (click)="cargarAuditoria()">
+      🔄 Refrescar
+    </button>
+  </div>
+
+  <!-- Tabla de Auditoría -->
+  @if (cargando) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Consultando bitácora de auditoría...</p>
+    </div>
+  } @else if (eventosFiltrados.length === 0) {
+    <div class="empty-state">
+      <div class="empty-icon">🛡️</div>
+      <h3>No hay eventos de auditoría registrados</h3>
+      <p>Los eventos emitidos por RabbitMQ hacia el Fanout Exchange aparecerán aquí automáticamente.</p>
+    </div>
+  } @else {
+    <div class="table-container">
+      <table class="custom-table">
+        <thead>
+          <tr>
+            <th>Fecha / Hora</th>
+            <th>Módulo</th>
+            <th>Acción AMQP</th>
+            <th>RUT Paciente</th>
+            <th>Responsable</th>
+            <th>Detalle del Acto Clínico</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (evento of eventosFiltrados; track evento.idAuditoria) {
+            <tr>
+              <td><span class="fecha-badge">{{ evento.fechaRegistro | date:'dd/MM/yyyy HH:mm:ss' }}</span></td>
+              <td><span class="modulo-badge">{{ evento.modulo }}</span></td>
+              <td><span class="accion-badge">{{ evento.accion }}</span></td>
+              <td><strong>{{ evento.rutAfectado || '—' }}</strong></td>
+              <td>{{ evento.usuarioResponsable }}</td>
+              <td class="detalle-cell">{{ evento.detalle }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

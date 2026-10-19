@@ -16,7 +16,7 @@ export class PacienteRegistroComponent {
   @Output() onRegistrar = new EventEmitter<any>();
   @Output() onCancelar = new EventEmitter<void>();
 
-  tipoUsuario: 'PACIENTE' | 'MEDICO' | 'ADMISION' = 'PACIENTE';
+  tipoUsuario: 'PACIENTE' | 'MEDICO' | 'ADMISION' | 'ENFERMERA' | 'FARMACEUTICO' = 'PACIENTE';
 
   nuevoUsuario: any = {
     rut: '',
@@ -33,7 +33,7 @@ export class PacienteRegistroComponent {
 
   constructor(public catalogoService: CatalogoClinicoService) {}
 
-  seleccionarTipo(tipo: 'PACIENTE' | 'MEDICO' | 'ADMISION') {
+  seleccionarTipo(tipo: 'PACIENTE' | 'MEDICO' | 'ADMISION' | 'ENFERMERA' | 'FARMACEUTICO') {
     this.tipoUsuario = tipo;
     this.erroresRegistro = {};
     if (tipo === 'MEDICO') {
@@ -44,6 +44,11 @@ export class PacienteRegistroComponent {
       this.nuevoUsuario.especialidad = this.especialidadesSeleccionadas.join(', ');
     } else if (tipo === 'ADMISION' && !this.nuevoUsuario.contrasena) {
       this.nuevoUsuario.contrasena = 'Admision1234!';
+    } else if (tipo === 'ENFERMERA' && !this.nuevoUsuario.contrasena) {
+      this.nuevoUsuario.contrasena = 'Enfermera1234!';
+    } else if (tipo === 'FARMACEUTICO') {
+      if (!this.nuevoUsuario.contrasena) this.nuevoUsuario.contrasena = 'Farmacia1234!';
+      this.nuevoUsuario.especialidad = 'Farmacia Hospitalaria & Bodega';
     }
   }
 
@@ -133,14 +138,32 @@ export class PacienteRegistroComponent {
       };
       this.onRegistrar.emit(payload);
     } else {
+      let rolFinal = 'ROLE_ADMISION';
+      let contrasenaDefault = 'Admision1234!';
+      let especialidadDefault: string | null = null;
+
+      if (this.tipoUsuario === 'MEDICO') {
+        rolFinal = 'ROLE_MEDICO';
+        contrasenaDefault = 'Medico1234!';
+        especialidadDefault = this.nuevoUsuario.especialidad || 'Medicina General';
+      } else if (this.tipoUsuario === 'ENFERMERA') {
+        rolFinal = 'ROLE_ENFERMERA';
+        contrasenaDefault = 'Enfermera1234!';
+        especialidadDefault = 'Triage y Cuidados';
+      } else if (this.tipoUsuario === 'FARMACEUTICO') {
+        rolFinal = 'ROLE_FARMACEUTICO';
+        contrasenaDefault = 'Farmacia1234!';
+        especialidadDefault = 'Farmacia Hospitalaria & Bodega';
+      }
+
       const payload = {
         tipo: this.tipoUsuario,
-        rol: this.tipoUsuario === 'MEDICO' ? 'ROLE_MEDICO' : 'ROLE_ADMISION',
+        rol: rolFinal,
         rut: this.nuevoUsuario.rut,
         nombre: this.nuevoUsuario.nombre,
         email: this.nuevoUsuario.email,
-        especialidad: this.tipoUsuario === 'MEDICO' ? (this.nuevoUsuario.especialidad || 'Medicina General') : null,
-        contrasena: this.nuevoUsuario.contrasena || (this.tipoUsuario === 'MEDICO' ? 'Medico1234!' : 'Admision1234!')
+        especialidad: especialidadDefault,
+        contrasena: this.nuevoUsuario.contrasena || contrasenaDefault
       };
       this.onRegistrar.emit(payload);
     }

@@ -125,16 +125,60 @@ public class TriageService {
         return mapToResponseDTO(guardado);
     }
 
+    @Autowired
+    private cl.duoc.rednorte.producer.TriageEventProducer triageEventProducer;
+
+    @Autowired
+    private cl.duoc.rednorte.producer.FarmaciaEventProducer farmaciaEventProducer;
+
+    @Autowired
+    private cl.duoc.rednorte.producer.NotificationProducer notificationProducer;
+
+    @Autowired
+    private cl.duoc.rednorte.producer.AuditLogProducer auditLogProducer;
+
+    private String normalizarNombreMedico(String nombre) {
+        if (nombre == null) return "";
+        return java.text.Normalizer.normalize(nombre, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{InCombiningDiacriticalMarks}+", "")
+                .toLowerCase()
+                .replaceAll("^(dr\\.|dra\\.|dr\\(a\\)\\.|doctor|doctora)\\s*", "")
+                .replaceAll("[^a-z0-9]", "");
+    }
+
     @Transactional
     public ListaEsperaResponseDTO darAlta(Long idListaEspera, AtencionTriageDTO dto) {
         ListaEspera item = listaEsperaRepository.findById(idListaEspera)
                 .orElseThrow(() -> new RuntimeException("Registro de lista de espera no encontrado"));
+
+        // ── Control de Custodia Médica y Propiedad de Atención ──
+        org.springframework.security.core.Authentication auth =
+                org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        boolean isAdminOrSuperuser = auth != null && auth.getAuthorities().stream().anyMatch(a -> {
+            String aut = a.getAuthority().toUpperCase();
+            return aut.contains("ADMIN") || aut.contains("SUPERUSER");
+        });
+
+        if (!isAdminOrSuperuser && item.getMedicoTratante() != null && !item.getMedicoTratante().isBlank()) {
+            String cleanAsignado = normalizarNombreMedico(item.getMedicoTratante());
+            boolean esGenerico = cleanAsignado.contains("turno") || cleanAsignado.contains("sinasignar") || cleanAsignado.isBlank();
+
+            if (!esGenerico && dto != null && dto.getMedicoTratante() != null && !dto.getMedicoTratante().isBlank()) {
+                String cleanSolicitante = normalizarNombreMedico(dto.getMedicoTratante());
+                if (!cleanAsignado.equals(cleanSolicitante) && !cleanAsignado.contains(cleanSolicitante) && !cleanSolicitante.contains(cleanAsignado)) {
+                    throw new IllegalArgumentException("Acceso Restringido: El paciente está en atención con " + item.getMedicoTratante() +
+                            ". Solo el médico tratante asignado o un Administrador pueden emitir el alta médica. Utilice 'Tomar Caso' si necesita transferir la atención.");
+                }
+            }
+        }
 
         item.setEstado("ATENDIDO");
         item.setFechaAlta(LocalDateTime.now());
         if (item.getFechaAtencion() == null) {
             item.setFechaAtencion(LocalDateTime.now());
         }
+
+        String obsEnfermeriaPrevia = item.getObservaciones();
 
         if (dto != null) {
             if (dto.getDiagnostico() != null && !dto.getDiagnostico().isBlank()) {
@@ -150,6 +194,160 @@ public class TriageService {
 
         ListaEspera guardado = listaEsperaRepository.save(item);
         firebaseEventPublisher.publishTriageUpdate();
+
+        // ── Emitir Evento Asíncrono de Receta Electrónica a RabbitMQ ──
+        try {
+            String rut = guardado.getPaciente() != null && guardado.getPaciente().getUsuario() != null
+                    ? guardado.getPaciente().getUsuario().getRut() : "N/A";
+            String nombre = guardado.getPaciente() != null && guardado.getPaciente().getUsuario() != null
+                    ? guardado.getPaciente().getUsuario().getNombre() : "Paciente";
+            String email = guardado.getPaciente() != null && guardado.getPaciente().getUsuario() != null
+                    ? guardado.getPaciente().getUsuario().getEmail() : null;
+
+            java.util.List<cl.duoc.rednorte.producer.dto.RecetaMedicaEventDTO.FarmacoItemDTO> listaFarmacos = new java.util.ArrayList<>();
+
+            if (dto != null && dto.getFarmacos() != null && !dto.getFarmacos().isEmpty()) {
+                for (var f : dto.getFarmacos()) {
+                    if (f != null && f.principioActivo() != null && !f.principioActivo().isBlank()) {
+                        String dosis = (f.dosis() != null && !f.dosis().isBlank()) ? f.dosis() : "Dosis habitual";
+                        String freq = (f.frecuencia() != null && !f.frecuencia().isBlank()) ? f.frecuencia() : "Según pauta médica";
+                        listaFarmacos.add(new cl.duoc.rednorte.producer.dto.RecetaMedicaEventDTO.FarmacoItemDTO(f.principioActivo().trim(), dosis.trim(), freq.trim()));
+                    }
+                }
+            } else if (guardado.getObservaciones() != null && guardado.getObservaciones().contains("Prescripción:")) {
+                String rxPart = guardado.getObservaciones().substring(guardado.getObservaciones().indexOf("Prescripción:") + "Prescripción:".length()).trim();
+                String[] items = rxPart.split(",\\s*");
+                for (String it : items) {
+                    if (it.contains("(") && it.contains(")")) {
+                        String med = it.substring(0, it.indexOf("(")).trim();
+                        String sub = it.substring(it.indexOf("(") + 1, it.indexOf(")")).trim();
+                        String[] parts = sub.split("-\\s*");
+                        String dosis = parts.length > 0 ? parts[0].trim() : "1 unidad";
+                        String freq = parts.length > 1 ? parts[1].trim() : "Según indicación";
+                        listaFarmacos.add(new cl.duoc.rednorte.producer.dto.RecetaMedicaEventDTO.FarmacoItemDTO(med, dosis, freq));
+                    } else if (!it.isBlank()) {
+                        listaFarmacos.add(new cl.duoc.rednorte.producer.dto.RecetaMedicaEventDTO.FarmacoItemDTO(it.trim(), "1 unidad", "Según indicación"));
+                    }
+                }
+            }
+
+            if (listaFarmacos.isEmpty()) {
+                listaFarmacos.add(new cl.duoc.rednorte.producer.dto.RecetaMedicaEventDTO.FarmacoItemDTO("Indicación Médica General", "1 dosis", "Según pauta médica"));
+            }
+
+            // Separar indicaciones del médico de las notas de triage/enfermería
+            String indicacionesMedicas = null;
+            if (dto != null && dto.getIndicaciones() != null && !dto.getIndicaciones().isBlank()) {
+                indicacionesMedicas = dto.getIndicaciones().trim();
+            } else if (dto != null && dto.getObservaciones() != null && !dto.getObservaciones().isBlank()) {
+                String obs = dto.getObservaciones();
+                if (obs.contains("Prescripción:")) {
+                    obs = obs.substring(0, obs.indexOf("Prescripción:")).replace("|", "").trim();
+                }
+                if (!obs.isBlank() && !obs.startsWith("[TRIAGE")) {
+                    indicacionesMedicas = obs;
+                }
+            }
+
+            if (indicacionesMedicas == null || indicacionesMedicas.isBlank()) {
+                indicacionesMedicas = "Cumplir indicaciones terapéuticas y farmacológicas según posología prescrita. En caso de presentar signos de alarma o descompensación, reconsultar de inmediato en el servicio de urgencias.";
+            }
+
+            cl.duoc.rednorte.producer.dto.RecetaMedicaEventDTO recetaDto = new cl.duoc.rednorte.producer.dto.RecetaMedicaEventDTO(
+                    guardado.getIdListaEspera(),
+                    rut,
+                    nombre,
+                    email,
+                    guardado.getMedicoTratante() != null ? guardado.getMedicoTratante() : "Médico de Turno",
+                    guardado.getDiagnostico() != null ? guardado.getDiagnostico() : "Consulta de Urgencia",
+                    listaFarmacos,
+                    indicacionesMedicas,
+                    LocalDateTime.now()
+            );
+
+            farmaciaEventProducer.emitirRecetaAlta(recetaDto);
+
+            // Enviar notificación por correo al paciente mediante RabbitMQ (se envía todo para permitir captura de fallos en DLQ)
+            if (email != null && !email.isBlank()) {
+                try {
+                    String cuerpoEmail = String.format(
+                        "Estimado(a) %s,\n\n" +
+                        "Le informamos que su atención médica en el Servicio de Urgencias de RedNorte ha finalizado exitosamente.\n\n" +
+                        "📋 Resumen de Atención Médica:\n" +
+                        "• Diagnóstico: %s\n" +
+                        "• Médico Tratante: %s\n" +
+                        "• Indicaciones Médicas: %s\n" +
+                        (listaFarmacos != null && !listaFarmacos.isEmpty() ? "• Prescripción Farmacéutica: " + listaFarmacos.size() + " medicamento(s) listos para retiro en Farmacia Hospitalaria.\n" : "• Medicamentos: Sin prescripción farmacológica adicional.\n") +
+                        "\n📑 Puede consultar su historial clínico y descargar su Epicrisis / Receta Digital con sello criptográfico AMQP en el Portal del Paciente: https://rednorte.camnr.uk\n\n" +
+                        "Atentamente,\nServicio de Urgencias y Farmacia Hospitalaria — RedNorte",
+                        nombre != null ? nombre : "Paciente",
+                        guardado.getDiagnostico() != null ? guardado.getDiagnostico() : "Atención de Urgencia",
+                        guardado.getMedicoTratante() != null ? guardado.getMedicoTratante() : "Médico de Turno",
+                        indicacionesMedicas
+                    );
+
+                    notificationProducer.enviarNotificacionEmail(new cl.duoc.rednorte.producer.dto.NotificationEmailDTO(
+                        "alta",
+                        email.trim(),
+                        nombre != null ? nombre : "Paciente",
+                        "📄 Comprobante Oficial de Atención y Alta Médica — RedNorte",
+                        cuerpoEmail
+                    ));
+                } catch (Exception notifEx) {
+                    System.err.println("⚠️ Error encolando correo de alta a paciente: " + notifEx.getMessage());
+                }
+            }
+
+            // Registrar en auditoría clínica
+            auditLogProducer.registrarAuditoria(new cl.duoc.rednorte.producer.dto.AuditLogDTO(
+                    "ALTA_MEDICA",
+                    "EMISION_ALTA_Y_RECETA",
+                    rut,
+                    guardado.getMedicoTratante(),
+                    "Alta otorgada con diagnóstico: " + guardado.getDiagnostico(),
+                    LocalDateTime.now()
+            ));
+
+        } catch (Exception amqpEx) {
+            System.err.println("⚠️ Error publicando evento AMQP de Alta: " + amqpEx.getMessage());
+        }
+
+        return mapToResponseDTO(guardado);
+    }
+
+    @Transactional
+    public ListaEsperaResponseDTO reasignarAtencion(Long idListaEspera, AtencionTriageDTO dto) {
+        ListaEspera item = listaEsperaRepository.findById(idListaEspera)
+                .orElseThrow(() -> new RuntimeException("Registro de lista de espera no encontrado"));
+
+        String medicoAnterior = item.getMedicoTratante() != null ? item.getMedicoTratante() : "Sin asignar";
+        String nuevoMedico = (dto != null && dto.getMedicoTratante() != null && !dto.getMedicoTratante().isBlank())
+                ? dto.getMedicoTratante() : "Médico de Turno";
+
+        item.setMedicoTratante(nuevoMedico);
+        item.setEstado("EN_ATENCION");
+        item.setFechaAtencion(LocalDateTime.now());
+        if (dto != null && dto.getObservaciones() != null && !dto.getObservaciones().isBlank()) {
+            String obsExistente = item.getObservaciones() != null ? item.getObservaciones() + " | " : "";
+            item.setObservaciones(obsExistente + "[Traspaso de caso de " + medicoAnterior + " a " + nuevoMedico + ": " + dto.getObservaciones() + "]");
+        }
+
+        ListaEspera guardado = listaEsperaRepository.save(item);
+        firebaseEventPublisher.publishTriageUpdate();
+
+        try {
+            auditLogProducer.registrarAuditoria(new cl.duoc.rednorte.producer.dto.AuditLogDTO(
+                    "TRIAGE_REASIGNACION",
+                    "TRANSFERENCIA_CASO",
+                    guardado.getPaciente() != null && guardado.getPaciente().getUsuario() != null ? guardado.getPaciente().getUsuario().getRut() : "N/A",
+                    nuevoMedico,
+                    "Caso transferido desde " + medicoAnterior + " a " + nuevoMedico,
+                    LocalDateTime.now()
+            ));
+        } catch (Exception e) {
+            System.err.println("⚠️ Error registrando auditoría de reasignación: " + e.getMessage());
+        }
+
         return mapToResponseDTO(guardado);
     }
 
@@ -179,6 +377,50 @@ public class TriageService {
 
         ListaEspera guardado = listaEsperaRepository.save(item);
         firebaseEventPublisher.publishTriageUpdate();
+
+        // ── Emitir Evento Asíncrono de Triage a RabbitMQ (Topic Exchange) ──
+        try {
+            String rut = guardado.getPaciente() != null && guardado.getPaciente().getUsuario() != null
+                    ? guardado.getPaciente().getUsuario().getRut() : "N/A";
+            String nombre = guardado.getPaciente() != null && guardado.getPaciente().getUsuario() != null
+                    ? guardado.getPaciente().getUsuario().getNombre() : "Paciente";
+
+            String manchester = "C3";
+            if (observaciones != null && observaciones.contains("TRIAGE C1")) manchester = "C1";
+            else if (observaciones != null && observaciones.contains("TRIAGE C2")) manchester = "C2";
+            else if (observaciones != null && observaciones.contains("TRIAGE C4")) manchester = "C4";
+            else if (observaciones != null && observaciones.contains("TRIAGE C5")) manchester = "C5";
+            else if ("ALTA".equalsIgnoreCase(urgenciaNormalizada)) manchester = "C2";
+            else if ("BAJA".equalsIgnoreCase(urgenciaNormalizada)) manchester = "C4";
+
+            cl.duoc.rednorte.producer.dto.TriageEventDTO triageDto = new cl.duoc.rednorte.producer.dto.TriageEventDTO(
+                    guardado.getIdListaEspera(),
+                    rut,
+                    nombre,
+                    urgenciaNormalizada,
+                    manchester,
+                    "Box Urgencia",
+                    guardado.getMedicoTratante(),
+                    observaciones != null ? observaciones : "Sin observaciones",
+                    observaciones,
+                    LocalDateTime.now()
+            );
+
+            triageEventProducer.publicarEvaluacionTriage(triageDto);
+
+            auditLogProducer.registrarAuditoria(new cl.duoc.rednorte.producer.dto.AuditLogDTO(
+                    "TRIAGE",
+                    "CLASIFICACION_URGENCIA",
+                    rut,
+                    medicoTratante != null ? medicoTratante : "Enfermería Triage",
+                    "Paciente categorizado en Manchester: " + manchester + " (" + urgenciaNormalizada + ")",
+                    LocalDateTime.now()
+            ));
+
+        } catch (Exception amqpEx) {
+            System.err.println("⚠️ Error publicando evento AMQP de Triage: " + amqpEx.getMessage());
+        }
+
         return mapToResponseDTO(guardado);
     }
 

@@ -40,6 +40,12 @@ public class DataInitializer implements CommandLineRunner {
     private cl.duoc.rednorte.triage.repository.ListaEsperaRepository listaEsperaRepository;
 
     @Autowired
+    private cl.duoc.rednorte.farmacia.repository.InventarioFarmaciaRepository inventarioFarmaciaRepository;
+
+    @Autowired
+    private cl.duoc.rednorte.farmacia.repository.DispensacionRecetaRepository dispensacionRecetaRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Override
@@ -52,11 +58,16 @@ public class DataInitializer implements CommandLineRunner {
         Rol rolAdmision = crearRolSiNoExiste("ROLE_ADMISION", "Personal de admisión y recepción");
         Rol rolPaciente = crearRolSiNoExiste("ROLE_PACIENTE", "Paciente del sistema de toma de horas");
         Rol rolEnfermera = crearRolSiNoExiste("ROLE_ENFERMERA", "Enfermera / TENS — evalúa triage y deriva a médico");
+        Rol rolFarmacia = crearRolSiNoExiste("ROLE_FARMACEUTICO", "Químico Farmacéutico / Despacho de Medicamentos y Bodega");
 
         crearAdminSiNoExiste(rolAdmin);
         crearMedicosSiNoExisten(rolMedico);
         crearAdmisionSiNoExiste(rolAdmision);
         crearEnfermeraSiNoExiste(rolEnfermera);
+        crearFarmaciaSiNoExiste(rolFarmacia);
+        sembrarInventarioFarmaciaInicial();
+        asignarRolFarmaciaASuperusuarios(rolFarmacia);
+        sincronizarSuperusuariosComoPacientes(List.of(rolAdmin, rolMedico, rolAdmision, rolEnfermera, rolFarmacia, rolPaciente));
         eliminarPacientesPrecargados();
         actualizarSexoPacientesExistentes();
         actualizarEspecialidadMedicosExistentes();
@@ -318,6 +329,303 @@ public class DataInitializer implements CommandLineRunner {
         });
 
         log.info("  [TRIAGE SEED CREADO]  2 registros iniciales en Lista de Espera");
+    }
+
+    private void crearFarmaciaSiNoExiste(Rol rolFarmacia) {
+        String email = "farmacia@rednorte.cl";
+        if (usuarioRepository.existsByEmail(email)) {
+            log.info("  [USUARIO YA EXISTE]  {}", email);
+            return;
+        }
+
+        Usuario farmaciaUsuario = new Usuario();
+        farmaciaUsuario.setRut("19888777-6");
+        farmaciaUsuario.setNombre("Q.F. Carlos Valenzuela");
+        farmaciaUsuario.setEmail(email);
+        farmaciaUsuario.setContrasena(passwordEncoder.encode("Farmacia2026!"));
+        farmaciaUsuario.setEstado(true);
+
+        Set<Rol> roles = new HashSet<>();
+        roles.add(rolFarmacia);
+        farmaciaUsuario.setRoles(roles);
+
+        usuarioRepository.save(farmaciaUsuario);
+        log.info("  [USUARIO CREADO]  {} (contraseña cifrada) — Rol: ROLE_FARMACEUTICO", email);
+    }
+
+    private void sembrarInventarioFarmaciaInicial() {
+        List<cl.duoc.rednorte.farmacia.model.InventarioFarmacia> items = List.of(
+            cl.duoc.rednorte.farmacia.model.InventarioFarmacia.builder()
+                .codigo("MED-001")
+                .principioActivo("Paracetamol")
+                .presentacion("Comprimidos")
+                .concentracion("500 mg")
+                .stockActual(150)
+                .stockMinimo(25)
+                .ubicacionBodega("Estante A-1")
+                .build(),
+            cl.duoc.rednorte.farmacia.model.InventarioFarmacia.builder()
+                .codigo("MED-002")
+                .principioActivo("Ibuprofeno")
+                .presentacion("Comprimidos Recubiertos")
+                .concentracion("400 mg")
+                .stockActual(120)
+                .stockMinimo(20)
+                .ubicacionBodega("Estante A-2")
+                .build(),
+            cl.duoc.rednorte.farmacia.model.InventarioFarmacia.builder()
+                .codigo("MED-003")
+                .principioActivo("Amoxicilina")
+                .presentacion("Cápsulas")
+                .concentracion("500 mg")
+                .stockActual(85)
+                .stockMinimo(15)
+                .ubicacionBodega("Estante B-1")
+                .build(),
+            cl.duoc.rednorte.farmacia.model.InventarioFarmacia.builder()
+                .codigo("MED-004")
+                .principioActivo("Ketorolaco")
+                .presentacion("Comprimidos Sublinguales")
+                .concentracion("10 mg")
+                .stockActual(60)
+                .stockMinimo(15)
+                .ubicacionBodega("Estante B-2")
+                .build(),
+            cl.duoc.rednorte.farmacia.model.InventarioFarmacia.builder()
+                .codigo("MED-005")
+                .principioActivo("Losartán")
+                .presentacion("Comprimidos")
+                .concentracion("50 mg")
+                .stockActual(90)
+                .stockMinimo(20)
+                .ubicacionBodega("Estante C-1")
+                .build(),
+            cl.duoc.rednorte.farmacia.model.InventarioFarmacia.builder()
+                .codigo("MED-006")
+                .principioActivo("Salbutamol")
+                .presentacion("Aerosol Inhalador")
+                .concentracion("100 mcg / dosis")
+                .stockActual(45)
+                .stockMinimo(10)
+                .ubicacionBodega("Estante C-2")
+                .build(),
+            cl.duoc.rednorte.farmacia.model.InventarioFarmacia.builder()
+                .codigo("MED-007")
+                .principioActivo("Metformina")
+                .presentacion("Comprimidos")
+                .concentracion("850 mg")
+                .stockActual(110)
+                .stockMinimo(25)
+                .ubicacionBodega("Estante D-1")
+                .build(),
+            cl.duoc.rednorte.farmacia.model.InventarioFarmacia.builder()
+                .codigo("MED-008")
+                .principioActivo("Omeprazol")
+                .presentacion("Cápsulas con microgránulos")
+                .concentracion("20 mg")
+                .stockActual(140)
+                .stockMinimo(30)
+                .ubicacionBodega("Estante D-2")
+                .build(),
+            cl.duoc.rednorte.farmacia.model.InventarioFarmacia.builder()
+                .codigo("MED-009")
+                .principioActivo("Enalapril")
+                .presentacion("Comprimidos")
+                .concentracion("10 mg")
+                .stockActual(100)
+                .stockMinimo(20)
+                .ubicacionBodega("Estante E-1")
+                .build(),
+            cl.duoc.rednorte.farmacia.model.InventarioFarmacia.builder()
+                .codigo("MED-010")
+                .principioActivo("Atorvastatina")
+                .presentacion("Comprimidos")
+                .concentracion("20 mg")
+                .stockActual(80)
+                .stockMinimo(15)
+                .ubicacionBodega("Estante E-2")
+                .build(),
+            cl.duoc.rednorte.farmacia.model.InventarioFarmacia.builder()
+                .codigo("MED-011")
+                .principioActivo("Levotiroxina")
+                .presentacion("Comprimidos")
+                .concentracion("100 mcg")
+                .stockActual(75)
+                .stockMinimo(15)
+                .ubicacionBodega("Estante F-1")
+                .build(),
+            cl.duoc.rednorte.farmacia.model.InventarioFarmacia.builder()
+                .codigo("MED-012")
+                .principioActivo("Hidroclorotiazida")
+                .presentacion("Comprimidos")
+                .concentracion("25 mg")
+                .stockActual(95)
+                .stockMinimo(20)
+                .ubicacionBodega("Estante F-2")
+                .build(),
+            cl.duoc.rednorte.farmacia.model.InventarioFarmacia.builder()
+                .codigo("MED-013")
+                .principioActivo("Aspirina (Ácido Acetilsalicílico)")
+                .presentacion("Comprimidos")
+                .concentracion("100 mg")
+                .stockActual(130)
+                .stockMinimo(25)
+                .ubicacionBodega("Estante G-1")
+                .build(),
+            cl.duoc.rednorte.farmacia.model.InventarioFarmacia.builder()
+                .codigo("MED-014")
+                .principioActivo("Sertralina")
+                .presentacion("Comprimidos")
+                .concentracion("50 mg")
+                .stockActual(70)
+                .stockMinimo(15)
+                .ubicacionBodega("Estante G-2")
+                .build(),
+            cl.duoc.rednorte.farmacia.model.InventarioFarmacia.builder()
+                .codigo("MED-015")
+                .principioActivo("Clonazepam")
+                .presentacion("Comprimidos")
+                .concentracion("2 mg")
+                .stockActual(50)
+                .stockMinimo(10)
+                .ubicacionBodega("Estante H-1 (Controlado)")
+                .build(),
+            cl.duoc.rednorte.farmacia.model.InventarioFarmacia.builder()
+                .codigo("MED-016")
+                .principioActivo("Amlodipino")
+                .presentacion("Comprimidos")
+                .concentracion("5 mg")
+                .stockActual(85)
+                .stockMinimo(20)
+                .ubicacionBodega("Estante H-2")
+                .build()
+        );
+
+        for (var item : items) {
+            if (inventarioFarmaciaRepository.findByCodigo(item.getCodigo()).isEmpty()) {
+                inventarioFarmaciaRepository.save(item);
+            }
+        }
+        log.info("  [INVENTARIO FARMACIA SEED VERIFICADO]  {} medicamentos disponibles en Bodega", inventarioFarmaciaRepository.count());
+    }
+
+    private void asignarRolFarmaciaASuperusuarios(Rol rolFarmacia) {
+        List.of("artemions@gmail.com", "camilo.nunez@icloud.com", "sa.villanueva@duocuc.cl").forEach(email -> {
+            usuarioRepository.findByEmail(email).ifPresent(u -> {
+                if (u.getRoles().stream().noneMatch(r -> "ROLE_FARMACEUTICO".equals(r.getNombreRol()))) {
+                    u.getRoles().add(rolFarmacia);
+                    usuarioRepository.save(u);
+                    log.info("  [ROL FARMACEUTICO ASIGNADO A SUPERUSUARIO] {}", email);
+                }
+            });
+        });
+    }
+
+    private void sincronizarSuperusuariosComoPacientes(List<Rol> todosLosRoles) {
+        record SuperuserPatientSeed(String email, String rut, String nombre, String prevision, String sexo, String grupoSanguineo, List<String> alergias, List<String> cronicas) {}
+
+        List<SuperuserPatientSeed> seeds = List.of(
+            new SuperuserPatientSeed("camilo.nunez@icloud.com", "18999888-7", "Camilo Núñez", "ISAPRE", "MASCULINO", "O+", List.of("penicilina", "polen"), List.of("rinitis_alergica")),
+            new SuperuserPatientSeed("artemions@gmail.com", "17666555-4", "Artemio Núñez", "FONASA", "MASCULINO", "A+", List.of("mariscos"), List.of("hipertension")),
+            new SuperuserPatientSeed("sa.villanueva@duocuc.cl", "20555444-0", "Samuel Villanueva", "FONASA", "MASCULINO", "B+", List.of("ibuprofeno"), List.of("asma"))
+        );
+
+        for (SuperuserPatientSeed seed : seeds) {
+            Usuario u = usuarioRepository.findByEmail(seed.email()).orElseGet(() -> {
+                Usuario nuevo = new Usuario();
+                nuevo.setEmail(seed.email());
+                nuevo.setRut(seed.rut());
+                nuevo.setNombre(seed.nombre());
+                nuevo.setEstado(true);
+                return nuevo;
+            });
+
+            u.setRut(seed.rut());
+            u.setNombre(seed.nombre());
+            u.setContrasena(passwordEncoder.encode("Admin1234!"));
+            u.setEstado(true);
+            u.setEspecialidad("Medicina General");
+
+            if (u.getRoles() == null) {
+                u.setRoles(new HashSet<>());
+            }
+            u.getRoles().addAll(todosLosRoles);
+            final Usuario usuarioFinal = usuarioRepository.save(u);
+
+            Paciente paciente = pacienteRepository.findByUsuario_IdUsuario(usuarioFinal.getIdUsuario()).orElseGet(() -> {
+                Paciente p = new Paciente();
+                p.setUsuario(usuarioFinal);
+                return p;
+            });
+
+            paciente.setPrevision(seed.prevision());
+            paciente.setSexoBiologico(seed.sexo());
+
+            DatosClinicos datos = paciente.getDatosClinicosSensibles() != null ? paciente.getDatosClinicosSensibles() : new DatosClinicos();
+            datos.setGrupoSanguineo(seed.grupoSanguineo());
+            datos.setAlergias(seed.alergias());
+            datos.setEnfermedadesCronicas(seed.cronicas());
+            datos.setPesoKg(76.5);
+            datos.setAlturaCm(178.0);
+            paciente.setDatosClinicosSensibles(datos);
+
+            Paciente pacienteGuardado = pacienteRepository.save(paciente);
+
+            // Sembrar atenciones realistas si no existen
+            if (listaEsperaRepository.findByPaciente_Usuario_RutOrderByFechaIngresoDesc(u.getRut()).isEmpty()) {
+                // 1) Atención con Receta Médica en Farmacia
+                cl.duoc.rednorte.triage.model.ListaEspera atencion1 = cl.duoc.rednorte.triage.model.ListaEspera.builder()
+                    .paciente(pacienteGuardado)
+                    .especialidad("Medicina de Urgencia")
+                    .nivelUrgencia("MEDIA")
+                    .estado("ATENDIDO")
+                    .motivoConsulta("Crisis broncoobstructiva y tos persistente de 48 hrs")
+                    .observaciones("Paciente evaluado en Box 2. Prescripción: Salbutamol 100 mcg (2 puff c/6h), Paracetamol 500 mg (1 comp c/8h). Buena respuesta.")
+                    .diagnostico("[J45] Asma Bronquial en Crisis Leve-Moderada")
+                    .medicoTratante("Dr. Juan Pérez")
+                    .fechaIngreso(java.time.LocalDateTime.now().minusDays(3).minusHours(2))
+                    .fechaAtencion(java.time.LocalDateTime.now().minusDays(3).minusHours(1))
+                    .fechaAlta(java.time.LocalDateTime.now().minusDays(3))
+                    .build();
+
+                cl.duoc.rednorte.triage.model.ListaEspera guardada1 = listaEsperaRepository.save(atencion1);
+
+                dispensacionRecetaRepository.save(cl.duoc.rednorte.farmacia.model.DispensacionReceta.builder()
+                    .idListaEspera(guardada1.getIdListaEspera())
+                    .rutPaciente(u.getRut())
+                    .nombrePaciente(u.getNombre())
+                    .emailPaciente(u.getEmail())
+                    .medicoTratante("Dr. Juan Pérez")
+                    .diagnostico("[J45] Asma Bronquial en Crisis Leve-Moderada")
+                    .farmacosDetalle("[{\"principioActivo\":\"Salbutamol 100 mcg\",\"dosis\":\"2 puff\",\"frecuencia\":\"Cada 6 horas por 5 días\"},{\"principioActivo\":\"Paracetamol 500 mg\",\"dosis\":\"1 comprimido\",\"frecuencia\":\"Cada 8 horas en caso de dolor o fiebre\"}]")
+                    .indicaciones("Reposo relativo por 48 horas. Hidratación abundante. Evitar alérgenos ambientales.")
+                    .estado("ENTREGADO")
+                    .fechaEmision(java.time.LocalDateTime.now().minusDays(3))
+                    .fechaEntrega(java.time.LocalDateTime.now().minusDays(3))
+                    .despachadoPor("Q.F. Carlos Valenzuela")
+                    .build()
+                );
+
+                // 2) Atención sin Medicamentos (Epicrisis oficial de alta médica pura)
+                cl.duoc.rednorte.triage.model.ListaEspera atencion2 = cl.duoc.rednorte.triage.model.ListaEspera.builder()
+                    .paciente(pacienteGuardado)
+                    .especialidad("Traumatología")
+                    .nivelUrgencia("BAJA")
+                    .estado("ATENDIDO")
+                    .motivoConsulta("Contusión en muñeca derecha tras caída a nivel")
+                    .observaciones("Radiografía de muñeca sin signos de fractura ni luxación. Inmovilización con vendaje elástico.")
+                    .diagnostico("[S60.2] Contusión de muñeca y de la mano")
+                    .medicoTratante("Dr. Fernando Castro")
+                    .fechaIngreso(java.time.LocalDateTime.now().minusDays(10).minusHours(3))
+                    .fechaAtencion(java.time.LocalDateTime.now().minusDays(10).minusHours(2))
+                    .fechaAlta(java.time.LocalDateTime.now().minusDays(10))
+                    .build();
+
+                listaEsperaRepository.save(atencion2);
+            }
+
+            log.info("  [SUPERUSUARIO SINCRONIZADO COMO PACIENTE] {} ({}) con ficha y atenciones históricas", seed.nombre(), seed.email());
+        }
     }
 }
 

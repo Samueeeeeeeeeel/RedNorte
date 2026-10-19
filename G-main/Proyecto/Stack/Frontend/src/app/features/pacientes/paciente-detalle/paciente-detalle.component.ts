@@ -57,6 +57,14 @@ export class PacienteDetalleComponent implements OnInit, OnChanges {
   farmacoSeleccionadoCatalogo: FarmacoCatalogo | null = null;
   dosisPersonalizada: boolean = false;
 
+  // Rectificación de Identidad (Solo Administrador con AMQP)
+  mostrarModalRectificar: boolean = false;
+  nuevoNombreRectificar: string = '';
+  motivoRectificar: string = '';
+  guardandoRectificacion: boolean = false;
+  mensajeErrorRectificacion: string = '';
+  mensajeExitoRectificacion: string = '';
+
   constructor(
     public catalogoService: CatalogoClinicoService,
     private pacienteService: PacienteService,
@@ -299,5 +307,57 @@ export class PacienteDetalleComponent implements OnInit, OnChanges {
 
   derivarTriage() {
     this.onDerivarTriage.emit(this.paciente);
+  }
+
+  // ── 5. Rectificación de Identidad (Solo Administrador) ───────────
+  abrirModalRectificar() {
+    this.nuevoNombreRectificar = this.paciente?.nombre || '';
+    this.motivoRectificar = '';
+    this.mensajeErrorRectificacion = '';
+    this.mensajeExitoRectificacion = '';
+    this.mostrarModalRectificar = true;
+    this.cdr.markForCheck();
+  }
+
+  cerrarModalRectificar() {
+    this.mostrarModalRectificar = false;
+    this.mensajeErrorRectificacion = '';
+    this.mensajeExitoRectificacion = '';
+    this.cdr.markForCheck();
+  }
+
+  ejecutarRectificacion() {
+    if (!this.nuevoNombreRectificar.trim()) {
+      this.mensajeErrorRectificacion = 'El nombre no puede estar vacío.';
+      return;
+    }
+    if (!this.motivoRectificar.trim() || this.motivoRectificar.trim().length < 5) {
+      this.mensajeErrorRectificacion = 'Debe indicar un motivo legal/médico válido (mínimo 5 caracteres).';
+      return;
+    }
+
+    this.guardandoRectificacion = true;
+    this.mensajeErrorRectificacion = '';
+    this.cdr.markForCheck();
+
+    this.pacienteService.rectificarIdentidad(this.paciente.rut, {
+      nuevoNombre: this.nuevoNombreRectificar.trim(),
+      motivo: this.motivoRectificar.trim()
+    }).subscribe({
+      next: (pacienteActualizado) => {
+        this.paciente.nombre = pacienteActualizado.nombre || this.nuevoNombreRectificar.trim();
+        this.guardandoRectificacion = false;
+        this.mensajeExitoRectificacion = 'Identidad rectificada y registrada en bitácora de auditoría (RabbitMQ).';
+        this.cdr.markForCheck();
+        setTimeout(() => {
+          this.cerrarModalRectificar();
+        }, 1200);
+      },
+      error: (err) => {
+        this.guardandoRectificacion = false;
+        this.mensajeErrorRectificacion = err?.error?.error || 'Error al procesar la rectificación de identidad.';
+        this.cdr.markForCheck();
+      }
+    });
   }
 }

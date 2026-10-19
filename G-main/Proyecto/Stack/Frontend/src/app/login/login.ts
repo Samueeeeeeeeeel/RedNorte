@@ -35,20 +35,28 @@ export class Login {
   mensajeError: string = '';
   cargando: boolean = false;
 
-  // Roles que requieren segundo factor de autenticación
+  // Roles que requieren segundo factor de autenticación (Seguridad total institucional y datos sensibles del paciente)
   private readonly ROLES_CON_2FA = [
     'ROLE_ADMIN', 'ADMIN', 'Administrador', 'ROLE_ADMINISTRADOR',
-    'ROLE_MEDICO', 'MEDICO', 'Médico', 'ROLE_DOCTOR'
+    'ROLE_MEDICO', 'MEDICO', 'Médico', 'ROLE_DOCTOR',
+    'ROLE_ENFERMERA', 'ENFERMERA', 'Enfermera', 'ROLE_TENS',
+    'ROLE_FARMACEUTICO', 'FARMACEUTICO', 'Farmacia', 'ROLE_FARMACIA',
+    'ROLE_PACIENTE', 'PACIENTE', 'Paciente'
   ];
 
-  // Mapeo de respaldo RUT → email institucional
+  // Mapeo de respaldo RUT → email institucional / paciente
   private readonly RUT_A_EMAIL: { [key: string]: string } = {
     '12345678-9': 'admin@rednorte.cl',
     '98765432-1': 'medico@rednorte.cl',
     '15444333-2': 'roberto.silva@rednorte.cl',
     '14555666-7': 'maria.paz@rednorte.cl',
     '13777888-9': 'fernando.castro@rednorte.cl',
+    '16987654-3': 'enfermera@rednorte.cl',
     '18765432-1': 'admision@rednorte.cl',
+    '19888777-6': 'farmacia@rednorte.cl',
+    '18999888-7': 'camilo.nunez@icloud.com',
+    '17666555-4': 'artemions@gmail.com',
+    '20555444-0': 'sa.villanueva@duocuc.cl',
     '11111111-1': 'paciente@rednorte.cl',
     '22222222-2': 'paciente2@rednorte.cl'
   };
@@ -250,6 +258,8 @@ export class Login {
       portalDestino = 'Admisión';
     } else if (rolesUsuario.some(r => ['ROLE_ENFERMERA', 'ENFERMERA', 'Enfermera'].includes(r))) {
       portalDestino = 'Enfermera';
+    } else if (rolesUsuario.some(r => ['ROLE_FARMACEUTICO', 'FARMACEUTICO', 'Farmacia', 'ROLE_FARMACIA'].includes(r))) {
+      portalDestino = 'Farmacia';
     } else if (rolesUsuario.some(r => ['ROLE_MEDICO', 'MEDICO', 'Médico', 'ROLE_DOCTOR'].includes(r))) {
       portalDestino = 'Médico';
     }
@@ -257,7 +267,9 @@ export class Login {
     const tokenFinal = respuesta.token || tokenFallback;
     localStorage.setItem('token_clinica', tokenFinal);
     localStorage.setItem('portalSeleccionado', portalDestino);
+    localStorage.setItem('user_roles', JSON.stringify(rolesUsuario));
     if (respuesta.nombre) localStorage.setItem('nombre_usuario', respuesta.nombre);
+    if (respuesta.email) localStorage.setItem('user_email', respuesta.email);
 
     this.router.navigate(['/dashboard']);
     this.cdr.detectChanges();

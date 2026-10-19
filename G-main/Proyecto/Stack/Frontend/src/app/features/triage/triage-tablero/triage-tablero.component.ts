@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CatalogoClinicoService, DiagnosticoCIE10, FarmacoCatalogo } from '../../../core/services/catalogo-clinico.service';
@@ -22,11 +22,18 @@ export class TriageTableroComponent implements OnChanges {
   @Input() rolActual: string = 'Administrador';
   @Input() pacienteInicial: any = null;
   @Input() nombreUsuarioActual: string = '';
+  @Input() esSuperuser: boolean = false;
 
   @Output() onIngresarTriage = new EventEmitter<any>();
   @Output() onIniciarAtencion = new EventEmitter<any>();
-  @Output() onDarAlta = new EventEmitter<{ item: any, diagnostico: string, observaciones?: string }>();
+  @Output() onDarAlta = new EventEmitter<{ item: any, diagnostico: string, observaciones?: string, indicaciones?: string, farmacos?: FarmacoReceta[] }>();
+  @Output() onReasignarAtencion = new EventEmitter<any>();
   @Output() onClasificarTriage = new EventEmitter<{ idListaEspera: number; nivelUrgencia: string; medicoTratante?: string; observaciones?: string }>();
+  @Output() onVerFichaPaciente = new EventEmitter<any>();
+
+  verFichaPaciente(item: any) {
+    this.onVerFichaPaciente.emit(item);
+  }
 
   filtroUrgenciaTriage: string = 'TODAS';
   busquedaTriage: string = '';
@@ -35,15 +42,6 @@ export class TriageTableroComponent implements OnChanges {
   modalTriageAbierto: boolean = false;
   modalAltaAbierto: boolean = false;
   itemSeleccionadoAlta: any = null;
-
-  // Modal Clasificacion Enfermera
-  modalClasificarAbierto: boolean = false;
-  itemClasificar: any = null;
-  formaClasificar = {
-    nivelUrgencia: 'MEDIA',
-    medicoTratante: '',
-    observaciones: ''
-  };
 
   // Formulario de Ingreso a Triage Renovado (DAU / Triage)
   busquedaPacienteIngreso: string = '';
@@ -73,9 +71,18 @@ export class TriageTableroComponent implements OnChanges {
     medicoTratante: ''
   };
 
+  constructor(
+    public catalogoService: CatalogoClinicoService,
+    private cdr: ChangeDetectorRef
+  ) {}
+
   ngOnChanges(changes: SimpleChanges) {
-    if (changes['pacienteInicial'] && this.pacienteInicial) {
+    // Solo auto-abrir modal si explícitamente se derivó un paciente desde el rol de Admisión
+    if (changes['pacienteInicial'] && this.pacienteInicial && (this.rolActual === 'Admisión' || this.rolActual === 'ADMISION')) {
       this.abrirModalIngreso(this.pacienteInicial);
+    }
+    if (changes['listaTriage'] || changes['nombreUsuarioActual'] || changes['rolActual']) {
+      this.cdr.detectChanges();
     }
   }
 
@@ -94,7 +101,63 @@ export class TriageTableroComponent implements OnChanges {
   };
   farmacoSeleccionadoCatalogo: FarmacoCatalogo | null = null;
 
-  constructor(public catalogoService: CatalogoClinicoService) {}
+  // Estado de Alertas Críticas Shock Room (Flujo 2)
+  alertaSilenciada: boolean = false;
+
+  get pacientesCriticosC1(): any[] {
+    return this.listaTriage.filter(item => {
+      const obs = (item.observaciones || '').toUpperCase();
+      const esCritico = obs.includes('C1') || obs.includes('SHOCK ROOM') || obs.includes('REANIMACION');
+      const activo = item.estado === 'PENDIENTE' || item.estado === 'EN_EVALUACION' || item.estado === 'EN_ATENCION';
+      return (esCritico || item.nivelUrgencia === 'ALTA') && activo;
+    });
+  }
+
+  silenciarAlerta() {
+    this.alertaSilenciada = true;
+    this.cdr.detectChanges();
+  }
+
+  emitirBeepAlerta() {
+    try {
+      const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+      osc.frequency.setValueAtTime(440, audioCtx.currentTime + 0.15);
+      gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.3);
+    } catch {}
+  }
+
+  descargarPdfReceta(idListaEspera: number, rut: string = 'paciente') {
+    const token = localStorage.getItem('token_clinica') || '';
+    fetch(`${this.catalogoService ? 'http://localhost:8080/api' : '/api'}/triage/${idListaEspera}/receta-pdf`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    })
+    .then(res => {
+      if (!res.ok) throw new Error('No se pudo generar el PDF');
+      return res.blob();
+    })
+    .then(blob => {
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `receta_${rut}_atencion_${idListaEspera}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    })
+    .catch(() => {
+      alert('Aviso: La receta digital para esta atención no se encuentra disponible.');
+    });
+  }
 
   get esEnfermera(): boolean {
     return this.rolActual === 'Enfermera' || this.rolActual === 'ENFERMERA' || this.rolActual === 'ROLE_ENFERMERA';
@@ -227,6 +290,7 @@ export class TriageTableroComponent implements OnChanges {
 
   cerrarModalIngreso() {
     this.modalTriageAbierto = false;
+    this.pacienteInicial = null;
     this.deseleccionarPacienteIngreso();
     this.medicoSolicitadoSeleccionado = '';
     this.ingresaConAcompanante = false;
@@ -268,6 +332,61 @@ export class TriageTableroComponent implements OnChanges {
 
   iniciarAtencion(item: any) {
     this.onIniciarAtencion.emit(item);
+  }
+
+  normalizarNombre(nombre: string): string {
+    if (!nombre) return '';
+    return nombre
+      .toLowerCase()
+      .replace(/^(dr\.|dra\.|dr\(a\)\.|doctor|doctora)\s*/i, '')
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9\s]/g, '')
+      .trim();
+  }
+
+  puedeDarAlta(item: any): boolean {
+    // Si la perspectiva activa es Administrador (Portal Admin), tiene acceso total de supervisión
+    if (this.rolActual === 'Administrador' || this.rolActual === 'ADMIN' || this.rolActual === 'ROLE_ADMIN') {
+      return true;
+    }
+
+    // Si no es perspectiva de Médico, no puede dar alta
+    if (!this.esMedico) {
+      return false;
+    }
+
+    const medicoAsignado = (item.medicoTratante || '').trim();
+
+    // Si no tiene médico asignado o es genérico ("Médico de Turno", "Sin asignar")
+    if (!medicoAsignado || 
+        medicoAsignado.toLowerCase().includes('turno') || 
+        medicoAsignado.toLowerCase().includes('sin asignar') ||
+        medicoAsignado.toLowerCase().includes('sin preferencia')) {
+      return true;
+    }
+
+    const miNombre = this.normalizarNombre(this.nombreUsuarioActual || localStorage.getItem('nombre_usuario') || '');
+    const nombreAsignadoNorm = this.normalizarNombre(medicoAsignado);
+
+    if (!miNombre || !nombreAsignadoNorm) {
+      return false;
+    }
+
+    if (miNombre === nombreAsignadoNorm || 
+        miNombre.includes(nombreAsignadoNorm) || 
+        nombreAsignadoNorm.includes(miNombre)) {
+      return true;
+    }
+
+    // Comparar por palabras clave de más de 2 letras (ej: "artemio" vs "camilo")
+    const misTokens = miNombre.split(/\s+/).filter(t => t.length >= 3);
+    const tokensAsignados = nombreAsignadoNorm.split(/\s+/).filter(t => t.length >= 3);
+
+    return misTokens.some(t => tokensAsignados.includes(t));
+  }
+
+  tomarCaso(item: any) {
+    this.onReasignarAtencion.emit(item);
   }
 
   abrirModalAlta(item: any) {
@@ -346,40 +465,107 @@ export class TriageTableroComponent implements OnChanges {
   submitAlta() {
     if (!this.itemSeleccionadoAlta || !this.diagnosticoAlta.trim()) return;
 
-    // Formatear observaciones completas con evolución y prescripción estructurada
-    let observacionesCompletas = '';
-    if (this.observacionesAlta.trim()) {
-      observacionesCompletas += this.observacionesAlta.trim();
+    // Si el médico especificó un fármaco en el formulario y no hizo click en el botón + Prescribir, incluirlo automáticamente
+    if (this.nuevoFarmacoAlta.principioActivo.trim()) {
+      this.farmacosRecetadosAlta.push({
+        principioActivo: this.nuevoFarmacoAlta.principioActivo.trim(),
+        dosis: this.nuevoFarmacoAlta.dosis.trim() || 'Dosis habitual',
+        frecuencia: this.nuevoFarmacoAlta.frecuencia.trim() || 'Según pauta médica'
+      });
+      this.nuevoFarmacoAlta = { principioActivo: '', dosis: '', frecuencia: '' };
+      this.farmacoSeleccionadoCatalogo = null;
     }
 
+    const indicacionesMedicas = this.observacionesAlta.trim() || 'Cumplir reposo relativo y tratamiento farmacológico prescrito.';
+
+    // Formatear observaciones completas con evolución y prescripción estructurada
+    let observacionesCompletas = indicacionesMedicas;
     if (this.farmacosRecetadosAlta.length > 0) {
       const recetasStr = this.farmacosRecetadosAlta
         .map(f => `${f.principioActivo} (${f.dosis} - ${f.frecuencia})`)
         .join(', ');
-      
-      if (observacionesCompletas) {
-        observacionesCompletas += ' | Prescripción: ' + recetasStr;
-      } else {
-        observacionesCompletas = 'Prescripción: ' + recetasStr;
-      }
+      observacionesCompletas += ' | Prescripción: ' + recetasStr;
     }
 
     this.onDarAlta.emit({
       item: this.itemSeleccionadoAlta,
       diagnostico: this.diagnosticoAlta.trim(),
-      observaciones: observacionesCompletas.trim()
+      observaciones: observacionesCompletas.trim(),
+      indicaciones: indicacionesMedicas,
+      farmacos: [...this.farmacosRecetadosAlta]
     });
     this.cerrarModalAlta();
   }
 
-  // ── Modal Clasificación de Enfermera ──────────────────────────────
+  // ── Modal Clasificación de Enfermera (Renovado & Clínico) ─────────
+  modalClasificarAbierto: boolean = false;
+  itemClasificar: any = null;
+  
+  signosVitales = {
+    paSistolica: '',
+    paDiastolica: '',
+    fc: '',
+    fr: '',
+    spo2: '',
+    temp: '',
+    hgt: '',
+    eva: 0
+  };
+
+  categoriaManchester: 'C1' | 'C2' | 'C3' | 'C4' | 'C5' = 'C3';
+  boxDestino: string = 'Box General';
+  
+  hallazgosDisponibles: string[] = [
+    'Consciente y orientado (Glasgow 15/15)',
+    'Vía aérea permeable sin ruidos agregados',
+    'Dificultad respiratoria / Tiraje intercostal',
+    'Dolor torácico opresivo / irradiado',
+    'Compromiso de conciencia / Somnoliento',
+    'Palidez mucocutánea / Diaforesis fría',
+    'Náuseas / Vómitos activos',
+    'Herida abierta / Hemorragia controlada',
+    'Reacción cutánea / Prurito agudo',
+    'Movilidad conservada / Sin déficit motor'
+  ];
+  hallazgosSeleccionados: string[] = [];
+
+  formaClasificar = {
+    nivelUrgencia: 'MEDIA',
+    medicoTratante: '',
+    observaciones: ''
+  };
+
   abrirModalClasificar(item: any) {
     this.itemClasificar = item;
+    
+    // Configuración inicial basada en urgencia previa o por defecto
+    const nivelInicial = item.nivelUrgencia || 'MEDIA';
     this.formaClasificar = {
-      nivelUrgencia: item.nivelUrgencia || 'MEDIA',
+      nivelUrgencia: nivelInicial,
       medicoTratante: item.medicoTratante || '',
       observaciones: ''
     };
+
+    if (nivelInicial === 'ALTA') {
+      this.categoriaManchester = 'C2';
+    } else if (nivelInicial === 'BAJA') {
+      this.categoriaManchester = 'C4';
+    } else {
+      this.categoriaManchester = 'C3';
+    }
+
+    this.signosVitales = {
+      paSistolica: '',
+      paDiastolica: '',
+      fc: '',
+      fr: '',
+      spo2: '',
+      temp: '',
+      hgt: '',
+      eva: 0
+    };
+    this.hallazgosSeleccionados = [];
+    this.boxDestino = 'Box General';
     this.modalClasificarAbierto = true;
   }
 
@@ -387,15 +573,105 @@ export class TriageTableroComponent implements OnChanges {
     this.modalClasificarAbierto = false;
     this.itemClasificar = null;
     this.formaClasificar = { nivelUrgencia: 'MEDIA', medicoTratante: '', observaciones: '' };
+    this.hallazgosSeleccionados = [];
+  }
+
+  seleccionarManchester(cat: 'C1' | 'C2' | 'C3' | 'C4' | 'C5') {
+    this.categoriaManchester = cat;
+    if (cat === 'C1' || cat === 'C2') {
+      this.formaClasificar.nivelUrgencia = 'ALTA';
+      if (cat === 'C1') this.boxDestino = 'Box de Reanimación (Shock Room)';
+    } else if (cat === 'C3') {
+      this.formaClasificar.nivelUrgencia = 'MEDIA';
+      this.boxDestino = 'Box Urgencia Adulto';
+    } else {
+      this.formaClasificar.nivelUrgencia = 'BAJA';
+      this.boxDestino = 'Box Consulta Rápida';
+    }
+  }
+
+  setNivelDolorEVA(nivel: number) {
+    this.signosVitales.eva = nivel;
+    if (nivel >= 8 && (this.categoriaManchester === 'C4' || this.categoriaManchester === 'C5')) {
+      this.seleccionarManchester('C3');
+    }
+  }
+
+  toggleHallazgo(h: string) {
+    const idx = this.hallazgosSeleccionados.indexOf(h);
+    if (idx >= 0) {
+      this.hallazgosSeleccionados.splice(idx, 1);
+    } else {
+      this.hallazgosSeleccionados.push(h);
+    }
+  }
+
+  // Métodos de evaluación de estado de signos vitales
+  getEstadoPA(): { texto: string; clase: string } {
+    const sis = parseInt(this.signosVitales.paSistolica, 10);
+    const dia = parseInt(this.signosVitales.paDiastolica, 10);
+    if (isNaN(sis) || isNaN(dia)) return { texto: 'No registrado', clase: 'neutral' };
+    if (sis >= 180 || dia >= 110) return { texto: 'Crisis Hipertensiva', clase: 'critico' };
+    if (sis >= 140 || dia >= 90) return { texto: 'HTA Etapa 1-2', clase: 'alerta' };
+    if (sis < 90 || dia < 60) return { texto: 'Hipotensión', clase: 'alerta' };
+    return { texto: 'Normotenso', clase: 'normal' };
+  }
+
+  getEstadoFC(): { texto: string; clase: string } {
+    const fc = parseInt(this.signosVitales.fc, 10);
+    if (isNaN(fc)) return { texto: 'No registrado', clase: 'neutral' };
+    if (fc > 130) return { texto: 'Taquicardia Severa', clase: 'critico' };
+    if (fc > 100) return { texto: 'Taquicardia Leve', clase: 'alerta' };
+    if (fc < 50) return { texto: 'Bradicardia', clase: 'alerta' };
+    return { texto: 'Normocárdico', clase: 'normal' };
+  }
+
+  getEstadoSpO2(): { texto: string; clase: string } {
+    const spo2 = parseInt(this.signosVitales.spo2, 10);
+    if (isNaN(spo2)) return { texto: 'No registrado', clase: 'neutral' };
+    if (spo2 < 90) return { texto: 'Hipoxemia Severa', clase: 'critico' };
+    if (spo2 < 95) return { texto: 'Hipoxemia Moderada', clase: 'alerta' };
+    return { texto: 'Adecuada', clase: 'normal' };
+  }
+
+  getEstadoTemp(): { texto: string; clase: string } {
+    const temp = parseFloat(this.signosVitales.temp);
+    if (isNaN(temp)) return { texto: 'No registrado', clase: 'neutral' };
+    if (temp >= 38.5) return { texto: 'Fiebre Alta', clase: 'critico' };
+    if (temp >= 37.8) return { texto: 'Fiebre', clase: 'alerta' };
+    if (temp >= 37.3) return { texto: 'Subfebril', clase: 'alerta' };
+    if (temp < 35.5) return { texto: 'Hipotermia', clase: 'alerta' };
+    return { texto: 'Afebril', clase: 'normal' };
   }
 
   submitClasificar() {
     if (!this.itemClasificar) return;
+
+    // Compilación estructurada de la evaluación clínica de enfermería
+    const v = this.signosVitales;
+    const partesVitales: string[] = [];
+    if (v.paSistolica && v.paDiastolica) partesVitales.push(`PA: ${v.paSistolica}/${v.paDiastolica} mmHg`);
+    if (v.fc) partesVitales.push(`FC: ${v.fc} lpm`);
+    if (v.fr) partesVitales.push(`FR: ${v.fr} rpm`);
+    if (v.spo2) partesVitales.push(`SpO2: ${v.spo2}%`);
+    if (v.temp) partesVitales.push(`T°: ${v.temp}°C`);
+    if (v.hgt) partesVitales.push(`HGT: ${v.hgt} mg/dL`);
+    if (v.eva > 0) partesVitales.push(`EVA Dolor: ${v.eva}/10`);
+
+    const encabezado = `[TRIAGE ${this.categoriaManchester} - ${this.boxDestino}]`;
+    const vitalesStr = partesVitales.length > 0 ? `VITALES: ${partesVitales.join(', ')}` : '';
+    const hallazgosStr = this.hallazgosSeleccionados.length > 0 ? `HALLAZGOS: ${this.hallazgosSeleccionados.join('; ')}` : '';
+    const notaLibre = this.formaClasificar.observaciones.trim() ? `OBS: ${this.formaClasificar.observaciones.trim()}` : '';
+
+    const observacionFinal = [encabezado, vitalesStr, hallazgosStr, notaLibre]
+      .filter(Boolean)
+      .join(' | ');
+
     this.onClasificarTriage.emit({
       idListaEspera: this.itemClasificar.idListaEspera,
       nivelUrgencia: this.formaClasificar.nivelUrgencia,
       medicoTratante: this.formaClasificar.medicoTratante || undefined,
-      observaciones: this.formaClasificar.observaciones || undefined
+      observaciones: observacionFinal || undefined
     });
     this.cerrarModalClasificar();
   }

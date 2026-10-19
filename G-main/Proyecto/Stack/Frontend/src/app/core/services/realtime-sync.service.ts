@@ -17,18 +17,24 @@ export class RealtimeSyncService {
   }
 
   private iniciarEscuchaTriage() {
-    const db = getDatabase(app);
-    const triageRef = ref(db, 'notificaciones/triage');
+    try {
+      const db = getDatabase(app);
+      const triageRef = ref(db, 'notificaciones/triage');
 
-    // onValue se ejecuta cada vez que hay un cambio en el nodo
-    onValue(triageRef, (snapshot) => {
-      const data = snapshot.val();
-      if (data && data.lastUpdate) {
-        console.log('Firebase RTDB: Actualización detectada, recargando Triage...');
-        this.ngZone.run(() => {
-          this.triageUpdates.next();
-        });
-      }
-    });
+      // onValue mantiene un canal WebSocket activo y persistente con Firebase
+      onValue(triageRef, (snapshot) => {
+        const data = snapshot.val();
+        if (data && data.lastUpdate) {
+          console.log('⚡ Firebase RTDB: Señal en tiempo real recibida vía WebSocket, actualizando tablero...');
+          this.ngZone.run(() => {
+            this.triageUpdates.next();
+          });
+        }
+      }, (error: any) => {
+        console.warn('⚠️ Firebase RTDB: Permiso denegado o error de reglas de seguridad en Firebase Console:', error?.message);
+      });
+    } catch (err) {
+      console.error('Error al inicializar listener RTDB:', err);
+    }
   }
 }

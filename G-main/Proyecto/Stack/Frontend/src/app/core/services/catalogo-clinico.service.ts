@@ -100,6 +100,24 @@ export class CatalogoClinicoService {
   // 3. Vademécum de Principios Activos con Posología
   readonly vademecum: FarmacoCatalogo[] = [
     {
+      principioActivo: 'Ibuprofeno',
+      categoria: 'Antiinflamatorio (AINE) / Analgésico',
+      dosisComunes: ['400 mg', '600 mg', '200 mg/5mL jarabe'],
+      frecuenciasComunes: ['Cada 8 horas (con alimentos)', 'Cada 12 horas', 'SOS (en caso de dolor o inflamación)']
+    },
+    {
+      principioActivo: 'Ketorolaco',
+      categoria: 'Analgésico potente (AINE)',
+      dosisComunes: ['10 mg', '20 mg', '30 mg/mL inyectable'],
+      frecuenciasComunes: ['Cada 8 horas (máx 5 días)', 'SOS (en dolor agudo)', 'Cada 6 horas']
+    },
+    {
+      principioActivo: 'Paracetamol',
+      categoria: 'Analgésico / Antipirético',
+      dosisComunes: ['500 mg', '1 g', '100 mg/mL gotas'],
+      frecuenciasComunes: ['Cada 8 horas', 'Cada 6 horas', 'SOS (en caso de dolor o fiebre)']
+    },
+    {
       principioActivo: 'Metformina',
       categoria: 'Antidiabético oral',
       dosisComunes: ['500 mg', '850 mg', '1000 mg', 'XR 500 mg', 'XR 850 mg', 'XR 1000 mg'],
@@ -116,12 +134,6 @@ export class CatalogoClinicoService {
       categoria: 'Antihipertensivo (IECA)',
       dosisComunes: ['5 mg', '10 mg', '20 mg'],
       frecuenciasComunes: ['Cada 12 horas', 'Cada 24 horas (mañana)']
-    },
-    {
-      principioActivo: 'Paracetamol',
-      categoria: 'Analgésico / Antipirético',
-      dosisComunes: ['500 mg', '1 g', '100 mg/mL gotas'],
-      frecuenciasComunes: ['Cada 8 horas', 'Cada 6 horas', 'SOS (en caso de dolor o fiebre)']
     },
     {
       principioActivo: 'Atorvastatina',

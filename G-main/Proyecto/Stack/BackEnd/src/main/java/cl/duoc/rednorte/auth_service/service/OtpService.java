@@ -102,9 +102,10 @@ public class OtpService {
     //  ENVÍO DE CORREO
     // ─────────────────────────────────────────────────────────────────
 
+    @Autowired
+    private cl.duoc.rednorte.producer.NotificationProducer notificationProducer;
+
     private void enviarCorreoOtp(String destinatario, String nombre, String codigo) {
-        // En entorno local/pruebas: si el correo es de dominio ficticio (@rednorte.cl),
-        // enviamos el correo real a samueligna8@gmail.com para que no rebote
         String destinoReal = destinatario;
         if (destinatario != null && destinatario.toLowerCase().endsWith("@rednorte.cl")) {
             destinoReal = "samueligna8@gmail.com";
@@ -113,21 +114,28 @@ public class OtpService {
 
         log.info("🔐 [OTP GENERADO] Para: {} (destino: {}) | Código: {}", destinatario, destinoReal, codigo);
 
-        SimpleMailMessage mensaje = new SimpleMailMessage();
-        mensaje.setFrom(remitente);
-        mensaje.setTo(destinoReal);
-        mensaje.setSubject("🔐 RedNorte — Código de Verificación de Acceso (" + destinatario + ")");
-        mensaje.setText(
-            "Estimado/a " + nombre + ",\n\n" +
+        String asunto = "🔐 RedNorte — Código de Verificación de Acceso (" + destinatario + ")";
+        String cuerpo = "Estimado/a " + nombre + ",\n\n" +
             "Se ha solicitado acceso al Sistema de Gestión Clínica RedNorte para la cuenta: " + destinatario + "\n\n" +
             "Tu código de verificación es:\n\n" +
             "    " + codigo + "\n\n" +
             "Este código es válido por " + minutosExpiracion + " minutos.\n" +
             "Si no solicitaste este acceso, ignora este correo.\n\n" +
-            "Sistema RedNorte — Salud conectada para todos."
+            "Sistema RedNorte — Salud conectada para todos.";
+
+        // Publicar de forma 100% asíncrona hacia RabbitMQ
+        cl.duoc.rednorte.producer.dto.NotificationEmailDTO emailDto = new cl.duoc.rednorte.producer.dto.NotificationEmailDTO(
+            "otp",
+            destinoReal,
+            nombre,
+            asunto,
+            cuerpo,
+            codigo,
+            LocalDateTime.now()
         );
-        mailSender.send(mensaje);
-        log.info("✅ [OTP ENVIADO EXITOSAMENTE] a {}", destinoReal);
+
+        notificationProducer.enviarNotificacionEmail(emailDto);
+        log.info("🚀 [OTP ENCOLADO EXITOSAMENTE] en RabbitMQ para {}", destinoReal);
     }
 
     // ─────────────────────────────────────────────────────────────────

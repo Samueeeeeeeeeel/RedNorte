@@ -181,7 +181,7 @@ public class AuthService {
         return "Paciente registrado exitosamente con ID: " + usuarioGuardado.getIdUsuario();
     }
 
-    // Registra personal administrativo (ROLE_ADMIN o ROLE_MEDICO)
+    // Registra personal administrativo (ROLE_ADMIN, ROLE_MEDICO, ROLE_ADMISION, ROLE_ENFERMERA, ROLE_FARMACEUTICO)
     public String registrarUsuarioAdmin(RegistroRequestDTO request, String nombreRol) {
         if (usuarioRepository.existsByEmail(request.getEmail())) {
             throw new RuntimeException("El email ya está registrado: " + request.getEmail());
@@ -200,13 +200,17 @@ public class AuthService {
             usuario.setEspecialidad(request.getEspecialidad().trim());
         } else if (nombreRol.contains("MEDICO")) {
             usuario.setEspecialidad("Medicina General");
+        } else if (nombreRol.contains("FARMACEUTICO") || nombreRol.contains("FARMACIA")) {
+            usuario.setEspecialidad("Farmacia Hospitalaria & Bodega");
+        } else if (nombreRol.contains("ENFERMERA")) {
+            usuario.setEspecialidad("Triage y Cuidados");
         }
 
         Rol rol = rolRepository.findByNombreRol(nombreRol)
                 .orElseGet(() -> {
                     Rol nuevoRol = new Rol();
                     nuevoRol.setNombreRol(nombreRol);
-                    nuevoRol.setDescripcion("Rol administrativo: " + nombreRol);
+                    nuevoRol.setDescripcion("Rol institucional: " + nombreRol);
                     return rolRepository.save(nuevoRol);
                 });
 
@@ -276,7 +280,7 @@ public class AuthService {
         throw new RuntimeException("Debe proporcionar email o RUT para iniciar sesión");
     }
 
-    // Lista usuarios filtrados opcionalmente por rol (ROLE_MEDICO, ROLE_ADMISION, ROLE_PACIENTE o todos)
+    // Lista usuarios filtrados opcionalmente por rol (ROLE_MEDICO, ROLE_ADMISION, ROLE_ENFERMERA, ROLE_FARMACEUTICO, ROLE_PACIENTE o todos)
     @Transactional(readOnly = true)
     public List<UsuarioResponseDTO> listarUsuarios(String rolFiltro) {
         List<Usuario> usuarios = usuarioRepository.findAll();
@@ -290,6 +294,8 @@ public class AuthService {
                                            r.getNombreRol().equalsIgnoreCase("ROLE_" + rolFiltro) ||
                                            (rolFiltro.equalsIgnoreCase("MEDICO") && r.getNombreRol().contains("MEDICO")) ||
                                            (rolFiltro.equalsIgnoreCase("ADMISION") && r.getNombreRol().contains("ADMISION")) ||
+                                           (rolFiltro.equalsIgnoreCase("ENFERMERA") && r.getNombreRol().contains("ENFERMERA")) ||
+                                           (rolFiltro.equalsIgnoreCase("FARMACEUTICO") && (r.getNombreRol().contains("FARMACEUTICO") || r.getNombreRol().contains("FARMACIA"))) ||
                                            (rolFiltro.equalsIgnoreCase("PACIENTE") && r.getNombreRol().contains("PACIENTE")));
                 })
                 .map(u -> UsuarioResponseDTO.builder()
