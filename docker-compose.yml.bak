@@ -1,0 +1,150 @@
+services:
+  # ── 1. Base de Datos MySQL 8.0 ──────────────────────────────────────────────
+  mysql_db:
+    image: mysql:8.0
+    container_name: rednorte-mysql
+    restart: unless-stopped
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --default-time-zone='-03:00'
+      --innodb-buffer-pool-size=256M
+      --max-connections=100
+    environment:
+      TZ: America/Santiago
+      MYSQL_DATABASE: ${DB_NAME:-db_pacientes}
+      MYSQL_USER: ${DB_USER:-rednorte_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-RedNorteSecurePass2024!}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-RedNorteRootPass2024!}
+    volumes:
+      - rednorte_mysql_data:/var/lib/mysql
+    ports:
+      - "127.0.0.1:3306:3306"
+    networks:
+      - rednorte-net
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD} || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+
+  # ── 2. RabbitMQ Cluster (Nodo 1 - Master & Management UI) ───────────────────
+  rabbitmq1:
+    image: rabbitmq:3.13-management-alpine
+    container_name: rednorte-rabbitmq-node1
+    hostname: rabbitmq1
+    restart: unless-stopped
+    environment:
+      TZ: America/Santiago
+      RABBITMQ_ERLANG_COOKIE: ${RABBITMQ_ERLANG_COOKIE:-RedNorteSecretClusterCookie2026}
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-rednorte_admin}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-RedNorteRabbitSecure2026!}
+      RABBITMQ_NODENAME: "rabbit@rabbitmq1"
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    volumes:
+      - ./rabbitmq_config/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - rednorte_rabbitmq1_data:/var/lib/rabbitmq
+    networks:
+      - rednorte-net
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  # ── 3. RabbitMQ Cluster (Nodo 2 - Replica HA) ───────────────────────────────
+  rabbitmq2:
+    image: rabbitmq:3.13-management-alpine
+    container_name: rednorte-rabbitmq-node2
+    hostname: rabbitmq2
+    restart: unless-stopped
+    environment:
+      TZ: America/Santiago
+      RABBITMQ_ERLANG_COOKIE: ${RABBITMQ_ERLANG_COOKIE:-RedNorteSecretClusterCookie2026}
+      RABBITMQ_NODENAME: "rabbit@rabbitmq2"
+    volumes:
+      - ./rabbitmq_config/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - rednorte_rabbitmq2_data:/var/lib/rabbitmq
+    depends_on:
+      rabbitmq1:
+        condition: service_healthy
+    networks:
+      - rednorte-net
+
+  # ── 4. Backend Spring Boot 3.5 ──────────────────────────────────────────────
+  backend:
+    build:
+      context: ./G-main/Proyecto/Stack/BackEnd
+      dockerfile: Dockerfile
+    container_name: rednorte-backend
+    restart: unless-stopped
+    depends_on:
+      mysql_db:
+        condition: service_healthy
+      rabbitmq1:
+        condition: service_healthy
+    environment:
+      TZ: America/Santiago
+      PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql_db:3306/${DB_NAME:-db_pacientes}?useSSL=false&serverTimezone=America/Santiago&allowPublicKeyRetrieval=true&useUnicode=true&characterEncoding=UTF-8
+      SPRING_DATASOURCE_USERNAME: ${DB_USER:-rednorte_user}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-RedNorteSecurePass2024!}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_RABBITMQ_HOST: rabbitmq1
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER:-rednorte_admin}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-RedNorteRabbitSecure2026!}
+      APP_JWT_SECRET: ${APP_JWT_SECRET:-RedNorte2024SecretKeyMuySeguraDe256BitsParaJWT}
+      APP_JWT_EXPIRATION_MS: ${APP_JWT_EXPIRATION_MS:-86400000}
+      MAIL_USERNAME: ${MAIL_USERNAME:-samueligna8@gmail.com}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-oewojdwmhzkwswym}
+      JAVA_OPTS: "-Duser.timezone=America/Santiago -XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -Xms256m -Xmx512m"
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks:
+      - rednorte-net
+
+  # ── 5. Frontend Angular + Nginx Ingress ─────────────────────────────────────
+  frontend:
+    build:
+      context: ./G-main/Proyecto/Stack/Frontend
+      dockerfile: Dockerfile
+    container_name: rednorte-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      TZ: America/Santiago
+    ports:
+      - "${FRONTEND_PORT:-8081}:80"
+    networks:
+      - rednorte-net
+
+  # ── 6. Cloudflare Tunnel (rednorte.camnr.uk) ──────────────────────────────────
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: rednorte-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${TUNNEL_TOKEN}
+    depends_on:
+      - frontend
+    networks:
+      - rednorte-net
+
+volumes:
+  rednorte_mysql_data:
+    name: rednorte_mysql_data
+  rednorte_rabbitmq1_data:
+    name: rednorte_rabbitmq1_data
+  rednorte_rabbitmq2_data:
+    name: rednorte_rabbitmq2_data
+
+networks:
+  rednorte-net:
+    name: rednorte-net
+    driver: bridge
+
