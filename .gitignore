@@ -87,3 +87,8 @@ logs/
 
 # ── 7. Firebase ──────────────────────────────────────────────────────────────
 .firebase/
+
+# ── 8. Documentación Interna del Equipo y Evaluaciones ─────────────────────────
+G-main/Proyecto/Stack/Documentacion/
+**/DocumentacionMSJ_y_rabbitMQ/
+**/Documento/
