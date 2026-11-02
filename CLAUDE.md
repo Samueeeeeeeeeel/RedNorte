@@ -72,12 +72,12 @@ cd G-main/Proyecto/Stack/Frontend && npm start   # ng serve
 npm run build
 ```
 
-Puertos locales: backend `127.0.0.1:8080`, MySQL `127.0.0.1:3306`, frontend `8081`, RabbitMQ `5672` y UI `15672`.
+Puertos: backend `127.0.0.1:8080`, MySQL `127.0.0.1:3306`, frontend `8081`, RabbitMQ `5672` y UI `15672` (abiertos en la IP del servidor).
 
 ## Reglas
 
 - **Secretos:** nunca escribir credenciales en código, `application.properties` ni commits. Todo va por variables de entorno (`${VAR}`) definidas en `.env`. Si agregas una variable, añádela también a `.env.example` sin valor real.
-- **Puertos:** los servicios internos se publican solo en `127.0.0.1`. No exponer puertos nuevos a `0.0.0.0`.
+- **Puertos:** MySQL y backend se publican solo en `127.0.0.1`. **Excepción intencional:** RabbitMQ (`5672` y UI `15672`) se expone en la IP del servidor para acceso desde la red; no cambiarlo a localhost. No exponer otros puertos nuevos a `0.0.0.0`.
 - **Topología RabbitMQ:** cambios de colas/exchanges en `RabbitMQConfig.java`; mantener el patrón DLX/DLQ y el ack manual en los consumers.
 - **Esquema BD:** lo gestiona Hibernate (`ddl-auto=update`); no hay migraciones. Cambiar entidades con cuidado para no perder datos.
 - **Commits:** estilo Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`), mensaje en español.
