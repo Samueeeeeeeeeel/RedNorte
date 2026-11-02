@@ -14,8 +14,8 @@ services:
       TZ: America/Santiago
       MYSQL_DATABASE: ${DB_NAME:-db_pacientes}
       MYSQL_USER: ${DB_USER:-rednorte_user}
-      MYSQL_PASSWORD: ${DB_PASSWORD:-RedNorteSecurePass2024!}
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-RedNorteRootPass2024!}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
     volumes:
       - rednorte_mysql_data:/var/lib/mysql
     ports:
@@ -37,13 +37,13 @@ services:
     restart: unless-stopped
     environment:
       TZ: America/Santiago
-      RABBITMQ_ERLANG_COOKIE: ${RABBITMQ_ERLANG_COOKIE:-RedNorteSecretClusterCookie2026}
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-rednorte_admin}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-RedNorteRabbitSecure2026!}
+      RABBITMQ_ERLANG_COOKIE: ${RABBITMQ_ERLANG_COOKIE}
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
       RABBITMQ_NODENAME: "rabbit@rabbitmq1"
     ports:
-      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
-      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
     volumes:
       - ./rabbitmq_config/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
       - rednorte_rabbitmq1_data:/var/lib/rabbitmq
@@ -64,7 +64,7 @@ services:
     restart: unless-stopped
     environment:
       TZ: America/Santiago
-      RABBITMQ_ERLANG_COOKIE: ${RABBITMQ_ERLANG_COOKIE:-RedNorteSecretClusterCookie2026}
+      RABBITMQ_ERLANG_COOKIE: ${RABBITMQ_ERLANG_COOKIE}
       RABBITMQ_NODENAME: "rabbit@rabbitmq2"
     volumes:
       - ./rabbitmq_config/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
@@ -92,16 +92,16 @@ services:
       PORT: 8080
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql_db:3306/${DB_NAME:-db_pacientes}?useSSL=false&serverTimezone=America/Santiago&allowPublicKeyRetrieval=true&useUnicode=true&characterEncoding=UTF-8
       SPRING_DATASOURCE_USERNAME: ${DB_USER:-rednorte_user}
-      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-RedNorteSecurePass2024!}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
       SPRING_RABBITMQ_HOST: rabbitmq1
       SPRING_RABBITMQ_PORT: 5672
-      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER:-rednorte_admin}
-      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-RedNorteRabbitSecure2026!}
-      APP_JWT_SECRET: ${APP_JWT_SECRET:-RedNorte2024SecretKeyMuySeguraDe256BitsParaJWT}
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      APP_JWT_SECRET: ${APP_JWT_SECRET}
       APP_JWT_EXPIRATION_MS: ${APP_JWT_EXPIRATION_MS:-86400000}
-      MAIL_USERNAME: ${MAIL_USERNAME:-samueligna8@gmail.com}
-      MAIL_PASSWORD: ${MAIL_PASSWORD:-oewojdwmhzkwswym}
+      MAIL_USERNAME: ${MAIL_USERNAME}
+      MAIL_PASSWORD: ${MAIL_PASSWORD}
       JAVA_OPTS: "-Duser.timezone=America/Santiago -XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -Xms256m -Xmx512m"
     ports:
       - "127.0.0.1:8080:8080"
