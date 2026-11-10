@@ -79,13 +79,38 @@ export class TriageTableroComponent implements OnInit, OnChanges, OnDestroy {
     private cdr: ChangeDetectorRef
   ) {}
 
-  // Estado Reactivo de Streaming LIS (Propuesta 4)
+  // Estado Reactivo de Streaming LIS (Propuesta 4) y Estado en Vivo de los 20 Boxes (Propuesta 3)
   alertaStreamingLisActiva: any = null;
   idListaEsperaEscaladoReciente: number | null = null;
+  estadoBoxesEnVivo: any[] = [];
+  boxTriageEnCurso: string | null = null;
+  boxUnidadAsignada: string = '';
   private streamSubs: Subscription[] = [];
 
   ngOnInit(): void {
+    this.streamingService.obtenerSnapshotSaturacion().subscribe({
+      next: snap => {
+        if (snap?.capacidadBoxes?.detalleBoxes) {
+          this.estadoBoxesEnVivo = snap.capacidadBoxes.detalleBoxes;
+          if (this.modalClasificarAbierto) {
+            this.alCambiarTipoBoxDestino(true);
+          }
+          this.cdr.detectChanges();
+        }
+      },
+      error: () => {}
+    });
+
     this.streamSubs.push(
+      this.streamingService.metricasSaturacion$.subscribe(snap => {
+        if (snap?.capacidadBoxes?.detalleBoxes) {
+          this.estadoBoxesEnVivo = snap.capacidadBoxes.detalleBoxes;
+          if (this.modalClasificarAbierto) {
+            this.alCambiarTipoBoxDestino(true);
+          }
+          this.cdr.detectChanges();
+        }
+      }),
       this.streamingService.alertasPanicoLab$.subscribe(payload => {
         this.procesarAlertaPanicoStreaming(payload);
       }),
@@ -619,20 +644,28 @@ export class TriageTableroComponent implements OnInit, OnChanges, OnDestroy {
   abrirModalClasificar(item: any) {
     this.itemClasificar = item;
     
+    // Respetar "Sin preferencia / Cualquier médico de turno disponible" ('') a menos que Admisión ya haya solicitado un médico específico
+    const medicoInicial = (item.medicoTratante && !item.medicoTratante.toLowerCase().includes('turno') && !item.medicoTratante.toLowerCase().includes('sin preferencia'))
+      ? item.medicoTratante
+      : '';
+
     // Configuración inicial basada en urgencia previa o por defecto
     const nivelInicial = item.nivelUrgencia || 'MEDIA';
     this.formaClasificar = {
       nivelUrgencia: nivelInicial,
-      medicoTratante: item.medicoTratante || '',
+      medicoTratante: medicoInicial,
       observaciones: ''
     };
 
     if (nivelInicial === 'ALTA') {
       this.categoriaManchester = 'C2';
+      this.boxDestino = 'Box Urgencia Adulto';
     } else if (nivelInicial === 'BAJA') {
       this.categoriaManchester = 'C4';
+      this.boxDestino = 'Box Consulta Rápida';
     } else {
       this.categoriaManchester = 'C3';
+      this.boxDestino = 'Box Urgencia Adulto';
     }
 
     this.signosVitales = {
@@ -646,7 +679,6 @@ export class TriageTableroComponent implements OnInit, OnChanges, OnDestroy {
       eva: 0
     };
     this.hallazgosSeleccionados = [];
-    this.boxDestino = 'Box General';
 
     // Sugerencia inteligente de examen según motivo de ingreso
     const motivo = (item.motivoConsulta || '').toLowerCase();
@@ -654,18 +686,50 @@ export class TriageTableroComponent implements OnInit, OnChanges, OnDestroy {
       this.examenLabSolicitado = 'LAB-LACT';
     } else if (motivo.includes('herida') || motivo.includes('sangr') || motivo.includes('palidez')) {
       this.examenLabSolicitado = 'LAB-HGB';
+      this.boxDestino = 'Box de Procedimientos / Curaciones';
     } else if (motivo.includes('glicemia') || motivo.includes('diabet') || motivo.includes('mareo')) {
       this.examenLabSolicitado = 'LAB-GLIC';
     } else {
       this.examenLabSolicitado = 'LAB-TROP-I';
     }
 
+    this.alCambiarTipoBoxDestino();
     this.modalClasificarAbierto = true;
+
+    // Ocupar Box de Evaluación de Enfermería (BOX-TRIAGE-01 / 02) en el Monitor Operativo en Vivo
+    this.streamingService.gestionarBoxTriageEnfermeria(
+      'INICIAR_EVALUACION',
+      item.rutPaciente || '',
+      item.nombrePaciente || 'Paciente',
+      this.nombreUsuarioActual || 'Enfermera Triage'
+    ).subscribe({
+      next: res => {
+        this.boxTriageEnCurso = res?.boxTriageAsignado || 'BOX-TRIAGE-01';
+        if (res?.snapshot?.capacidadBoxes?.detalleBoxes) {
+          this.estadoBoxesEnVivo = res.snapshot.capacidadBoxes.detalleBoxes;
+          this.alCambiarTipoBoxDestino(true);
+        }
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.boxTriageEnCurso = 'BOX-TRIAGE-01';
+      }
+    });
   }
 
-  cerrarModalClasificar() {
+  cerrarModalClasificar(fueConfirmado: boolean = false) {
+    if (!fueConfirmado && this.itemClasificar) {
+      this.streamingService.gestionarBoxTriageEnfermeria(
+        'CANCELAR_EVALUACION',
+        this.itemClasificar.rutPaciente || '',
+        this.itemClasificar.nombrePaciente || 'Paciente',
+        this.nombreUsuarioActual || 'Enfermera Triage'
+      ).subscribe({ error: () => {} });
+    }
     this.modalClasificarAbierto = false;
     this.itemClasificar = null;
+    this.boxTriageEnCurso = null;
+    this.boxUnidadAsignada = '';
     this.formaClasificar = { nivelUrgencia: 'MEDIA', medicoTratante: '', observaciones: '' };
     this.hallazgosSeleccionados = [];
     this.examenLabSolicitado = 'LAB-TROP-I';
@@ -676,6 +740,7 @@ export class TriageTableroComponent implements OnInit, OnChanges, OnDestroy {
     if (cat === 'C1' || cat === 'C2') {
       this.formaClasificar.nivelUrgencia = 'ALTA';
       if (cat === 'C1') this.boxDestino = 'Box de Reanimación (Shock Room)';
+      else this.boxDestino = 'Box Urgencia Adulto';
     } else if (cat === 'C3') {
       this.formaClasificar.nivelUrgencia = 'MEDIA';
       this.boxDestino = 'Box Urgencia Adulto';
@@ -683,6 +748,69 @@ export class TriageTableroComponent implements OnInit, OnChanges, OnDestroy {
       this.formaClasificar.nivelUrgencia = 'BAJA';
       this.boxDestino = 'Box Consulta Rápida';
     }
+    this.alCambiarTipoBoxDestino();
+  }
+
+  mapearNombreATipoBox(nombreBox: string): string {
+    const n = (nombreBox || '').toUpperCase();
+    if (n.includes('REANIMACIÓN') || n.includes('REANIMACION') || n.includes('SHOCK')) return 'REANIMACION';
+    if (n.includes('ADULTO')) return 'URGENCIA_ADULTO';
+    if (n.includes('INFANTIL')) return 'URGENCIA_INFANTIL';
+    if (n.includes('PROCEDIMIENTOS') || n.includes('CURACIONES')) return 'PROCEDIMIENTOS';
+    if (n.includes('RÁPIDA') || n.includes('RAPIDA')) return 'CONSULTA_RAPIDA';
+    return 'GENERAL';
+  }
+
+  obtenerBoxesHabilitadosPorDestino(nombreDestino?: string): any[] {
+    const tipo = this.mapearNombreATipoBox(nombreDestino || this.boxDestino);
+    return (this.estadoBoxesEnVivo || []).filter(b => b.tipo === tipo && !b.ocupado);
+  }
+
+  obtenerResumenCuposPorDestino(nombreDestino: string): string {
+    const tipo = this.mapearNombreATipoBox(nombreDestino);
+    const todos = (this.estadoBoxesEnVivo || []).filter(b => b.tipo === tipo);
+    if (todos.length === 0) return '';
+    const libres = todos.filter(b => !b.ocupado).length;
+    return libres > 0
+      ? `(${libres}/${todos.length} habilitados)`
+      : `(0/${todos.length} habilitados — En espera)`;
+  }
+
+  alCambiarTipoBoxDestino(preservarSeleccionSiSigueLibre: boolean = false) {
+    const habilitados = this.obtenerBoxesHabilitadosPorDestino(this.boxDestino);
+    if (preservarSeleccionSiSigueLibre && this.boxUnidadAsignada) {
+      const sigueLibre = habilitados.some(b => b.boxId === this.boxUnidadAsignada);
+      if (sigueLibre) return;
+    }
+    this.boxUnidadAsignada = habilitados.length > 0 ? habilitados[0].boxId : '';
+  }
+
+  obtenerBoxActualPaciente(item: any): string | null {
+    const obs = item?.observaciones || '';
+    const match = obs.match(/\[BOX_ID:([^\]]+)\]/);
+    if (match && match[1]) return match[1].trim();
+    const enMonitor = (this.estadoBoxesEnVivo || []).find(
+      b => b.ocupado && item?.rutPaciente && b.rutPaciente === item.rutPaciente && b.tipo !== 'TRIAGE_ENFERMERIA'
+    );
+    return enMonitor ? enMonitor.boxId : null;
+  }
+
+  obtenerTipoBoxRequeridoTexto(item: any): string {
+    const obs = item?.observaciones || '';
+    const matchTriage = obs.match(/\[TRIAGE\s+C[1-5]\s*-\s*([^\]]+)\]/);
+    if (matchTriage && matchTriage[1]) return matchTriage[1].trim();
+    if (obs.includes('REANIMACION') || obs.includes('SHOCK ROOM')) return 'Box de Reanimación (Shock Room)';
+    if (obs.includes('URGENCIA_ADULTO')) return 'Box Urgencia Adulto';
+    if (obs.includes('URGENCIA_INFANTIL')) return 'Box Urgencia Infantil';
+    if (obs.includes('PROCEDIMIENTOS')) return 'Box de Procedimientos / Curaciones';
+    if (obs.includes('CONSULTA_RAPIDA')) return 'Box Consulta Rápida';
+    return 'Box General';
+  }
+
+  obtenerPrimerBoxLibreParaItem(item: any): any | null {
+    const nombreDestino = this.obtenerTipoBoxRequeridoTexto(item);
+    const habilitados = this.obtenerBoxesHabilitadosPorDestino(nombreDestino);
+    return habilitados.length > 0 ? habilitados[0] : null;
   }
 
   setNivelDolorEVA(nivel: number) {
@@ -700,7 +828,11 @@ export class TriageTableroComponent implements OnInit, OnChanges, OnDestroy {
       this.hallazgosSeleccionados.push(h);
       if (h.includes('Dolor torácico')) this.examenLabSolicitado = 'LAB-TROP-I';
       else if (h.includes('Dificultad respiratoria')) this.examenLabSolicitado = 'LAB-LACT';
-      else if (h.includes('Herida abierta') || h.includes('Palidez')) this.examenLabSolicitado = 'LAB-HGB';
+      else if (h.includes('Herida abierta') || h.includes('Palidez')) {
+        this.examenLabSolicitado = 'LAB-HGB';
+        this.boxDestino = 'Box de Procedimientos / Curaciones';
+        this.alCambiarTipoBoxDestino();
+      }
       else if (h.includes('Compromiso de conciencia')) this.examenLabSolicitado = 'LAB-GLIC';
     }
   }
@@ -757,6 +889,13 @@ export class TriageTableroComponent implements OnInit, OnChanges, OnDestroy {
     if (v.hgt) partesVitales.push(`HGT: ${v.hgt} mg/dL`);
     if (v.eva > 0) partesVitales.push(`EVA Dolor: ${v.eva}/10`);
 
+    const tipoCodigo = this.mapearNombreATipoBox(this.boxDestino);
+    const tagBoxAsignacion = this.boxUnidadAsignada
+      ? `[BOX_ID:${this.boxUnidadAsignada}]`
+      : `[BOX_PENDIENTE:${tipoCodigo}]`;
+    const nombreEnfermera = (this.nombreUsuarioActual || (typeof localStorage !== 'undefined' ? localStorage.getItem('nombre_usuario') : '') || '').trim();
+    const tagEnfermera = nombreEnfermera ? `[ENFERMERA:${nombreEnfermera}]` : '';
+
     const encabezado = `[TRIAGE ${this.categoriaManchester} - ${this.boxDestino}]`;
     const vitalesStr = partesVitales.length > 0 ? `VITALES: ${partesVitales.join(', ')}` : '';
     const hallazgosStr = this.hallazgosSeleccionados.length > 0 ? `HALLAZGOS: ${this.hallazgosSeleccionados.join('; ')}` : '';
@@ -765,7 +904,7 @@ export class TriageTableroComponent implements OnInit, OnChanges, OnDestroy {
       : '';
     const notaLibre = this.formaClasificar.observaciones.trim() ? `OBS: ${this.formaClasificar.observaciones.trim()}` : '';
 
-    const observacionFinal = [encabezado, ordenLabStr, vitalesStr, hallazgosStr, notaLibre]
+    const observacionFinal = [tagBoxAsignacion, tagEnfermera, encabezado, ordenLabStr, vitalesStr, hallazgosStr, notaLibre]
       .filter(Boolean)
       .join(' | ');
 
@@ -775,6 +914,6 @@ export class TriageTableroComponent implements OnInit, OnChanges, OnDestroy {
       medicoTratante: this.formaClasificar.medicoTratante || undefined,
       observaciones: observacionFinal || undefined
     });
-    this.cerrarModalClasificar();
+    this.cerrarModalClasificar(true);
   }
 }

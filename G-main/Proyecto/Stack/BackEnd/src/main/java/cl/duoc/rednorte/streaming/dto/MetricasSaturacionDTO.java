@@ -47,7 +47,8 @@ public class MetricasSaturacionDTO {
     @AllArgsConstructor
     public static class BoxEstadoDTO {
         private String boxId;
-        private String tipo; // REANIMACION o GENERAL
+        private String tipo; // TRIAGE_ENFERMERIA, REANIMACION, URGENCIA_ADULTO, URGENCIA_INFANTIL, PROCEDIMIENTOS, CONSULTA_RAPIDA, GENERAL
+        private String nombreTipo;
         private boolean ocupado;
         private String nombrePaciente;
         private String rutPaciente;

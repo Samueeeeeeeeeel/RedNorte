@@ -139,6 +139,28 @@
             <span class="meta-val wait-time">{{ item.minutosEnEspera }} min</span>
           </div>
 
+          @if (item.estado === 'EN_ATENCION') {
+            <div class="triage-meta-row">
+              <span class="meta-label">Box Asignado (En Atención):</span>
+              <span class="meta-val" style="color: #047857; font-weight: 700;">
+                🏥 {{ obtenerBoxActualPaciente(item) || 'Box Clínico' }} · {{ obtenerTipoBoxRequeridoTexto(item) }}
+              </span>
+            </div>
+          } @else if (item.estado === 'EN_EVALUACION') {
+            <div class="triage-meta-row">
+              <span class="meta-label">Estado de Box Asignado:</span>
+              @if (obtenerPrimerBoxLibreParaItem(item); as boxLibre) {
+                <span class="meta-val" style="color: #059669; font-weight: 700;">
+                  🟢 {{ boxLibre.boxId }} Habilitado ({{ obtenerTipoBoxRequeridoTexto(item) }})
+                </span>
+              } @else {
+                <span class="meta-val" style="color: #d97706; font-weight: 700;">
+                  ⏳ En Sala de Espera · Esperando cupo en {{ obtenerTipoBoxRequeridoTexto(item) }}
+                </span>
+              }
+            </div>
+          }
+
           <div class="motivo-box">
             <strong>Motivo de Consulta:</strong>
             <p>{{ item.motivoConsulta || 'Sin motivo especificado' }}</p>
@@ -175,11 +197,17 @@
               <div class="triage-status-info in-progress">Paciente ya derivado al médico</div>
             }
           } @else if (esMedico) {
-            <!-- Médico: puede atender los derivados por enfermera (EN_EVALUACION) -->
+            <!-- Médico: puede atender los derivados por enfermera (EN_EVALUACION) cuando su tipo de box esté habilitado -->
             @if (item.estado === 'EN_EVALUACION') {
-              <button class="btn-attend" (click)="iniciarAtencion(item)">
-                🩺 Atender en Box
-              </button>
+              @if (obtenerPrimerBoxLibreParaItem(item); as boxLibre) {
+                <button class="btn-attend" (click)="iniciarAtencion(item)">
+                  🩺 Ingresar a {{ boxLibre.boxId }} y Atender
+                </button>
+              } @else {
+                <button class="btn-attend" disabled style="opacity: 0.65; cursor: not-allowed; background: #64748b;" title="Todos los boxes del tipo asignado están ocupados. Se habilitará automáticamente al desocuparse uno.">
+                  ⏳ En Sala de Espera (Sin cupo en {{ obtenerTipoBoxRequeridoTexto(item) }})
+                </button>
+              }
             } @else if (item.estado === 'EN_ATENCION') {
               <div class="doctor-actions-row">
                 <button type="button" class="btn-ficha-medica" (click)="verFichaPaciente(item)" title="Revisar antecedentes, alergias y editar la ficha clínica del paciente">
@@ -627,6 +655,9 @@
                 <span class="meta-tag">G. Sanguíneo: <strong>{{ itemClasificar.grupoSanguineo }}</strong></span>
               }
               <span class="meta-tag wait-tag">Espera: <strong>{{ itemClasificar.minutosEnEspera }} min</strong></span>
+              <span class="meta-tag" style="background: #ede9fe; color: #5b21b6; border: 1px solid #c4b5fd;">
+                💉 En Box Evaluación: <strong>{{ boxTriageEnCurso || 'BOX-TRIAGE-01' }}</strong>
+              </span>
             </div>
             @if (itemClasificar.motivoConsulta) {
               <div class="motivo-admision-quote">
@@ -857,33 +888,61 @@
 
         <!-- 5. Destino de Box & Derivación Médica -->
         <div class="form-section-box mt-3">
-          <label class="form-section-title">
-            <span class="step-num">5</span> Destino de Box &amp; Derivación Médica:
-          </label>
+          <div class="section-header-flex">
+            <label class="form-section-title">
+              <span class="step-num">5</span> Destino de Box &amp; Derivación Médica:
+            </label>
+            <span class="section-hint">Sincronizado en vivo con el Monitor Operativo de 20 Boxes</span>
+          </div>
+
           <div class="two-cols-grid">
             <div class="form-col">
-              <label class="form-sublabel">Box de Atención Asignado:</label>
-              <select class="modal-input" [(ngModel)]="boxDestino">
-                <option value="Box de Reanimación (Shock Room)">🚨 Box de Reanimación (Shock Room)</option>
-                <option value="Box Urgencia Adulto">🩺 Box Urgencia Adulto</option>
-                <option value="Box Urgencia Infantil">👶 Box Urgencia Infantil</option>
-                <option value="Box de Procedimientos / Curaciones">🩹 Box de Procedimientos / Curaciones</option>
-                <option value="Box Consulta Rápida">📋 Box Consulta Rápida</option>
-                <option value="Box General">🏢 Box General</option>
+              <label class="form-sublabel">Tipo de Box Clínico Requerido:</label>
+              <select class="modal-input" [(ngModel)]="boxDestino" (change)="alCambiarTipoBoxDestino()">
+                <option value="Box de Reanimación (Shock Room)">🚨 Box de Reanimación (Shock Room) {{ obtenerResumenCuposPorDestino('Box de Reanimación (Shock Room)') }}</option>
+                <option value="Box Urgencia Adulto">🩺 Box Urgencia Adulto {{ obtenerResumenCuposPorDestino('Box Urgencia Adulto') }}</option>
+                <option value="Box Urgencia Infantil">👶 Box Urgencia Infantil {{ obtenerResumenCuposPorDestino('Box Urgencia Infantil') }}</option>
+                <option value="Box de Procedimientos / Curaciones">🩹 Box de Procedimientos / Curaciones {{ obtenerResumenCuposPorDestino('Box de Procedimientos / Curaciones') }}</option>
+                <option value="Box Consulta Rápida">📋 Box Consulta Rápida {{ obtenerResumenCuposPorDestino('Box Consulta Rápida') }}</option>
+                <option value="Box General">🏢 Box General {{ obtenerResumenCuposPorDestino('Box General') }}</option>
               </select>
             </div>
 
             <div class="form-col">
-              <label class="form-sublabel">Médico Tratante (Opcional):</label>
-              <select class="modal-input" [(ngModel)]="formaClasificar.medicoTratante">
-                <option value="">Cualquier médico de turno disponible</option>
-                @for (medico of medicos; track medico.idUsuario) {
-                  @if (medico.estado) {
-                    <option [value]="medico.nombre">{{ medico.nombre }} — {{ medico.especialidad || 'Medicina General' }}</option>
+              <label class="form-sublabel">Unidad Específica Habilitada (Solo Libres):</label>
+              @if (obtenerBoxesHabilitadosPorDestino(boxDestino).length > 0) {
+                <select class="modal-input" [(ngModel)]="boxUnidadAsignada" style="border-color: #10b981; background: #ecfdf5; color: #065f46; font-weight: 700;">
+                  @for (b of obtenerBoxesHabilitadosPorDestino(boxDestino); track b.boxId) {
+                    <option [value]="b.boxId">🟢 {{ b.boxId }} — {{ b.nombreTipo || boxDestino }} (Habilitado)</option>
                   }
-                }
-              </select>
+                </select>
+              } @else {
+                <select class="modal-input" [(ngModel)]="boxUnidadAsignada" disabled style="border-color: #f59e0b; background: #fffbeb; color: #b45309; font-weight: 700;">
+                  <option value="">⏳ Sin unidades habilitadas — Volverá a Sala de Espera</option>
+                </select>
+              }
             </div>
+          </div>
+
+          @if (obtenerBoxesHabilitadosPorDestino(boxDestino).length === 0) {
+            <div style="margin-top: 0.65rem; padding: 0.65rem 0.9rem; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; color: #92400e; font-size: 0.82rem; display: flex; align-items: center; gap: 0.5rem;">
+              <span>⏳</span>
+              <span>
+                <strong>Sin cupo inmediato en {{ boxDestino }}:</strong> Todas las unidades de este tipo están ocupadas. Al confirmar la evaluación, el paciente liberará <strong>{{ boxTriageEnCurso || 'BOX-TRIAGE-01' }}</strong> y volverá a la <strong>Sala de Espera</strong> priorizada hasta que se desocupe un box de este tipo.
+              </span>
+            </div>
+          }
+
+          <div class="form-col mt-2" style="margin-top: 0.75rem;">
+            <label class="form-sublabel">Médico Tratante (Opcional):</label>
+            <select class="modal-input" [(ngModel)]="formaClasificar.medicoTratante">
+              <option value="">Cualquier médico de turno disponible</option>
+              @for (medico of medicos; track medico.idUsuario) {
+                @if (medico.estado) {
+                  <option [value]="medico.nombre">{{ medico.nombre }} — {{ medico.especialidad || 'Medicina General' }}</option>
+                }
+              }
+            </select>
           </div>
         </div>
 
@@ -905,7 +964,11 @@
             <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
             <polyline points="22 4 12 14.01 9 11.01"></polyline>
           </svg>
-          Confirmar Evaluación &amp; Derivar al Médico
+          @if (boxUnidadAsignada) {
+            Confirmar Evaluación &amp; Asignar a {{ boxUnidadAsignada }}
+          } @else {
+            Confirmar Evaluación &amp; Enviar a Sala de Espera (Esperando Cupo)
+          }
         </button>
       </div>
     </div>

@@ -217,5 +217,21 @@ export class StreamingHospitalService {
       headers: this.getHeaders()
     });
   }
+
+  gestionarBoxTriageEnfermeria(
+    accion: 'INICIAR_EVALUACION' | 'CANCELAR_EVALUACION',
+    rutPaciente: string,
+    nombrePaciente: string,
+    profesional: string
+  ): Observable<any> {
+    return this.http.post<any>(`${environment.apiUrl}/streaming/saturacion/triage-enfermeria`, {
+      accion,
+      rutPaciente,
+      nombrePaciente,
+      profesional
+    }, {
+      headers: this.getHeaders()
+    });
+  }
 }
 

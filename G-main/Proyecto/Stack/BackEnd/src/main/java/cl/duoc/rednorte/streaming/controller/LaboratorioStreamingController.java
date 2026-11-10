@@ -152,6 +152,30 @@ public class LaboratorioStreamingController {
     }
 
     /**
+     * Ocupa o libera un Box de Evaluación de Enfermería (BOX-TRIAGE-01 / BOX-TRIAGE-02)
+     * cuando la enfermera inicia o cancela la evaluación clínica de un paciente.
+     */
+    @PostMapping("/streaming/saturacion/triage-enfermeria")
+    public ResponseEntity<Map<String, Object>> gestionarBoxTriageEnfermeria(@RequestBody Map<String, String> body) {
+        String accion = body.getOrDefault("accion", "INICIAR_EVALUACION");
+        String rut = body.getOrDefault("rutPaciente", "");
+        String nombre = body.getOrDefault("nombrePaciente", "Paciente");
+        String profesional = body.getOrDefault("profesional", "Enfermera de Turno");
+
+        String boxTriage = null;
+        if ("INICIAR_EVALUACION".equalsIgnoreCase(accion)) {
+            boxTriage = metricsAggregatorService.ocuparBoxTriageEnfermeria(rut, nombre, profesional);
+        } else {
+            metricsAggregatorService.liberarBoxTriageEnfermeria(rut, nombre);
+        }
+
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("boxTriageAsignado", boxTriage);
+        resp.put("snapshot", metricsAggregatorService.calcularSnapshotEnMemoria());
+        return ResponseEntity.ok(resp);
+    }
+
+    /**
      * Propuesta 3: Operación en vivo sobre rednorte.eventos.hospitalarios usando EXCLUSIVAMENTE
      * pacientes registrados reales de la base de datos (sin usuarios ficticios).
      */

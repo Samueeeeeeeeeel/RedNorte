@@ -35,9 +35,25 @@
     }
 
     .box-tile:not(.ocupado) {
-      background: rgba(16, 185, 129, 0.12);
+      background: rgba(16, 185, 129, 0.11);
       border-color: rgba(16, 185, 129, 0.35);
       color: #ecfdf5;
+
+      .box-type-label {
+        color: #cbd5e1;
+
+        .box-type-icon {
+          background: rgba(255, 255, 255, 0.08);
+          color: #34d399;
+
+          &.icon-triage_enfermeria { color: #c4b5fd; background: rgba(139, 92, 246, 0.22); }
+          &.icon-reanimacion { color: #fca5a5; background: rgba(239, 68, 68, 0.22); }
+          &.icon-urgencia_adulto { color: #7dd3fc; background: rgba(14, 165, 233, 0.22); }
+          &.icon-urgencia_infantil { color: #5eead4; background: rgba(20, 184, 166, 0.22); }
+          &.icon-procedimientos { color: #a5b4fc; background: rgba(99, 102, 241, 0.22); }
+          &.icon-consulta_rapida { color: #6ee7b7; background: rgba(16, 185, 129, 0.22); }
+        }
+      }
 
       .box-available-msg {
         color: #6ee7b7;
@@ -49,6 +65,15 @@
       border-color: #ef4444;
       color: #ffffff;
       box-shadow: 0 0 18px rgba(239, 68, 68, 0.22);
+
+      .box-type-label {
+        color: #fca5a5;
+
+        .box-type-icon {
+          background: rgba(239, 68, 68, 0.28);
+          color: #fecaca;
+        }
+      }
 
       .box-patient-name {
         color: #ffffff;
@@ -62,6 +87,25 @@
         background: rgba(0, 0, 0, 0.35);
         color: #fde68a;
         border-color: rgba(251, 191, 36, 0.4);
+      }
+    }
+
+    .box-tile.triage-box.ocupado {
+      background: rgba(124, 58, 237, 0.28);
+      border-color: #a78bfa;
+      box-shadow: 0 0 18px rgba(139, 92, 246, 0.28);
+
+      .box-type-label {
+        color: #ddd6fe;
+
+        .box-type-icon {
+          background: rgba(139, 92, 246, 0.32);
+          color: #ede9fe;
+        }
+      }
+
+      .box-meta {
+        color: #ede9fe;
       }
     }
 
@@ -428,75 +472,236 @@
   }
 }
 
+.panel-title-svg {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+
+  .title-icon-svg {
+    color: #0284c7;
+    flex-shrink: 0;
+  }
+}
+
 .legend-row {
   display: flex;
-  gap: 0.75rem;
-  font-size: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  font-size: 0.76rem;
   font-weight: 600;
   color: #475569;
+
+  .leg {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+  }
+
+  .leg-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+
+    &.free {
+      background: #10b981;
+      box-shadow: 0 0 6px rgba(16, 185, 129, 0.5);
+    }
+    &.busy {
+      background: #ef4444;
+      box-shadow: 0 0 6px rgba(239, 68, 68, 0.5);
+    }
+    &.triage {
+      background: #8b5cf6;
+      box-shadow: 0 0 6px rgba(139, 92, 246, 0.5);
+    }
+    &.rean {
+      background: #f59e0b;
+      box-shadow: 0 0 6px rgba(245, 158, 11, 0.5);
+    }
+  }
 }
 
 .boxes-visual-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
-  gap: 0.65rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.75rem;
+
+  @media (max-width: 1440px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  @media (max-width: 960px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .box-tile {
-  padding: 0.7rem;
-  border-radius: 10px;
-  background: #ecfdf5;
-  border: 1.5px solid #a7f3d0;
-  min-height: 88px;
+  padding: 0.75rem 0.8rem;
+  border-radius: 12px;
+  background: #f0fdf4;
+  border: 1.5px solid #86efac;
+  min-height: 112px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 0.35rem;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+
+  &:hover {
+    transform: translateY(-1px);
+  }
 
   .box-tile-top {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 0.35rem;
 
     .box-id {
-      font-size: 0.76rem;
+      font-family: 'JetBrains Mono', 'Fira Code', monospace;
+      font-size: 0.75rem;
       font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   }
 
   .free-tag {
-    font-size: 0.65rem;
+    font-size: 0.62rem;
     font-weight: 800;
-    color: #047857;
-    background: #d1fae5;
-    padding: 0.1rem 0.35rem;
-    border-radius: 4px;
+    letter-spacing: 0.03em;
+    color: #065f46;
+    background: #a7f3d0;
+    padding: 0.12rem 0.42rem;
+    border-radius: 5px;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .cat-mini {
-    font-size: 0.68rem;
+    font-size: 0.65rem;
     font-weight: 800;
-    padding: 0.1rem 0.4rem;
-    border-radius: 4px;
+    padding: 0.12rem 0.42rem;
+    border-radius: 5px;
     background: #fee2e2;
     color: #991b1b;
+    white-space: nowrap;
+    flex-shrink: 0;
+
+    &.triage {
+      background: #ede9fe;
+      color: #5b21b6;
+    }
+  }
+
+  .box-type-label {
+    display: flex;
+    align-items: center;
+    gap: 0.38rem;
+    font-size: 0.71rem;
+    font-weight: 700;
+    color: #334155;
+    margin-top: 0.05rem;
+
+    .box-type-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.08);
+      color: #0f766e;
+      flex-shrink: 0;
+
+      &.icon-triage_enfermeria {
+        background: rgba(139, 92, 246, 0.18);
+        color: #7c3aed;
+      }
+      &.icon-reanimacion {
+        background: rgba(239, 68, 68, 0.18);
+        color: #dc2626;
+      }
+      &.icon-urgencia_adulto {
+        background: rgba(14, 165, 233, 0.18);
+        color: #0284c7;
+      }
+      &.icon-urgencia_infantil {
+        background: rgba(20, 184, 166, 0.18);
+        color: #0d9488;
+      }
+      &.icon-procedimientos {
+        background: rgba(99, 102, 241, 0.18);
+        color: #4f46e5;
+      }
+      &.icon-consulta_rapida {
+        background: rgba(16, 185, 129, 0.18);
+        color: #059669;
+      }
+    }
+
+    .box-type-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  .box-occupied-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.18rem;
+    margin: 0.15rem 0;
+  }
+
+  .box-patient-row,
+  .box-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+
+    .row-svg {
+      flex-shrink: 0;
+      opacity: 0.85;
+    }
   }
 
   .box-patient-name {
-    font-size: 0.8rem;
-    font-weight: 700;
+    font-size: 0.82rem;
+    font-weight: 800;
     color: #7f1d1d;
-    margin: 0.25rem 0 0.1rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .box-meta {
-    font-size: 0.7rem;
+    font-size: 0.72rem;
+    font-weight: 600;
     color: #991b1b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .box-footer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.15rem;
   }
 
   .box-timer-badge {
-    display: inline-block;
-    margin-top: 0.25rem;
-    padding: 0.12rem 0.45rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    padding: 0.15rem 0.48rem;
     font-size: 0.66rem;
     font-weight: 700;
     color: #b45309;
@@ -507,9 +712,11 @@
   }
 
   .btn-release-box {
-    margin-top: 0.35rem;
-    padding: 0.25rem 0.5rem;
-    font-size: 0.68rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.22rem 0.5rem;
+    font-size: 0.66rem;
     font-weight: 800;
     color: #065f46;
     background: #d1fae5;
@@ -530,9 +737,13 @@
   }
 
   .box-available-msg {
-    font-size: 0.74rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+    font-size: 0.73rem;
     color: #047857;
-    font-weight: 600;
+    font-weight: 700;
+    margin-top: 0.2rem;
   }
 
   &.ocupado {
@@ -543,6 +754,24 @@
   &.reanimacion {
     border-width: 2px;
     border-style: dashed;
+  }
+
+  &.triage-box {
+    border-style: dotted;
+    border-width: 2px;
+
+    &.ocupado {
+      background: #f5f3ff;
+      border-color: #a78bfa;
+
+      .box-patient-name {
+        color: #4c1d95;
+      }
+
+      .box-meta {
+        color: #6d28d9;
+      }
+    }
   }
 }
 

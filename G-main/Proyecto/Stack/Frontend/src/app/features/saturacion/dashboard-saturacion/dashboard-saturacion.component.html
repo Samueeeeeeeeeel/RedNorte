@@ -107,41 +107,114 @@
 
   <!-- Cuerpo Central: Rejilla Visual de 20 Boxes + Velocímetro SLA y Stream Log -->
   <div class="sat-content-grid">
-    <!-- Grilla Visual de 20 Boxes (2 Reanimación + 18 Generales) -->
+    <!-- Grilla Visual de 20 Boxes Especializados (Iconografía Vectorial Lucide SVG) -->
     <div class="sat-panel boxes-panel">
       <div class="panel-head">
-        <h3>🏥 Mapa en Vivo de Cubículos y Boxes de Atención (20 Unidades)</h3>
+        <h3 class="panel-title-svg">
+          <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="title-icon-svg">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+          <span>Mapa en Vivo de Cubículos y Boxes de Atención (20 Unidades)</span>
+        </h3>
         <div class="legend-row">
-          <span class="leg free">🟢 Disponible</span>
-          <span class="leg busy">🔴 Ocupado</span>
-          <span class="leg rean">⚡ Reanimación (Shock Room)</span>
+          <span class="leg free">
+            <span class="leg-dot free"></span> Habilitado
+          </span>
+          <span class="leg busy">
+            <span class="leg-dot busy"></span> Ocupado
+          </span>
+          <span class="leg triage">
+            <span class="leg-dot triage"></span> Evaluación Enfermería
+          </span>
+          <span class="leg rean">
+            <span class="leg-dot rean"></span> Reanimación (Shock Room)
+          </span>
         </div>
       </div>
 
       <div class="boxes-visual-grid">
         @for (box of metricas?.capacidadBoxes?.detalleBoxes || []; track box.boxId) {
-          <div class="box-tile" [class.ocupado]="box.ocupado" [class.reanimacion]="box.tipo === 'REANIMACION'">
+          <div class="box-tile"
+               [ngClass]="'tipo-' + (box.tipo || 'GENERAL').toLowerCase()"
+               [class.ocupado]="box.ocupado"
+               [class.reanimacion]="box.tipo === 'REANIMACION'"
+               [class.triage-box]="box.tipo === 'TRIAGE_ENFERMERIA'">
             <div class="box-tile-top">
               <strong class="box-id">{{ box.boxId }}</strong>
               @if (box.ocupado) {
                 <span class="cat-mini" [ngClass]="(box.categoriaTriage || 'C3').toLowerCase()">{{ box.categoriaTriage || 'C3' }}</span>
               } @else {
-                <span class="free-tag">LIBRE</span>
+                <span class="free-tag">HABILITADO</span>
               }
             </div>
 
+            <div class="box-type-label">
+              <span class="box-type-icon" [ngClass]="'icon-' + (box.tipo || 'GENERAL').toLowerCase()">
+                @switch (box.tipo) {
+                  @case ('TRIAGE_ENFERMERIA') {
+                    <!-- Clipboard Pulse / Activity -->
+                    <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                  }
+                  @case ('REANIMACION') {
+                    <!-- Heart Pulse / Defibrillator -->
+                    <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"></path></svg>
+                  }
+                  @case ('URGENCIA_ADULTO') {
+                    <!-- Stethoscope -->
+                    <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"></path><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"></path><circle cx="20" cy="10" r="2"></circle></svg>
+                  }
+                  @case ('URGENCIA_INFANTIL') {
+                    <!-- Pediatric / Baby Care -->
+                    <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M8 14s1.5 2 4 2 4-2 4-2"></path><line x1="9" y1="9" x2="9.01" y2="9"></line><line x1="15" y1="9" x2="15.01" y2="9"></line><path d="M12 2a2 2 0 0 1 2 2c0 1.1-.9 2-2 2"></path></svg>
+                  }
+                  @case ('PROCEDIMIENTOS') {
+                    <!-- Medical Cross / Shield Plus -->
+                    <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+                  }
+                  @case ('CONSULTA_RAPIDA') {
+                    <!-- Fast Track / Bolt -->
+                    <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                  }
+                  @default {
+                    <!-- Hospital Unit -->
+                    <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"></rect><path d="M9 22v-4h6v4"></path><path d="M10 6h4"></path><path d="M12 4v4"></path></svg>
+                  }
+                }
+              </span>
+              <span class="box-type-text">{{ obtenerEtiquetaTipoBox(box) }}</span>
+            </div>
+
             @if (box.ocupado) {
-              <div class="box-patient-name">{{ box.nombrePaciente }}</div>
-              <div class="box-meta">{{ box.medicoAsignado || 'Médico de Turno' }}</div>
-              <div class="box-timer-badge">⏱️ {{ obtenerMinutosEnBox(box.horaOcupacion) }}</div>
-              @if (!modoKiosk) {
-                <button type="button" class="btn-release-box" [disabled]="simulando" (click)="liberarBoxIndividual(box)">
-                  ✓ Dar Alta / Liberar
-                </button>
-              }
+              <div class="box-occupied-details">
+                <div class="box-patient-row">
+                  <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="row-svg"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                  <span class="box-patient-name">{{ box.nombrePaciente }}</span>
+                </div>
+                <div class="box-meta-row">
+                  <svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="row-svg"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><polyline points="16 11 18 13 22 9"></polyline></svg>
+                  <span class="box-meta">{{ box.medicoAsignado }}</span>
+                </div>
+              </div>
+
+              <div class="box-footer-row">
+                <div class="box-timer-badge">
+                  <svg viewBox="0 0 24 24" width="11" height="11" stroke="currentColor" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                  <span>{{ obtenerMinutosEnBox(box.horaOcupacion) }}</span>
+                </div>
+                @if (!modoKiosk) {
+                  <button type="button" class="btn-release-box" [disabled]="simulando" (click)="liberarBoxIndividual(box)">
+                    <svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    <span>{{ box.tipo === 'TRIAGE_ENFERMERIA' ? 'Liberar Triage' : 'Dar Alta / Liberar' }}</span>
+                  </button>
+                }
+              </div>
             } @else {
               <div class="box-available-msg">
-                {{ box.tipo === 'REANIMACION' ? 'Shock Room Lista' : 'Habilitado' }}
+                <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                <span>{{ box.tipo === 'REANIMACION' ? 'Shock Room Lista' : (box.tipo === 'TRIAGE_ENFERMERIA' ? 'Listo para Triage' : 'Unidad Habilitada') }}</span>
               </div>
             }
           </div>

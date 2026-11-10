@@ -38,6 +38,9 @@ public class TriageService {
     private cl.duoc.rednorte.streaming.service.HospitalStreamProducer hospitalStreamProducer;
 
     @Autowired(required = false)
+    private cl.duoc.rednorte.streaming.service.HospitalMetricsAggregatorService metricsAggregatorService;
+
+    @Autowired(required = false)
     private org.springframework.messaging.simp.SimpMessagingTemplate wsTemplate;
 
     @Transactional
@@ -135,19 +138,40 @@ public class TriageService {
         ListaEspera item = listaEsperaRepository.findById(idListaEspera)
                 .orElseThrow(() -> new RuntimeException("Registro de lista de espera no encontrado"));
 
-        String obsPrevia = item.getObservaciones();
+        String obsPrevia = item.getObservaciones() != null ? item.getObservaciones() : "";
+        String obsDto = (dto != null && dto.getObservaciones() != null) ? dto.getObservaciones() : "";
+        String obsCombinada = obsPrevia + " " + obsDto;
+        String cat = obsCombinada.contains("C1") ? "C1" : (obsCombinada.contains("C2") ? "C2" : (obsCombinada.contains("C4") ? "C4" : ("ALTA".equalsIgnoreCase(item.getNivelUrgencia()) ? "C2" : "C3")));
+
+        String boxIdAsignado = "BOX-GEN-01";
+        if (metricsAggregatorService != null) {
+            String boxPreferido = metricsAggregatorService.extraerBoxIdExplicit(obsCombinada);
+            String tipoRequerido = metricsAggregatorService.extraerTipoBoxDesdeObservaciones(obsCombinada, cat);
+            String boxHabilitado = metricsAggregatorService.buscarBoxHabilitadoParaAsignacion(boxPreferido, tipoRequerido);
+            if (boxHabilitado == null) {
+                throw new IllegalArgumentException("Todos los boxes del tipo asignado (" + tipoRequerido + ") se encuentran ocupados en este momento. El paciente debe permanecer en Sala de Espera hasta que se desocupe una unidad.");
+            }
+            boxIdAsignado = boxHabilitado;
+        }
+
         item.setEstado("EN_ATENCION");
         item.setFechaAtencion(LocalDateTime.now());
-        if (dto != null && dto.getMedicoTratante() != null && !dto.getMedicoTratante().isBlank()) {
-            item.setMedicoTratante(dto.getMedicoTratante());
+        if (dto != null && dto.getMedicoTratante() != null && !dto.getMedicoTratante().isBlank()
+                && !dto.getMedicoTratante().toLowerCase().contains("turno")) {
+            item.setMedicoTratante(dto.getMedicoTratante().trim());
         }
-        if (dto != null && dto.getObservaciones() != null && !dto.getObservaciones().isBlank()) {
-            if (obsPrevia != null && obsPrevia.contains("C1") && !dto.getObservaciones().contains("C1")) {
-                item.setObservaciones(obsPrevia + " | " + dto.getObservaciones());
-            } else {
-                item.setObservaciones(dto.getObservaciones());
-            }
+
+        String nuevaObs = obsPrevia.replaceAll("\\[BOX_PENDIENTE:[^\\]]+\\]", "").trim();
+        if (!nuevaObs.contains("[BOX_ID:")) {
+            nuevaObs = "[BOX_ID:" + boxIdAsignado + "] " + nuevaObs;
         }
+        if (dto != null && dto.getObservaciones() != null && !dto.getObservaciones().isBlank() && !nuevaObs.contains(dto.getObservaciones())) {
+            nuevaObs = nuevaObs + " | " + dto.getObservaciones();
+        }
+        if (nuevaObs.length() > 990) {
+            nuevaObs = nuevaObs.substring(0, 990);
+        }
+        item.setObservaciones(nuevaObs.trim());
 
         ListaEspera guardado = listaEsperaRepository.save(item);
         firebaseEventPublisher.publishTriageUpdate();
@@ -156,9 +180,6 @@ public class TriageService {
             String rut = guardado.getPaciente() != null && guardado.getPaciente().getUsuario() != null ? guardado.getPaciente().getUsuario().getRut() : "N/A";
             String nombre = guardado.getPaciente() != null && guardado.getPaciente().getUsuario() != null ? guardado.getPaciente().getUsuario().getNombre() : "Paciente";
             double esperaMin = guardado.getFechaIngreso() != null ? Duration.between(guardado.getFechaIngreso(), guardado.getFechaAtencion()).toSeconds() / 60.0 : 5.0;
-            String obs = (guardado.getObservaciones() != null ? guardado.getObservaciones() : "") + " " + (obsPrevia != null ? obsPrevia : "");
-            String cat = obs.contains("C1") ? "C1" : (obs.contains("C2") ? "C2" : (obs.contains("C4") ? "C4" : ("ALTA".equalsIgnoreCase(guardado.getNivelUrgencia()) ? "C2" : "C3")));
-            String boxId = "C1".equals(cat) ? "BOX-REAN-01" : String.format("BOX-%02d", (guardado.getIdListaEspera() % 18) + 1);
 
             hospitalStreamProducer.publicarEventoHospitalario(cl.duoc.rednorte.streaming.dto.EventoHospitalarioDTO.builder()
                     .tipoEvento(cl.duoc.rednorte.streaming.dto.TipoEventoHospitalario.BOX_ASIGNADO)
@@ -166,14 +187,17 @@ public class TriageService {
                     .pacienteId(guardado.getPaciente() != null ? guardado.getPaciente().getIdPaciente() : null)
                     .rut(rut)
                     .nombrePaciente(nombre)
-                    .boxId(boxId)
+                    .boxId(boxIdAsignado)
                     .categoriaTriage(cat)
                     .nivelUrgencia(guardado.getNivelUrgencia())
                     .tiempoEsperaMinutos(Math.round(esperaMin * 10.0) / 10.0)
                     .profesionalResponsable(guardado.getMedicoTratante() != null ? guardado.getMedicoTratante() : "Médico de Turno")
-                    .detalle("Ingreso a " + boxId + " para atención clínica")
+                    .detalle("Ingreso desde Sala de Espera a " + boxIdAsignado + " (Habilitado)")
                     .timestamp(LocalDateTime.now())
                     .build());
+        }
+        if (metricsAggregatorService != null) {
+            metricsAggregatorService.difundirMetricasConsolidadas();
         }
 
         return mapToResponseDTO(guardado);
@@ -365,7 +389,10 @@ public class TriageService {
             if (hospitalStreamProducer != null) {
                 String obs = (guardado.getObservaciones() != null ? guardado.getObservaciones() : "") + " " + (obsEnfermeriaPrevia != null ? obsEnfermeriaPrevia : "");
                 String cat = obs.contains("C1") ? "C1" : (obs.contains("C2") ? "C2" : ("ALTA".equalsIgnoreCase(guardado.getNivelUrgencia()) ? "C2" : "C3"));
-                String boxId = "C1".equals(cat) ? "BOX-REAN-01" : String.format("BOX-%02d", (guardado.getIdListaEspera() % 18) + 1);
+                String boxIdExplicit = metricsAggregatorService != null ? metricsAggregatorService.extraerBoxIdExplicit(obs) : null;
+                String boxId = (boxIdExplicit != null && !boxIdExplicit.isBlank())
+                        ? boxIdExplicit
+                        : ("C1".equals(cat) ? "BOX-REAN-01" : "BOX-GEN-01");
                 hospitalStreamProducer.publicarEventoHospitalario(cl.duoc.rednorte.streaming.dto.EventoHospitalarioDTO.builder()
                         .tipoEvento(cl.duoc.rednorte.streaming.dto.TipoEventoHospitalario.PACIENTE_ALTA)
                         .idListaEspera(guardado.getIdListaEspera())
@@ -376,9 +403,12 @@ public class TriageService {
                         .categoriaTriage(cat)
                         .nivelUrgencia(guardado.getNivelUrgencia())
                         .profesionalResponsable(guardado.getMedicoTratante() != null ? guardado.getMedicoTratante() : "Médico de Turno")
-                        .detalle("Alta médica emitida: " + (guardado.getDiagnostico() != null ? guardado.getDiagnostico() : "Atención finalizada"))
+                        .detalle("Alta médica emitida (" + boxId + " liberado): " + (guardado.getDiagnostico() != null ? guardado.getDiagnostico() : "Atención finalizada"))
                         .timestamp(LocalDateTime.now())
                         .build());
+            }
+            if (metricsAggregatorService != null) {
+                metricsAggregatorService.difundirMetricasConsolidadas();
             }
 
         } catch (Exception amqpEx) {
@@ -439,43 +469,81 @@ public class TriageService {
             urgenciaNormalizada = "MEDIA";
         }
 
+        String rut = item.getPaciente() != null && item.getPaciente().getUsuario() != null
+                ? item.getPaciente().getUsuario().getRut() : "N/A";
+        String nombre = item.getPaciente() != null && item.getPaciente().getUsuario() != null
+                ? item.getPaciente().getUsuario().getNombre() : "Paciente";
+
+        String manchester = "C3";
+        if (observaciones != null && observaciones.contains("TRIAGE C1")) manchester = "C1";
+        else if (observaciones != null && observaciones.contains("TRIAGE C2")) manchester = "C2";
+        else if (observaciones != null && observaciones.contains("TRIAGE C4")) manchester = "C4";
+        else if (observaciones != null && observaciones.contains("TRIAGE C5")) manchester = "C5";
+        else if ("ALTA".equalsIgnoreCase(urgenciaNormalizada)) manchester = "C2";
+        else if ("BAJA".equalsIgnoreCase(urgenciaNormalizada)) manchester = "C4";
+
+        // Liberar Box de Evaluación de Enfermería (BOX-TRIAGE-01 / 02)
+        if (metricsAggregatorService != null) {
+            metricsAggregatorService.liberarBoxTriageEnfermeria(rut, nombre);
+        }
+
+        String obsLimpias = observaciones != null ? observaciones.trim() : "";
+        String boxHabilitado = null;
+        String tipoRequerido = "GENERAL";
+
+        if (metricsAggregatorService != null) {
+            String boxPreferido = metricsAggregatorService.extraerBoxIdExplicit(obsLimpias);
+            tipoRequerido = metricsAggregatorService.extraerTipoBoxDesdeObservaciones(obsLimpias, manchester);
+            // Si la enfermera no marcó explícitamente espera por falta de cupo, verificar si hay box habilitado
+            if (!obsLimpias.contains("[BOX_PENDIENTE:")) {
+                boxHabilitado = metricsAggregatorService.buscarBoxHabilitadoParaAsignacion(boxPreferido, tipoRequerido);
+            }
+        }
+
         item.setNivelUrgencia(urgenciaNormalizada);
-        item.setEstado("EN_EVALUACION"); // La enfermera clasificó y derivó al médico
-        if (medicoTratante != null && !medicoTratante.isBlank()) {
+        if (medicoTratante != null && !medicoTratante.isBlank()
+                && !medicoTratante.toLowerCase().contains("turno")
+                && !medicoTratante.toLowerCase().contains("sin preferencia")) {
             item.setMedicoTratante(medicoTratante.trim());
+        } else {
+            item.setMedicoTratante(null);
         }
-        if (observaciones != null && !observaciones.isBlank()) {
-            item.setObservaciones(observaciones.trim());
+
+        if (boxHabilitado != null) {
+            // Hay box habilitado de ese tipo -> Paciente ingresa directamente al Box Clínico asignado
+            item.setEstado("EN_ATENCION");
+            item.setFechaAtencion(LocalDateTime.now());
+            obsLimpias = obsLimpias.replaceAll("\\[BOX_ID:[^\\]]+\\]", "").replaceAll("\\[BOX_PENDIENTE:[^\\]]+\\]", "").trim();
+            obsLimpias = "[BOX_ID:" + boxHabilitado + "] " + obsLimpias;
+        } else {
+            // Todos los boxes de ese tipo están ocupados -> Paciente vuelve a Sala de Espera hasta que se desocupe uno
+            item.setEstado("EN_EVALUACION");
+            obsLimpias = obsLimpias.replaceAll("\\[BOX_ID:[^\\]]+\\]", "").trim();
+            if (!obsLimpias.contains("[BOX_PENDIENTE:")) {
+                obsLimpias = "[BOX_PENDIENTE:" + tipoRequerido + "] " + obsLimpias;
+            }
         }
+
+        if (obsLimpias.length() > 990) {
+            obsLimpias = obsLimpias.substring(0, 990);
+        }
+        item.setObservaciones(obsLimpias);
 
         ListaEspera guardado = listaEsperaRepository.save(item);
         firebaseEventPublisher.publishTriageUpdate();
 
         // ── Emitir Evento Asíncrono de Triage a RabbitMQ (Topic Exchange) ──
         try {
-            String rut = guardado.getPaciente() != null && guardado.getPaciente().getUsuario() != null
-                    ? guardado.getPaciente().getUsuario().getRut() : "N/A";
-            String nombre = guardado.getPaciente() != null && guardado.getPaciente().getUsuario() != null
-                    ? guardado.getPaciente().getUsuario().getNombre() : "Paciente";
-
-            String manchester = "C3";
-            if (observaciones != null && observaciones.contains("TRIAGE C1")) manchester = "C1";
-            else if (observaciones != null && observaciones.contains("TRIAGE C2")) manchester = "C2";
-            else if (observaciones != null && observaciones.contains("TRIAGE C4")) manchester = "C4";
-            else if (observaciones != null && observaciones.contains("TRIAGE C5")) manchester = "C5";
-            else if ("ALTA".equalsIgnoreCase(urgenciaNormalizada)) manchester = "C2";
-            else if ("BAJA".equalsIgnoreCase(urgenciaNormalizada)) manchester = "C4";
-
             cl.duoc.rednorte.producer.dto.TriageEventDTO triageDto = new cl.duoc.rednorte.producer.dto.TriageEventDTO(
                     guardado.getIdListaEspera(),
                     rut,
                     nombre,
                     urgenciaNormalizada,
                     manchester,
-                    "Box Urgencia",
+                    boxHabilitado != null ? boxHabilitado : "Sala de Espera (" + tipoRequerido + " ocupado)",
                     guardado.getMedicoTratante(),
-                    observaciones != null ? observaciones : "Sin observaciones",
-                    observaciones,
+                    obsLimpias,
+                    obsLimpias,
                     LocalDateTime.now()
             );
 
@@ -498,13 +566,36 @@ public class TriageService {
                         .pacienteId(guardado.getPaciente() != null ? guardado.getPaciente().getIdPaciente() : null)
                         .rut(rut)
                         .nombrePaciente(nombre)
+                        .boxId(boxHabilitado)
                         .categoriaTriage(manchester)
                         .nivelUrgencia(urgenciaNormalizada)
                         .tiempoEsperaMinutos(Math.round(esperaMin * 10.0) / 10.0)
                         .profesionalResponsable(medicoTratante != null ? medicoTratante : "Enfermería Triage")
-                        .detalle("Categorizado en " + manchester + " (" + urgenciaNormalizada + ")")
+                        .detalle(boxHabilitado != null
+                                ? "Evaluado en Triage (" + manchester + ") -> Derivado a " + boxHabilitado
+                                : "Evaluado en Triage (" + manchester + ") -> Vuelve a Sala de Espera (Sin cupo en " + tipoRequerido + ")")
                         .timestamp(LocalDateTime.now())
                         .build());
+
+                if (boxHabilitado != null) {
+                    hospitalStreamProducer.publicarEventoHospitalario(cl.duoc.rednorte.streaming.dto.EventoHospitalarioDTO.builder()
+                            .tipoEvento(cl.duoc.rednorte.streaming.dto.TipoEventoHospitalario.BOX_ASIGNADO)
+                            .idListaEspera(guardado.getIdListaEspera())
+                            .pacienteId(guardado.getPaciente() != null ? guardado.getPaciente().getIdPaciente() : null)
+                            .rut(rut)
+                            .nombrePaciente(nombre)
+                            .boxId(boxHabilitado)
+                            .categoriaTriage(manchester)
+                            .nivelUrgencia(urgenciaNormalizada)
+                            .tiempoEsperaMinutos(Math.round(esperaMin * 10.0) / 10.0)
+                            .profesionalResponsable(guardado.getMedicoTratante() != null ? guardado.getMedicoTratante() : "Médico de Turno")
+                            .detalle("Ingreso inmediato a " + boxHabilitado + " tras evaluación de enfermería")
+                            .timestamp(LocalDateTime.now())
+                            .build());
+                }
+            }
+            if (metricsAggregatorService != null) {
+                metricsAggregatorService.difundirMetricasConsolidadas();
             }
 
             if (wsTemplate != null) {
@@ -513,7 +604,7 @@ public class TriageService {
                         "idListaEspera", guardado.getIdListaEspera(),
                         "rutPaciente", rut,
                         "nombrePaciente", nombre,
-                        "observaciones", observaciones != null ? observaciones : "",
+                        "observaciones", obsLimpias,
                         "timestamp", LocalDateTime.now().toString()
                 ));
             }
@@ -634,8 +725,23 @@ public class TriageService {
                 resultado.getTecnologoValidador() != null ? resultado.getTecnologoValidador() : "Laboratorio Central"
         );
 
-        String obsPrevia = target.getObservaciones() != null && !target.getObservaciones().isBlank()
-                ? " | " + target.getObservaciones().replace("[ORDEN_LAB:", "[ORDEN_LAB_COMPLETADA:") : "";
+        String obsBase = target.getObservaciones() != null ? target.getObservaciones() : "";
+        obsBase = obsBase.replace("[ORDEN_LAB:", "[ORDEN_LAB_COMPLETADA:");
+
+        if (metricsAggregatorService != null) {
+            if ("EN_ATENCION".equalsIgnoreCase(target.getEstado())) {
+                String reanLibre = metricsAggregatorService.buscarBoxHabilitadoParaAsignacion(null, "REANIMACION");
+                if (reanLibre != null) {
+                    obsBase = obsBase.replaceAll("\\[BOX_ID:[^\\]]+\\]", "").trim();
+                    obsBase = "[BOX_ID:" + reanLibre + "] " + obsBase;
+                }
+            } else {
+                obsBase = obsBase.replaceAll("\\[BOX_PENDIENTE:[^\\]]+\\]", "").trim();
+                obsBase = "[BOX_PENDIENTE:REANIMACION] " + obsBase;
+            }
+        }
+
+        String obsPrevia = !obsBase.isBlank() ? " | " + obsBase : "";
         String nuevaObs = selloPanico + obsPrevia;
         if (nuevaObs.length() > 990) {
             nuevaObs = nuevaObs.substring(0, 990);
@@ -644,6 +750,9 @@ public class TriageService {
 
         ListaEspera guardado = listaEsperaRepository.save(target);
         firebaseEventPublisher.publishTriageUpdate();
+        if (metricsAggregatorService != null) {
+            metricsAggregatorService.difundirMetricasConsolidadas();
+        }
 
         String rut = guardado.getPaciente() != null && guardado.getPaciente().getUsuario() != null
                 ? guardado.getPaciente().getUsuario().getRut() : (resultado.getRut() != null ? resultado.getRut() : "N/A");

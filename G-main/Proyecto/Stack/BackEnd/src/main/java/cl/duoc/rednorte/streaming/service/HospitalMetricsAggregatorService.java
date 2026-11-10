@@ -52,6 +52,7 @@ public class HospitalMetricsAggregatorService {
 
     // ── Estado en Memoria (Proyecciones Streaming sincronizadas con usuarios reales) ──
     private final Map<String, BoxEstadoDTO> estadoBoxes = new LinkedHashMap<>();
+    private final Map<String, BoxEstadoDTO> evaluacionesTriageActivas = new ConcurrentHashMap<>();
     private final List<EventoHospitalarioDTO> ventanaEventos = new CopyOnWriteArrayList<>();
     private final List<EventoHospitalarioDTO> ultimosEventosLog = new CopyOnWriteArrayList<>();
     private final Map<String, List<Double>> tiemposEsperaPorCategoria = new ConcurrentHashMap<>();
@@ -73,6 +74,7 @@ public class HospitalMetricsAggregatorService {
     public void inicializarMotorProyecciones() {
         inicializarGrilla20Boxes();
         inicializarTiemposBase();
+        limpiarAsignacionesAutomaticasDrJuanPerez();
         sincronizarConTriageReal();
 
         try {
@@ -113,23 +115,91 @@ public class HospitalMetricsAggregatorService {
     }
 
     /**
-     * Inicializa los 20 boxes hospitalarios (2 Reanimación + 18 Generales) 100% libres,
-     * sin ningún paciente ficticio o no registrado.
+     * Inicializa las 20 unidades hospitalarias distribuidas en las 7 categorías reales de Urgencias:
+     * - 2 Boxes de Evaluación de Enfermería (Triage): BOX-TRIAGE-01..02
+     * - 2 Boxes de Reanimación (Shock Room): BOX-REAN-01..02
+     * - 4 Boxes de Urgencia Adulto: BOX-ADULTO-01..04
+     * - 3 Boxes de Urgencia Infantil: BOX-INFANTIL-01..03
+     * - 3 Boxes de Procedimientos / Curaciones: BOX-PROC-01..03
+     * - 3 Boxes de Consulta Rápida: BOX-RAPIDA-01..03
+     * - 3 Boxes Generales: BOX-GEN-01..03
      */
     private synchronized void inicializarGrilla20Boxes() {
         estadoBoxes.clear();
-        // 2 Boxes de Reanimación (Shock Room)
-        estadoBoxes.put("BOX-REAN-01", BoxEstadoDTO.builder()
-                .boxId("BOX-REAN-01").tipo("REANIMACION").ocupado(false).build());
-        estadoBoxes.put("BOX-REAN-02", BoxEstadoDTO.builder()
-                .boxId("BOX-REAN-02").tipo("REANIMACION").ocupado(false).build());
 
-        // 18 Boxes Clínicos de Urgencia General
-        for (int i = 1; i <= 18; i++) {
-            String boxId = String.format("BOX-%02d", i);
+        // 1. Boxes de Evaluación de Enfermería (Triage) - 2 Unidades
+        for (int i = 1; i <= 2; i++) {
+            String boxId = String.format("BOX-TRIAGE-%02d", i);
+            estadoBoxes.put(boxId, BoxEstadoDTO.builder()
+                    .boxId(boxId)
+                    .tipo("TRIAGE_ENFERMERIA")
+                    .nombreTipo("Box Evaluación Enfermería")
+                    .ocupado(false)
+                    .build());
+        }
+
+        // 2. Boxes de Reanimación (Shock Room) - 2 Unidades
+        for (int i = 1; i <= 2; i++) {
+            String boxId = String.format("BOX-REAN-%02d", i);
+            estadoBoxes.put(boxId, BoxEstadoDTO.builder()
+                    .boxId(boxId)
+                    .tipo("REANIMACION")
+                    .nombreTipo("Box de Reanimación (Shock Room)")
+                    .ocupado(false)
+                    .build());
+        }
+
+        // 3. Boxes de Urgencia Adulto - 4 Unidades
+        for (int i = 1; i <= 4; i++) {
+            String boxId = String.format("BOX-ADULTO-%02d", i);
+            estadoBoxes.put(boxId, BoxEstadoDTO.builder()
+                    .boxId(boxId)
+                    .tipo("URGENCIA_ADULTO")
+                    .nombreTipo("Box Urgencia Adulto")
+                    .ocupado(false)
+                    .build());
+        }
+
+        // 4. Boxes de Urgencia Infantil - 3 Unidades
+        for (int i = 1; i <= 3; i++) {
+            String boxId = String.format("BOX-INFANTIL-%02d", i);
+            estadoBoxes.put(boxId, BoxEstadoDTO.builder()
+                    .boxId(boxId)
+                    .tipo("URGENCIA_INFANTIL")
+                    .nombreTipo("Box Urgencia Infantil")
+                    .ocupado(false)
+                    .build());
+        }
+
+        // 5. Boxes de Procedimientos / Curaciones - 3 Unidades
+        for (int i = 1; i <= 3; i++) {
+            String boxId = String.format("BOX-PROC-%02d", i);
+            estadoBoxes.put(boxId, BoxEstadoDTO.builder()
+                    .boxId(boxId)
+                    .tipo("PROCEDIMIENTOS")
+                    .nombreTipo("Box de Procedimientos / Curaciones")
+                    .ocupado(false)
+                    .build());
+        }
+
+        // 6. Boxes de Consulta Rápida - 3 Unidades
+        for (int i = 1; i <= 3; i++) {
+            String boxId = String.format("BOX-RAPIDA-%02d", i);
+            estadoBoxes.put(boxId, BoxEstadoDTO.builder()
+                    .boxId(boxId)
+                    .tipo("CONSULTA_RAPIDA")
+                    .nombreTipo("Box Consulta Rápida")
+                    .ocupado(false)
+                    .build());
+        }
+
+        // 7. Boxes Generales - 3 Unidades
+        for (int i = 1; i <= 3; i++) {
+            String boxId = String.format("BOX-GEN-%02d", i);
             estadoBoxes.put(boxId, BoxEstadoDTO.builder()
                     .boxId(boxId)
                     .tipo("GENERAL")
+                    .nombreTipo("Box General")
                     .ocupado(false)
                     .build());
         }
@@ -140,6 +210,219 @@ public class HospitalMetricsAggregatorService {
         tiemposEsperaPorCategoria.put("C2", new CopyOnWriteArrayList<>(List.of(10.0)));
         tiemposEsperaPorCategoria.put("C3", new CopyOnWriteArrayList<>(List.of(35.0)));
         tiemposEsperaPorCategoria.put("C4", new CopyOnWriteArrayList<>(List.of(90.0)));
+    }
+
+    /**
+     * Extrae el boxId explícito desde las observaciones si fue asignado (ej: [BOX_ID:BOX-ADULTO-01]).
+     */
+    public String extraerBoxIdExplicit(String obs) {
+        if (obs == null || !obs.contains("[BOX_ID:")) return null;
+        int start = obs.indexOf("[BOX_ID:") + "[BOX_ID:".length();
+        int end = obs.indexOf("]", start);
+        if (end > start) {
+            return obs.substring(start, end).trim();
+        }
+        return null;
+    }
+
+    /**
+     * Mapea el tipo de box requerido según las observaciones de enfermería o categoría Manchester.
+     */
+    public String extraerTipoBoxDesdeObservaciones(String obs, String cat) {
+        if (obs != null) {
+            if (obs.contains("[BOX_PENDIENTE:")) {
+                int start = obs.indexOf("[BOX_PENDIENTE:") + "[BOX_PENDIENTE:".length();
+                int end = obs.indexOf("]", start);
+                if (end > start) {
+                    return obs.substring(start, end).trim();
+                }
+            }
+            String upper = obs.toUpperCase();
+            if (upper.contains("REANIMACIÓN") || upper.contains("REANIMACION") || upper.contains("SHOCK ROOM")) {
+                return "REANIMACION";
+            }
+            if (upper.contains("URGENCIA ADULTO")) {
+                return "URGENCIA_ADULTO";
+            }
+            if (upper.contains("URGENCIA INFANTIL")) {
+                return "URGENCIA_INFANTIL";
+            }
+            if (upper.contains("PROCEDIMIENTOS") || upper.contains("CURACIONES")) {
+                return "PROCEDIMIENTOS";
+            }
+            if (upper.contains("CONSULTA RÁPIDA") || upper.contains("CONSULTA RAPIDA")) {
+                return "CONSULTA_RAPIDA";
+            }
+            if (upper.contains("BOX GENERAL")) {
+                return "GENERAL";
+            }
+        }
+        if ("C1".equalsIgnoreCase(cat)) return "REANIMACION";
+        if ("C2".equalsIgnoreCase(cat) || "C3".equalsIgnoreCase(cat)) return "URGENCIA_ADULTO";
+        if ("C4".equalsIgnoreCase(cat) || "C5".equalsIgnoreCase(cat)) return "CONSULTA_RAPIDA";
+        return "GENERAL";
+    }
+
+    /**
+     * Busca un box HABILITADO (no ocupado) para el tipo de box requerido o el boxId preferido.
+     * Retorna null si todos los boxes de ese tipo están ocupados actualmente.
+     */
+    public synchronized String buscarBoxHabilitadoParaAsignacion(String boxIdPreferido, String tipoRequerido) {
+        sincronizarConTriageReal();
+
+        if (boxIdPreferido != null && !boxIdPreferido.isBlank() && estadoBoxes.containsKey(boxIdPreferido.trim())) {
+            BoxEstadoDTO pref = estadoBoxes.get(boxIdPreferido.trim());
+            if (!pref.isOcupado() && !"TRIAGE_ENFERMERIA".equals(pref.getTipo())) {
+                return pref.getBoxId();
+            }
+        }
+
+        if (tipoRequerido != null && !tipoRequerido.isBlank()) {
+            for (BoxEstadoDTO b : estadoBoxes.values()) {
+                if (!b.isOcupado() && tipoRequerido.equalsIgnoreCase(b.getTipo())) {
+                    return b.getBoxId();
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Ocupa un Box de Evaluación de Enfermería (BOX-TRIAGE-01 o BOX-TRIAGE-02) cuando la enfermera
+     * abre el modal de categorización para evaluar a un paciente de la Sala de Espera.
+     */
+    public synchronized String ocuparBoxTriageEnfermeria(String rut, String nombre, String enfermera) {
+        String key = (rut != null && !rut.isBlank()) ? rut.trim().toUpperCase() : (nombre != null ? nombre.trim().toUpperCase() : "PACIENTE");
+
+        // Verificar si ya tenía un box de triage asignado
+        for (Map.Entry<String, BoxEstadoDTO> entry : evaluacionesTriageActivas.entrySet()) {
+            BoxEstadoDTO existente = entry.getValue();
+            if ((rut != null && rut.equalsIgnoreCase(existente.getRutPaciente()))
+                    || (nombre != null && nombre.equalsIgnoreCase(existente.getNombrePaciente()))) {
+                sincronizarConTriageReal();
+                difundirMetricasConsolidadas();
+                return existente.getBoxId();
+            }
+        }
+
+        String boxElegido = "BOX-TRIAGE-01";
+        if (evaluacionesTriageActivas.containsKey("BOX-TRIAGE-01") && !evaluacionesTriageActivas.containsKey("BOX-TRIAGE-02")) {
+            boxElegido = "BOX-TRIAGE-02";
+        }
+
+        String nombreEnfermeraReal = resolverNombreEnfermeraReal(enfermera);
+
+        BoxEstadoDTO dto = BoxEstadoDTO.builder()
+                .boxId(boxElegido)
+                .tipo("TRIAGE_ENFERMERIA")
+                .nombreTipo("Box Evaluación Enfermería")
+                .ocupado(true)
+                .nombrePaciente(nombre != null ? nombre : "Paciente en Triage")
+                .rutPaciente(rut != null ? rut : key)
+                .categoriaTriage("TRIAGE")
+                .medicoAsignado(nombreEnfermeraReal)
+                .horaOcupacion(LocalDateTime.now())
+                .build();
+
+        evaluacionesTriageActivas.put(boxElegido, dto);
+        sincronizarConTriageReal();
+        difundirMetricasConsolidadas();
+        return boxElegido;
+    }
+
+    /**
+     * Libera el Box de Evaluación de Enfermería cuando la enfermera finaliza o cancela la evaluación.
+     */
+    public synchronized void liberarBoxTriageEnfermeria(String rut, String nombre) {
+        evaluacionesTriageActivas.entrySet().removeIf(entry -> {
+            BoxEstadoDTO b = entry.getValue();
+            boolean matchRut = rut != null && !rut.isBlank() && b.getRutPaciente() != null && rut.trim().equalsIgnoreCase(b.getRutPaciente().trim());
+            boolean matchNombre = nombre != null && !nombre.isBlank() && b.getNombrePaciente() != null && nombre.trim().equalsIgnoreCase(b.getNombrePaciente().trim());
+            return matchRut || matchNombre;
+        });
+        sincronizarConTriageReal();
+        difundirMetricasConsolidadas();
+    }
+
+    /**
+     * Resuelve el nombre real de una enfermera o profesional registrado para BOX-TRIAGE.
+     */
+    public String resolverNombreEnfermeraReal(String candidato) {
+        if (candidato != null && !candidato.isBlank()
+                && !candidato.toLowerCase().contains("turno")
+                && !candidato.equalsIgnoreCase("Enfermería Triage")) {
+            return candidato.trim();
+        }
+        try {
+            List<Usuario> todos = usuarioRepository.findAll();
+            for (Usuario u : todos) {
+                if (!Boolean.TRUE.equals(u.getEstado()) || u.getRoles() == null) continue;
+                boolean esEnf = u.getRoles().stream()
+                        .anyMatch(r -> r.getNombreRol() != null && r.getNombreRol().toUpperCase().contains("ENFERM"));
+                if (esEnf && u.getNombre() != null && !u.getNombre().isBlank()) {
+                    return u.getNombre().trim();
+                }
+            }
+            for (Usuario u : todos) {
+                if (!Boolean.TRUE.equals(u.getEstado()) || u.getRoles() == null) continue;
+                boolean esMed = u.getRoles().stream()
+                        .anyMatch(r -> r.getNombreRol() != null && r.getNombreRol().toUpperCase().contains("MEDIC"));
+                if (esMed && u.getNombre() != null && !u.getNombre().isBlank()) {
+                    return u.getNombre().trim();
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return "Enf. Clínica RedNorte";
+    }
+
+    /**
+     * Resuelve el nombre real del médico/a o enfermero/a para mostrar en la tarjeta del Box en el Monitor en Vivo,
+     * SIN sobrescribir medicoTratante en la base de datos cuando el paciente está "Sin preferencia de médico"
+     * (para que siga apareciendo en el dashboard de todos los médicos).
+     */
+    public String resolverNombreProfesionalReal(ListaEspera l, String obs) {
+        String actual = l != null ? l.getMedicoTratante() : null;
+        if (actual != null && !actual.isBlank()
+                && !actual.toLowerCase().contains("turno")
+                && !actual.toLowerCase().contains("sin asignar")
+                && !actual.toLowerCase().contains("sin preferencia")) {
+            return actual.trim();
+        }
+
+        if (obs != null && obs.contains("[ENFERMERA:")) {
+            int s = obs.indexOf("[ENFERMERA:") + "[ENFERMERA:".length();
+            int e = obs.indexOf("]", s);
+            if (e > s) {
+                String enf = obs.substring(s, e).trim();
+                if (!enf.isBlank()) {
+                    return enf.toLowerCase().startsWith("enf") ? enf : "Enf. " + enf;
+                }
+            }
+        }
+
+        String enfReal = resolverNombreEnfermeraReal(null);
+        return enfReal.toLowerCase().startsWith("enf") ? enfReal : "Enf. " + enfReal;
+    }
+
+    /**
+     * Limpia asignaciones automáticas previas de "Dr. Juan Pérez" en pacientes activos que fueron ingresados sin preferencia,
+     * para que vuelvan a estar visibles en el dashboard de todos los médicos.
+     */
+    private void limpiarAsignacionesAutomaticasDrJuanPerez() {
+        try {
+            List<ListaEspera> activos = listaEsperaRepository.findActivosOrdenadosPorPrioridad();
+            for (ListaEspera l : activos) {
+                if (l.getMedicoTratante() != null && l.getMedicoTratante().contains("Juan Pérez")) {
+                    String obs = l.getObservaciones() != null ? l.getObservaciones() : "";
+                    if (!obs.contains("Traspaso de caso")) {
+                        l.setMedicoTratante(null);
+                        listaEsperaRepository.save(l);
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     /**
@@ -164,7 +447,7 @@ public class HospitalMetricsAggregatorService {
     }
 
     /**
-     * Sincroniza el estado de ocupación de los 20 boxes (incluyendo BOX-REAN-01 y BOX-REAN-02)
+     * Sincroniza el estado de ocupación de los 20 boxes (incluyendo BOX-TRIAGE, BOX-REAN y especialidades)
      * y los contadores de espera exclusivamente con los pacientes reales activos en ListaEspera.
      * Si un paciente ya fue dado de alta (ATENDIDO) o no está EN_ATENCION, su box se libera de inmediato.
      */
@@ -172,9 +455,33 @@ public class HospitalMetricsAggregatorService {
         try {
             List<ListaEspera> activos = listaEsperaRepository.findActivosOrdenadosPorPrioridad();
 
-            // Limpiar todos los boxes antes de proyectar los pacientes realmente EN_ATENCION
+            // Limpiar todos los boxes antes de proyectar el estado real
             for (BoxEstadoDTO b : estadoBoxes.values()) {
                 limpiarBox(b);
+            }
+
+            // 1. Proyectar pacientes que están actualmente siendo evaluados en BOX-TRIAGE-01 / BOX-TRIAGE-02
+            Set<String> rutsPendientes = new HashSet<>();
+            for (ListaEspera l : activos) {
+                if ("PENDIENTE".equalsIgnoreCase(l.getEstado()) && l.getPaciente() != null && l.getPaciente().getUsuario() != null && l.getPaciente().getUsuario().getRut() != null) {
+                    rutsPendientes.add(l.getPaciente().getUsuario().getRut().trim().toUpperCase());
+                }
+            }
+            evaluacionesTriageActivas.entrySet().removeIf(e -> {
+                String r = e.getValue().getRutPaciente();
+                return r != null && !rutsPendientes.contains(r.trim().toUpperCase());
+            });
+            for (Map.Entry<String, BoxEstadoDTO> entry : evaluacionesTriageActivas.entrySet()) {
+                BoxEstadoDTO targetBox = estadoBoxes.get(entry.getKey());
+                BoxEstadoDTO source = entry.getValue();
+                if (targetBox != null) {
+                    targetBox.setOcupado(true);
+                    targetBox.setNombrePaciente(source.getNombrePaciente());
+                    targetBox.setRutPaciente(source.getRutPaciente());
+                    targetBox.setCategoriaTriage("TRIAGE");
+                    targetBox.setMedicoAsignado(source.getMedicoAsignado());
+                    targetBox.setHoraOcupacion(source.getHoraOcupacion());
+                }
             }
 
             int c1 = 0, c2 = 0, c3 = 0, c4 = 0;
@@ -188,22 +495,24 @@ public class HospitalMetricsAggregatorService {
                 String cat;
                 if (obs.contains("C1")) cat = "C1";
                 else if ("ALTA".equalsIgnoreCase(l.getNivelUrgencia()) || obs.contains("C2")) cat = "C2";
-                else if ("BAJA".equalsIgnoreCase(l.getNivelUrgencia()) || obs.contains("C4")) cat = "C4";
+                else if ("BAJA".equalsIgnoreCase(l.getNivelUrgencia()) || obs.contains("C4") || obs.contains("C5")) cat = "C4";
                 else cat = "C3";
 
                 if ("EN_ATENCION".equalsIgnoreCase(l.getEstado())) {
-                    String boxPreferido = "C1".equals(cat)
-                            ? "BOX-REAN-01"
-                            : String.format("BOX-%02d", (l.getIdListaEspera() % 18) + 1);
+                    String boxExplicit = extraerBoxIdExplicit(obs);
+                    String tipoRequerido = extraerTipoBoxDesdeObservaciones(obs, cat);
+                    String profesionalReal = resolverNombreProfesionalReal(l, obs);
                     asignarBoxEnMemoria(
-                            boxPreferido,
+                            boxExplicit,
+                            tipoRequerido,
                             nombre,
                             rut,
                             cat,
-                            l.getMedicoTratante() != null && !l.getMedicoTratante().isBlank() ? l.getMedicoTratante() : "Médico de Turno",
+                            profesionalReal,
                             l.getFechaAtencion() != null ? l.getFechaAtencion() : LocalDateTime.now()
                     );
                 } else {
+                    // Si está en BOX-TRIAGE evaluándose con la enfermera, no duplicarlo como libre en sala, pero mantener métrica
                     if ("C1".equals(cat)) c1++;
                     else if ("C2".equals(cat)) c2++;
                     else if ("C4".equals(cat)) c4++;
@@ -278,35 +587,39 @@ public class HospitalMetricsAggregatorService {
         sincronizarConTriageReal();
     }
 
-    private void asignarBoxEnMemoria(String boxIdPreferido, String nombrePaciente, String rut, String categoria, String medico, LocalDateTime horaOcupacion) {
+    private void asignarBoxEnMemoria(String boxIdPreferido, String tipoRequerido, String nombrePaciente, String rut, String categoria, String medico, LocalDateTime horaOcupacion) {
         // Si el paciente ya estaba en algún otro box, liberarlo primero para evitar duplicados
         liberarBoxPorPaciente(nombrePaciente, rut);
 
         BoxEstadoDTO box = null;
-        boolean requiereRean = "C1".equalsIgnoreCase(categoria);
+        String tipoObjetivo = (tipoRequerido != null && !tipoRequerido.isBlank())
+                ? tipoRequerido
+                : ("C1".equalsIgnoreCase(categoria) ? "REANIMACION" : "GENERAL");
 
+        // 1. Si tiene un box específico asignado y está libre
         if (boxIdPreferido != null && estadoBoxes.containsKey(boxIdPreferido)) {
             BoxEstadoDTO preferido = estadoBoxes.get(boxIdPreferido);
-            if (!preferido.isOcupado() && (!requiereRean || "REANIMACION".equals(preferido.getTipo()))) {
+            if (!preferido.isOcupado() && !"TRIAGE_ENFERMERIA".equals(preferido.getTipo())) {
                 box = preferido;
             }
         }
 
+        // 2. Buscar primer box libre del tipo requerido (ej. REANIMACION, URGENCIA_ADULTO, PROCEDIMIENTOS, etc.)
         if (box == null) {
-            // Buscar primer box disponible del tipo adecuado (REANIMACION para C1, GENERAL para C2-C4)
             for (BoxEstadoDTO candidato : estadoBoxes.values()) {
-                if (!candidato.isOcupado() && (requiereRean ? "REANIMACION".equals(candidato.getTipo()) : "GENERAL".equals(candidato.getTipo()))) {
+                if (!candidato.isOcupado() && tipoObjetivo.equalsIgnoreCase(candidato.getTipo())) {
                     box = candidato;
                     break;
                 }
             }
-            // Si aún no hay del tipo específico, buscar cualquier box libre
-            if (box == null) {
-                for (BoxEstadoDTO candidato : estadoBoxes.values()) {
-                    if (!candidato.isOcupado()) {
-                        box = candidato;
-                        break;
-                    }
+        }
+
+        // 3. Fallback si ya estaba EN_ATENCION y todos los de su subtipo estaban llenos: buscar en GENERAL o cualquier box clínico libre (excepto TRIAGE_ENFERMERIA)
+        if (box == null) {
+            for (BoxEstadoDTO candidato : estadoBoxes.values()) {
+                if (!candidato.isOcupado() && !"TRIAGE_ENFERMERIA".equals(candidato.getTipo())) {
+                    box = candidato;
+                    break;
                 }
             }
         }
@@ -338,6 +651,11 @@ public class HospitalMetricsAggregatorService {
     }
 
     public synchronized void liberarBoxEnMemoria(String boxId, String nombrePaciente, String rut) {
+        if (boxId != null) {
+            evaluacionesTriageActivas.remove(boxId);
+        }
+        liberarBoxTriageEnfermeria(rut, nombrePaciente);
+
         // 1. Buscar primero por RUT o Nombre en TODOS los 20 boxes (incluyendo BOX-REAN-01 y BOX-REAN-02)
         if (liberarBoxPorPaciente(nombrePaciente, rut)) {
             return;

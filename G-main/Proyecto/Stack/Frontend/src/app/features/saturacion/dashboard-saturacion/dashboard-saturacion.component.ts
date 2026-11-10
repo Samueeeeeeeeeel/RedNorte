@@ -161,6 +161,31 @@ export class DashboardSaturacionComponent implements OnInit, OnDestroy {
     return `${diffMin} min en box`;
   }
 
+  obtenerIconoTipoBox(tipo?: string): string {
+    switch ((tipo || '').toUpperCase()) {
+      case 'TRIAGE_ENFERMERIA': return '💉';
+      case 'REANIMACION': return '🚨';
+      case 'URGENCIA_ADULTO': return '🩺';
+      case 'URGENCIA_INFANTIL': return '👶';
+      case 'PROCEDIMIENTOS': return '🩹';
+      case 'CONSULTA_RAPIDA': return '📋';
+      default: return '🏢';
+    }
+  }
+
+  obtenerEtiquetaTipoBox(box: any): string {
+    if (box?.nombreTipo) return box.nombreTipo;
+    switch ((box?.tipo || '').toUpperCase()) {
+      case 'TRIAGE_ENFERMERIA': return 'Box Evaluación Enfermería';
+      case 'REANIMACION': return 'Box de Reanimación (Shock Room)';
+      case 'URGENCIA_ADULTO': return 'Box Urgencia Adulto';
+      case 'URGENCIA_INFANTIL': return 'Box Urgencia Infantil';
+      case 'PROCEDIMIENTOS': return 'Box de Procedimientos / Curaciones';
+      case 'CONSULTA_RAPIDA': return 'Box Consulta Rápida';
+      default: return 'Box General';
+    }
+  }
+
   get estadoSemaforoClase(): string {
     const ind = this.metricas?.indiceSaturacion || 'NORMAL_VERDE';
     if (ind.includes('ROJO')) return 'critico';
