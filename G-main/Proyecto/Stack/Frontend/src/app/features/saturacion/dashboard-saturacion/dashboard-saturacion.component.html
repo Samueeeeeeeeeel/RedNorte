@@ -3,13 +3,33 @@
   <div class="sat-top-bar">
     <div class="sat-title-group">
       <div class="live-badges">
-        <span class="badge-stream">📡 STREAMING PROJECTION ENGINE · CERO POLLING SQL</span>
+        <span class="badge-stream">
+          <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="badge-svg">
+            <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"></path>
+            <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"></path>
+            <circle cx="12" cy="12" r="2"></circle>
+            <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"></path>
+            <path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"></path>
+          </svg>
+          STREAMING PROJECTION ENGINE · CERO POLLING SQL
+        </span>
         <span class="badge-ws" [class.online]="wsConectado">
           <span class="pulse-dot"></span>
           {{ wsConectado ? 'LIVE STOMP: /topic/metricas-urgencia' : 'Sincronizando stream...' }}
         </span>
       </div>
-      <h2>📊 Monitor Operativo en Vivo de Capacidad, Boxes y Saturación de Urgencias</h2>
+
+      <h2>
+        <span class="title-icon-badge">
+          <svg viewBox="0 0 24 24" width="17" height="17" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+        </span>
+        Monitor Operativo en Vivo de Capacidad, Boxes y Saturación de Urgencias
+      </h2>
+
       <p>Proyección en memoria alimentada por <code>rednorte.eventos.hospitalarios</code> con ventanas deslizantes (30m / 60m) y reconstrucción por offset.</p>
     </div>
 
@@ -17,16 +37,40 @@
       <div class="tv-telemetry-hud">
         <div class="hud-clock">
           <span class="clock-label">HORA OFICIAL URGENCIAS</span>
-          <strong class="clock-time">🕒 {{ horaActualStr }}</strong>
+          <strong class="clock-time">
+            <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            {{ horaActualStr }}
+          </strong>
         </div>
         <div class="hud-pulse">
           <span class="pulse-label">SINCRONIZACIÓN STREAM 5552</span>
-          <strong class="pulse-val">⚡ Pulso hace {{ segundosDesdeUltimoPulso }}s · Offset #{{ metricas?.totalEventosProcesadosStream ?? 0 }}</strong>
+          <strong class="pulse-val">
+            <svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="svg-zap">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+            Pulso hace {{ segundosDesdeUltimoPulso }}s · Offset #{{ metricas?.totalEventosProcesadosStream ?? 0 }}
+          </strong>
         </div>
       </div>
 
       <button type="button" class="btn-kiosk-tv" [class.active]="modoKiosk" (click)="toggleModoKioskTv()">
-        {{ modoKiosk ? '✕ Salir de Modo TV Urgencias (ESC)' : '🖥️ Modo Pantalla Completa TV' }}
+        @if (modoKiosk) {
+          <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+          <span>Salir de Modo TV Urgencias (ESC)</span>
+        } @else {
+          <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+          </svg>
+          <span>Modo Pantalla Completa TV</span>
+        }
       </button>
     </div>
   </div>
@@ -266,7 +310,14 @@
 
       <div class="sat-panel feed-panel">
         <div class="panel-head">
-          <h3>🌊 Flujo Continuo: <code>rednorte.eventos.hospitalarios</code></h3>
+          <h3 class="panel-head-title">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="panel-stream-icon">
+              <path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"></path>
+              <path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"></path>
+              <path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"></path>
+            </svg>
+            Flujo Continuo: <code>rednorte.eventos.hospitalarios</code>
+          </h3>
         </div>
         <div class="live-feed-list">
           @for (ev of metricas?.ultimosEventosStream || []; track ev.eventId) {
