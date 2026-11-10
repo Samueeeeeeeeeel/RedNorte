@@ -887,62 +887,126 @@
         </div>
 
         <!-- 5. Destino de Box & Derivación Médica -->
-        <div class="form-section-box mt-3">
+        <div class="form-section-box destino-box-section mt-3">
           <div class="section-header-flex">
-            <label class="form-section-title">
-              <span class="step-num">5</span> Destino de Box &amp; Derivación Médica:
-            </label>
-            <span class="section-hint">Sincronizado en vivo con el Monitor Operativo de 20 Boxes</span>
+            <div class="title-with-pill">
+              <label class="form-section-title mb-0">
+                <span class="step-num step-box">5</span> Destino de Box &amp; Derivación Médica:
+              </label>
+              <div class="live-monitor-badge">
+                <span class="live-pulse-dot"></span>
+                <span class="live-monitor-text">Sincronizado en vivo · Monitor de 20 Boxes</span>
+              </div>
+            </div>
+            <span class="section-hint">Selección táctica de box según condición y disponibilidad en tiempo real</span>
           </div>
 
-          <div class="two-cols-grid">
-            <div class="form-col">
-              <label class="form-sublabel">Tipo de Box Clínico Requerido:</label>
-              <select class="modal-input" [(ngModel)]="boxDestino" (change)="alCambiarTipoBoxDestino()">
-                <option value="Box de Reanimación (Shock Room)">🚨 Box de Reanimación (Shock Room) {{ obtenerResumenCuposPorDestino('Box de Reanimación (Shock Room)') }}</option>
-                <option value="Box Urgencia Adulto">🩺 Box Urgencia Adulto {{ obtenerResumenCuposPorDestino('Box Urgencia Adulto') }}</option>
-                <option value="Box Urgencia Infantil">👶 Box Urgencia Infantil {{ obtenerResumenCuposPorDestino('Box Urgencia Infantil') }}</option>
-                <option value="Box de Procedimientos / Curaciones">🩹 Box de Procedimientos / Curaciones {{ obtenerResumenCuposPorDestino('Box de Procedimientos / Curaciones') }}</option>
-                <option value="Box Consulta Rápida">📋 Box Consulta Rápida {{ obtenerResumenCuposPorDestino('Box Consulta Rápida') }}</option>
-                <option value="Box General">🏢 Box General {{ obtenerResumenCuposPorDestino('Box General') }}</option>
+          <!-- Selector Visual por Tarjetas de Tipo de Box -->
+          <div class="box-destinos-selector-grid">
+            @for (dest of destinosBoxDisponibles; track dest.nombre) {
+              @let cupos = obtenerInfoCupos(dest.nombre);
+              <button type="button" 
+                      class="box-dest-card"
+                      [class.selected]="boxDestino === dest.nombre"
+                      [class.sin-cupos]="cupos.totales > 0 && cupos.libres === 0"
+                      (click)="seleccionarDestinoBox(dest.nombre)">
+                <div class="dest-card-header">
+                  <span class="dest-icon">{{ dest.icono }}</span>
+                  <span class="cupos-pill" [class.disponible]="cupos.libres > 0" [class.sin-cupo]="cupos.totales > 0 && cupos.libres === 0">
+                    <span class="dot-indicator"></span>
+                    {{ cupos.totales > 0 ? (cupos.libres + '/' + cupos.totales + ' libres') : 'Consultando...' }}
+                  </span>
+                </div>
+                <strong class="dest-title">{{ dest.nombre }}</strong>
+                <span class="dest-sub">{{ dest.subtitulo }}</span>
+                @if (boxDestino === dest.nombre) {
+                  <span class="dest-check-badge">✓ Box Seleccionado</span>
+                }
+              </button>
+            }
+          </div>
+
+          <!-- Asignación de Unidad Específica Habilitada -->
+          <div class="box-assignment-panel mt-3">
+            <div class="assignment-header">
+              <div class="assignment-title-group">
+                <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.2" fill="none" class="unit-icon"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                <label class="form-sublabel">Unidad Específica Asignada (Solo Libres en Tiempo Real):</label>
+              </div>
+              @if (obtenerBoxesHabilitadosPorDestino(boxDestino).length > 0) {
+                <span class="badge-units-count">
+                  {{ obtenerBoxesHabilitadosPorDestino(boxDestino).length }} unidad(es) desocupada(s)
+                </span>
+              }
+            </div>
+
+            @if (obtenerBoxesHabilitadosPorDestino(boxDestino).length > 0) {
+              <!-- Chips Rápidos de Boxes Habilitados -->
+              <div class="boxes-units-chips">
+                @for (b of obtenerBoxesHabilitadosPorDestino(boxDestino); track b.boxId) {
+                  <button type="button" 
+                          class="btn-unit-chip"
+                          [class.active]="boxUnidadAsignada === b.boxId"
+                          (click)="seleccionarUnidadEspecifica(b.boxId)">
+                    <span class="chip-status-dot"></span>
+                    <strong class="chip-id">{{ b.boxId }}</strong>
+                    <span class="chip-label">Habilitado</span>
+                    @if (boxUnidadAsignada === b.boxId) {
+                      <span class="chip-check">✓</span>
+                    }
+                  </button>
+                }
+              </div>
+
+              <!-- Selector y Banner de Confirmación -->
+              <div class="unit-select-row">
+                <div class="select-col">
+                  <select class="modal-input unit-select-dropdown" [(ngModel)]="boxUnidadAsignada">
+                    @for (b of obtenerBoxesHabilitadosPorDestino(boxDestino); track b.boxId) {
+                      <option [value]="b.boxId">🟢 {{ b.boxId }} — {{ b.nombreTipo || boxDestino }} (Habilitado)</option>
+                    }
+                  </select>
+                </div>
+                <div class="assigned-unit-badge">
+                  <span class="check-circle">✓</span>
+                  <span>Derivación Inmediata: <strong>{{ boxUnidadAsignada }}</strong></span>
+                </div>
+              </div>
+            } @else {
+              <!-- Alerta Visual cuando no hay cupo inmediato -->
+              <div class="box-overflow-alert">
+                <div class="overflow-icon">⏳</div>
+                <div class="overflow-content">
+                  <strong class="overflow-title">Sin cupos inmediatos en {{ boxDestino }}</strong>
+                  <p class="overflow-desc">
+                    Todas las unidades de este tipo están ocupadas en el monitor hospitalario en vivo. 
+                    Al confirmar la categorización, el paciente liberará su box de evaluación actual (<strong>{{ boxTriageEnCurso || 'BOX-TRIAGE-01' }}</strong>) 
+                    y se derivará a la <strong>Sala de Espera Priorizada</strong> hasta que el sistema detecte un box liberado.
+                  </p>
+                </div>
+              </div>
+            }
+          </div>
+
+          <!-- Médico Tratante / Derivación Opcional -->
+          <div class="medico-derivacion-row mt-3">
+            <div class="medico-label-group">
+              <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+              <label class="form-sublabel">Médico Tratante de Turno (Opcional):</label>
+              <span class="optional-pill">Opcional</span>
+            </div>
+            <div class="medico-input-wrapper">
+              <span class="medico-icon-input">👨‍⚕️</span>
+              <select class="modal-input medico-select" [(ngModel)]="formaClasificar.medicoTratante">
+                <option value="">Cualquier médico de turno disponible en el box</option>
+                @for (medico of medicos; track medico.idUsuario) {
+                  @if (medico.estado) {
+                    <option [value]="medico.nombre">{{ medico.nombre }} — {{ medico.especialidad || 'Medicina General' }}</option>
+                  }
+                }
               </select>
             </div>
-
-            <div class="form-col">
-              <label class="form-sublabel">Unidad Específica Habilitada (Solo Libres):</label>
-              @if (obtenerBoxesHabilitadosPorDestino(boxDestino).length > 0) {
-                <select class="modal-input" [(ngModel)]="boxUnidadAsignada" style="border-color: #10b981; background: #ecfdf5; color: #065f46; font-weight: 700;">
-                  @for (b of obtenerBoxesHabilitadosPorDestino(boxDestino); track b.boxId) {
-                    <option [value]="b.boxId">🟢 {{ b.boxId }} — {{ b.nombreTipo || boxDestino }} (Habilitado)</option>
-                  }
-                </select>
-              } @else {
-                <select class="modal-input" [(ngModel)]="boxUnidadAsignada" disabled style="border-color: #f59e0b; background: #fffbeb; color: #b45309; font-weight: 700;">
-                  <option value="">⏳ Sin unidades habilitadas — Volverá a Sala de Espera</option>
-                </select>
-              }
-            </div>
-          </div>
-
-          @if (obtenerBoxesHabilitadosPorDestino(boxDestino).length === 0) {
-            <div style="margin-top: 0.65rem; padding: 0.65rem 0.9rem; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; color: #92400e; font-size: 0.82rem; display: flex; align-items: center; gap: 0.5rem;">
-              <span>⏳</span>
-              <span>
-                <strong>Sin cupo inmediato en {{ boxDestino }}:</strong> Todas las unidades de este tipo están ocupadas. Al confirmar la evaluación, el paciente liberará <strong>{{ boxTriageEnCurso || 'BOX-TRIAGE-01' }}</strong> y volverá a la <strong>Sala de Espera</strong> priorizada hasta que se desocupe un box de este tipo.
-              </span>
-            </div>
-          }
-
-          <div class="form-col mt-2" style="margin-top: 0.75rem;">
-            <label class="form-sublabel">Médico Tratante (Opcional):</label>
-            <select class="modal-input" [(ngModel)]="formaClasificar.medicoTratante">
-              <option value="">Cualquier médico de turno disponible</option>
-              @for (medico of medicos; track medico.idUsuario) {
-                @if (medico.estado) {
-                  <option [value]="medico.nombre">{{ medico.nombre }} — {{ medico.especialidad || 'Medicina General' }}</option>
-                }
-              }
-            </select>
+            <small class="medico-hint">Si no se selecciona un facultativo específico, la atención quedará asignada al médico responsable del box o al primer profesional disponible de la guardia.</small>
           </div>
         </div>
 

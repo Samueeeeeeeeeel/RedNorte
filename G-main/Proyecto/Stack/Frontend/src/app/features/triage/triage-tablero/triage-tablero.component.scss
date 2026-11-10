@@ -2068,6 +2068,450 @@ $slate-50: #f8fafc;
     font-size: 13.5px;
     font-weight: 800;
   }
+
+  // ── 5. Destino de Box & Derivación Médica Modernizado ────────
+  .destino-box-section {
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    border: 1.5px solid #ccfbf1;
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: 0 4px 15px rgba(0, 124, 137, 0.04);
+
+    .mb-0 {
+      margin-bottom: 0 !important;
+    }
+
+    .title-with-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+
+      .step-box {
+        background: linear-gradient(135deg, $teal-primary 0%, $teal-deep 100%);
+        color: white;
+      }
+
+      .live-monitor-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: #ecfdf5;
+        border: 1px solid #a7f3d0;
+        padding: 3px 9px;
+        border-radius: 9999px;
+
+        .live-pulse-dot {
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background: #10b981;
+          box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+          animation: pulse-green 1.8s infinite;
+        }
+
+        .live-monitor-text {
+          font-size: 11px;
+          font-weight: 700;
+          color: #065f46;
+          letter-spacing: 0.02em;
+        }
+      }
+    }
+
+    // Grid de Tarjetas de Tipo de Box
+    .box-destinos-selector-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+
+      @media (max-width: 640px) {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .box-dest-card {
+      background: white;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+
+      &:hover {
+        border-color: $teal-primary;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 124, 137, 0.1);
+      }
+
+      &.selected {
+        background: #f0fdfa;
+        border-color: $teal-primary;
+        border-width: 2px;
+        box-shadow: 0 0 0 3px rgba(0, 124, 137, 0.15), 0 4px 12px rgba(0, 124, 137, 0.1);
+
+        .dest-title {
+          color: $teal-deep;
+        }
+      }
+
+      &.sin-cupos:not(.selected) {
+        opacity: 0.78;
+        background: #fdfdfd;
+      }
+
+      .dest-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+
+        .dest-icon {
+          font-size: 18px;
+          line-height: 1;
+        }
+
+        .cupos-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          font-size: 10px;
+          font-weight: 700;
+          padding: 2px 7px;
+          border-radius: 9999px;
+
+          .dot-indicator {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+          }
+
+          &.disponible {
+            background: #dcfce7;
+            color: #15803d;
+            border: 1px solid #bbf7d0;
+
+            .dot-indicator {
+              background: #22c55e;
+            }
+          }
+
+          &.sin-cupo {
+            background: #fef3c7;
+            color: #b45309;
+            border: 1px solid #fde68a;
+
+            .dot-indicator {
+              background: #f59e0b;
+            }
+          }
+        }
+      }
+
+      .dest-title {
+        font-size: 12px;
+        font-weight: 800;
+        color: $slate-800;
+        margin-top: 2px;
+        line-height: 1.25;
+      }
+
+      .dest-sub {
+        font-size: 10.5px;
+        color: $slate-500;
+        line-height: 1.2;
+      }
+
+      .dest-check-badge {
+        margin-top: 4px;
+        font-size: 10px;
+        font-weight: 800;
+        color: $teal-primary;
+        background: #ccfbf1;
+        padding: 2px 6px;
+        border-radius: 4px;
+        align-self: flex-start;
+      }
+    }
+
+    // Panel de Asignación de Unidad
+    .box-assignment-panel {
+      background: white;
+      border: 1.5px solid #e0f2fe;
+      border-radius: 12px;
+      padding: 12px 14px;
+
+      .assignment-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+        flex-wrap: wrap;
+        gap: 8px;
+
+        .assignment-title-group {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          color: #0369a1;
+
+          .unit-icon {
+            color: #0284c7;
+          }
+
+          .form-sublabel {
+            margin: 0;
+            color: #0369a1;
+            font-size: 12px;
+            font-weight: 800;
+          }
+        }
+
+        .badge-units-count {
+          background: #e0f2fe;
+          color: #0369a1;
+          font-size: 10.5px;
+          font-weight: 800;
+          padding: 2px 8px;
+          border-radius: 9999px;
+        }
+      }
+
+      .boxes-units-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+
+        .btn-unit-chip {
+          background: #f8fafc;
+          border: 1.5px solid #cbd5e1;
+          border-radius: 10px;
+          padding: 6px 12px;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          transition: all 0.15s;
+
+          .chip-status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #10b981;
+          }
+
+          .chip-id {
+            font-size: 12px;
+            color: $slate-800;
+            font-weight: 800;
+          }
+
+          .chip-label {
+            font-size: 10px;
+            color: #10b981;
+            font-weight: 700;
+            text-transform: uppercase;
+          }
+
+          .chip-check {
+            font-weight: 900;
+            color: white;
+            background: #10b981;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+          }
+
+          &:hover {
+            border-color: #10b981;
+            background: #ecfdf5;
+          }
+
+          &.active {
+            border-color: #10b981;
+            background: #ecfdf5;
+            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+
+            .chip-id {
+              color: #065f46;
+            }
+          }
+        }
+      }
+
+      .unit-select-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+
+        .select-col {
+          flex: 1;
+          min-width: 220px;
+
+          .unit-select-dropdown {
+            border-color: #10b981;
+            background: #ecfdf5;
+            color: #065f46;
+            font-weight: 700;
+            height: 38px;
+            border-radius: 8px;
+          }
+        }
+
+        .assigned-unit-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          background: #d1fae5;
+          color: #065f46;
+          border: 1px solid #a7f3d0;
+          padding: 8px 14px;
+          border-radius: 8px;
+          font-size: 12px;
+
+          .check-circle {
+            background: #10b981;
+            color: white;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 900;
+          }
+
+          strong {
+            font-weight: 800;
+            color: #047857;
+          }
+        }
+      }
+
+      .box-overflow-alert {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        padding: 12px 14px;
+        background: #fffbeb;
+        border: 1.5px solid #fde68a;
+        border-radius: 10px;
+        color: #92400e;
+
+        .overflow-icon {
+          font-size: 20px;
+          line-height: 1;
+        }
+
+        .overflow-content {
+          flex: 1;
+
+          .overflow-title {
+            font-size: 12.5px;
+            font-weight: 800;
+            color: #92400e;
+            display: block;
+            margin-bottom: 3px;
+          }
+
+          .overflow-desc {
+            font-size: 11.5px;
+            color: #b45309;
+            margin: 0;
+            line-height: 1.4;
+          }
+        }
+      }
+    }
+
+    // Fila Médico Derivación
+    .medico-derivacion-row {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px 14px;
+
+      .medico-label-group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: $teal-deep;
+        margin-bottom: 6px;
+
+        .form-sublabel {
+          margin: 0;
+          font-size: 12px;
+          font-weight: 800;
+          color: $teal-deep;
+        }
+
+        .optional-pill {
+          background: #f1f5f9;
+          color: $slate-500;
+          font-size: 10px;
+          font-weight: 700;
+          padding: 1px 6px;
+          border-radius: 4px;
+        }
+      }
+
+      .medico-input-wrapper {
+        position: relative;
+        display: flex;
+        align-items: center;
+
+        .medico-icon-input {
+          position: absolute;
+          left: 10px;
+          font-size: 14px;
+          pointer-events: none;
+        }
+
+        .medico-select {
+          padding-left: 32px;
+          height: 38px;
+          border-radius: 8px;
+          font-size: 12.5px;
+        }
+      }
+
+      .medico-hint {
+        display: block;
+        font-size: 10.5px;
+        color: $slate-500;
+        margin-top: 5px;
+      }
+    }
+  }
+}
+
+@keyframes pulse-green {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+  }
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+  }
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
 }
 
 @keyframes pulse-soft {

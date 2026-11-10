@@ -635,6 +635,15 @@ export class TriageTableroComponent implements OnInit, OnChanges, OnDestroy {
     { codigo: 'LAB-GLIC', nombre: 'Glicemia Venosa de Urgencia', subtitulo: 'Metabólico · Cetoacidosis / Descompensación Diabética' }
   ];
 
+  destinosBoxDisponibles = [
+    { nombre: 'Box de Reanimación (Shock Room)', icono: '🚨', subtitulo: 'Soporte Vital Crítico', codigo: 'REANIMACION' },
+    { nombre: 'Box Urgencia Adulto', icono: '🩺', subtitulo: 'Atención Adultos', codigo: 'URGENCIA_ADULTO' },
+    { nombre: 'Box Urgencia Infantil', icono: '👶', subtitulo: 'Pediatría de Urgencia', codigo: 'URGENCIA_INFANTIL' },
+    { nombre: 'Box de Procedimientos / Curaciones', icono: '🩹', subtitulo: 'Curaciones y Suturas', codigo: 'PROCEDIMIENTOS' },
+    { nombre: 'Box Consulta Rápida', icono: '📋', subtitulo: 'Fast-Track / C4-C5', codigo: 'CONSULTA_RAPIDA' },
+    { nombre: 'Box General', icono: '🏢', subtitulo: 'Atención General', codigo: 'GENERAL' }
+  ];
+
   formaClasificar = {
     nivelUrgencia: 'MEDIA',
     medicoTratante: '',
@@ -774,6 +783,26 @@ export class TriageTableroComponent implements OnInit, OnChanges, OnDestroy {
     return libres > 0
       ? `(${libres}/${todos.length} habilitados)`
       : `(0/${todos.length} habilitados — En espera)`;
+  }
+
+  obtenerInfoCupos(nombreDestino: string): { libres: number; totales: number; disponible: boolean } {
+    const tipo = this.mapearNombreATipoBox(nombreDestino);
+    const todos = (this.estadoBoxesEnVivo || []).filter(b => b.tipo === tipo);
+    const libres = todos.filter(b => !b.ocupado).length;
+    return {
+      libres,
+      totales: todos.length,
+      disponible: libres > 0
+    };
+  }
+
+  seleccionarDestinoBox(nombre: string): void {
+    this.boxDestino = nombre;
+    this.alCambiarTipoBoxDestino();
+  }
+
+  seleccionarUnidadEspecifica(boxId: string): void {
+    this.boxUnidadAsignada = boxId;
   }
 
   alCambiarTipoBoxDestino(preservarSeleccionSiSigueLibre: boolean = false) {
