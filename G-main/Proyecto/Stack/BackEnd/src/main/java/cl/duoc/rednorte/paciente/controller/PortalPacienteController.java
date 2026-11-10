@@ -17,6 +17,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -50,6 +51,9 @@ public class PortalPacienteController {
             String rut = resolverRutPaciente(authentication, rutParam);
             List<ListaEsperaResponseDTO> atenciones = triageService.listarPorRutPaciente(rut);
             return ResponseEntity.ok(atenciones);
+        } catch (AccessDeniedException ade) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("error", ade.getMessage()));
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(Map.of("error", e.getMessage() != null ? e.getMessage() : "Error al obtener atenciones"));
@@ -66,6 +70,9 @@ public class PortalPacienteController {
             String rut = resolverRutPaciente(authentication, rutParam);
             PacienteResponseDTO perfil = pacienteService.buscarPorRut(rut);
             return ResponseEntity.ok(perfil);
+        } catch (AccessDeniedException ade) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("error", ade.getMessage()));
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(Map.of("error", e.getMessage() != null ? e.getMessage() : "Perfil no encontrado"));
@@ -75,25 +82,43 @@ public class PortalPacienteController {
     // ── 3. Descarga Oficial de Epicrisis / Receta Digital (PDF) ──
     @GetMapping("/mis-documentos/{idListaEspera}/pdf")
     @PreAuthorize("hasAnyAuthority('ROLE_PACIENTE', 'ROLE_ADMIN', 'ADMIN', 'PACIENTE', 'Paciente', 'ROLE_MEDICO', 'ROLE_ENFERMERA')")
-    public ResponseEntity<byte[]> descargarDocumentoPdf(
+    public ResponseEntity<?> descargarDocumentoPdf(
             @PathVariable Long idListaEspera,
             @RequestParam(required = false) String rutParam,
             Authentication authentication) {
 
         ListaEspera atencion = listaEsperaRepository.findById(idListaEspera)
-                .orElseThrow(() -> new RuntimeException("Registro de atención médica no encontrado con ID: " + idListaEspera));
+                .orElse(null);
 
-        String rutAuth = resolverRutPaciente(authentication, rutParam);
+        if (atencion == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("error", "Registro de atención médica no encontrado con ID: " + idListaEspera));
+        }
+
+        String rutAuth;
+        try {
+            rutAuth = resolverRutPaciente(authentication, rutParam);
+        } catch (AccessDeniedException ade) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("error", ade.getMessage()));
+        }
+
         String rutAtencion = (atencion.getPaciente() != null && atencion.getPaciente().getUsuario() != null)
                 ? atencion.getPaciente().getUsuario().getRut()
                 : "";
 
-        // Control de aislamiento de seguridad IDOR (a menos que sea administrador)
-        boolean esAdmin = authentication != null && authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().contains("ADMIN"));
+        // Control de aislamiento de seguridad IDOR (solo administradores/médicos/enfermeras pueden acceder a atenciones ajenas)
+        boolean esStaff = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> {
+                    String auth = a.getAuthority().toUpperCase();
+                    return auth.contains("ADMIN") || auth.contains("MEDICO") || auth.contains("ENFERMERA");
+                });
 
-        if (!esAdmin && !rutAuth.equalsIgnoreCase(rutAtencion)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        if (!esStaff && !rutAuth.equalsIgnoreCase(rutAtencion)) {
+            log.warn("🚨 [SEGURIDAD - IDOR PREVENIDO] Paciente '{}' intentó descargar documento clínico ID {} perteneciente a '{}'",
+                    rutAuth, idListaEspera, rutAtencion);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("error", "Acceso denegado: El documento clínico no pertenece a su historial."));
         }
 
         byte[] pdfBytes;
@@ -128,33 +153,56 @@ public class PortalPacienteController {
                 .body(pdfBytes);
     }
 
-    // Resuelve el RUT a partir del JWT autenticado o parámetro fallback
+    // Resuelve el RUT a partir del JWT autenticado, garantizando que un paciente ordinario
+    // no pueda consultar los datos de otros pacientes mediante manipulación de parámetros (BOLA / IDOR).
     private String resolverRutPaciente(Authentication authentication, String rutParam) {
-        if (rutParam != null && !rutParam.isBlank()) {
-            return rutParam.trim();
-        }
         if (authentication == null || authentication.getName() == null) {
-            throw new RuntimeException("Usuario no autenticado");
+            throw new AccessDeniedException("Usuario no autenticado");
         }
         String principal = authentication.getName().trim();
 
-        // Si el principal ya es un RUT o formato de RUT
+        // 1. Obtener el RUT propio asociado al usuario autenticado
+        String rutAutenticado;
         if (principal.contains("-")) {
-            return principal;
+            rutAutenticado = principal;
+        } else {
+            Optional<Usuario> userOpt = usuarioRepository.findByEmail(principal);
+            if (userOpt.isPresent()) {
+                rutAutenticado = userOpt.get().getRut();
+            } else {
+                Optional<Usuario> userRutOpt = usuarioRepository.findByRut(principal);
+                rutAutenticado = userRutOpt.map(Usuario::getRut).orElse(principal);
+            }
         }
 
-        // Si el principal es un email, buscar su usuario correspondiente
-        Optional<Usuario> userOpt = usuarioRepository.findByEmail(principal);
-        if (userOpt.isPresent()) {
-            return userOpt.get().getRut();
+        // 2. Si no se especificó rutParam, retornar siempre el propio
+        if (rutParam == null || rutParam.isBlank()) {
+            return rutAutenticado;
         }
 
-        // Si es username directo
-        Optional<Usuario> userRutOpt = usuarioRepository.findByRut(principal);
-        if (userRutOpt.isPresent()) {
-            return userRutOpt.get().getRut();
+        String rutParamLimpio = rutParam.trim();
+
+        // Si el rutParam coincide con el suyo, es válido
+        if (rutParamLimpio.equalsIgnoreCase(rutAutenticado)) {
+            return rutAutenticado;
         }
 
-        return principal;
+        // 3. Si se solicita un rutParam distinto, solo se permite a roles clínicos o administrativos
+        boolean esPersonalAutorizado = authentication.getAuthorities().stream()
+                .anyMatch(a -> {
+                    String auth = a.getAuthority().toUpperCase();
+                    return auth.contains("ADMIN") || auth.contains("MEDICO") || auth.contains("ENFERMERA");
+                });
+
+        if (esPersonalAutorizado) {
+            log.info("ℹ️ [AUDITORÍA CLÍNICA] Personal autorizado '{}' consultando perspectiva de paciente '{}'",
+                    principal, rutParamLimpio);
+            return rutParamLimpio;
+        }
+
+        // 4. Intento no autorizado de acceso a datos de terceros (BOLA/IDOR)
+        log.warn("🚨 [ALERTA DE SEGURIDAD - BOLA/IDOR BLOQUEADO] Usuario '{}' (RUT: '{}') intentó acceder a datos del paciente '{}'",
+                principal, rutAutenticado, rutParamLimpio);
+        throw new AccessDeniedException("Acceso denegado: No cuenta con autorización para consultar datos de otros pacientes.");
     }
 }

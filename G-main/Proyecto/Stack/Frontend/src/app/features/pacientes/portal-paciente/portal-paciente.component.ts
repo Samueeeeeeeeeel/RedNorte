@@ -25,8 +25,8 @@ export class PortalPacienteComponent implements OnInit, OnChanges {
   filtroUrgencia: string = 'TODAS'; // 'TODAS' | 'ALTA' | 'MEDIA' | 'BAJA'
   filtroMedico: string = 'TODOS';
 
-  // Rut seleccionado para demostración
-  rutPacienteDemo: string = '18999888-7';
+  // Rut seleccionado para auditoría clínica / demo
+  rutPacienteDemo: string = '';
   listaPacientesDemo: any[] = [];
 
   constructor(
@@ -37,37 +37,45 @@ export class PortalPacienteComponent implements OnInit, OnChanges {
 
   ngOnInit(): void {
     this.resolverRutInicial();
-    this.cargarListaDemostracion();
+    if (this.rolActual !== 'Paciente') {
+      this.cargarListaDemostracion();
+    }
     this.cargarDatosPortal();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['rolActual']) {
       this.resolverRutInicial();
+      if (this.rolActual !== 'Paciente') {
+        this.cargarListaDemostracion();
+      } else {
+        this.listaPacientesDemo = [];
+      }
       this.cargarDatosPortal();
     }
   }
 
   resolverRutInicial(): void {
-    const email = localStorage.getItem('usuario_email') || '';
-    if (email.includes('camilo.nunez')) {
-      this.rutPacienteDemo = '18999888-7';
-    } else if (email.includes('artemions')) {
-      this.rutPacienteDemo = '17666555-4';
+    const rutGuardado = localStorage.getItem('usuario_rut');
+    if (rutGuardado && rutGuardado.includes('-')) {
+      this.rutPacienteDemo = rutGuardado;
     } else {
-      const rutGuardado = localStorage.getItem('usuario_rut');
-      if (rutGuardado && rutGuardado.includes('-')) {
-        this.rutPacienteDemo = rutGuardado;
-      }
+      this.rutPacienteDemo = '';
     }
   }
 
   cargarListaDemostracion(): void {
+    if (this.rolActual === 'Paciente') {
+      this.listaPacientesDemo = [];
+      return;
+    }
+
     this.pacienteService.listarPacientes().subscribe({
       next: (data) => {
         this.listaPacientesDemo = Array.isArray(data) ? data : [];
         if (this.listaPacientesDemo.length > 0 && !this.rutPacienteDemo) {
           this.rutPacienteDemo = this.listaPacientesDemo[0].rut;
+          this.cargarDatosPortal();
         }
         this.cdr.markForCheck();
       },
@@ -80,12 +88,16 @@ export class PortalPacienteComponent implements OnInit, OnChanges {
     this.mensajeError = '';
     this.cdr.markForCheck();
 
-    const rutAUsar = this.rutPacienteDemo;
+    // Si es Paciente, rutAUsar debe ser undefined para que el backend resuelva estrictamente desde el JWT autenticado
+    const rutAUsar = this.rolActual === 'Paciente' ? undefined : (this.rutPacienteDemo || undefined);
 
     // Cargar perfil
     this.portalPacienteService.obtenerMiPerfil(rutAUsar).subscribe({
       next: (data) => {
         this.perfil = data;
+        if (this.rolActual === 'Paciente' && data?.rut) {
+          this.rutPacienteDemo = data.rut;
+        }
         this.cdr.markForCheck();
       },
       error: (err) => {
@@ -109,7 +121,9 @@ export class PortalPacienteComponent implements OnInit, OnChanges {
   }
 
   cambiarPacienteDemo(): void {
-    this.cargarDatosPortal();
+    if (this.rolActual !== 'Paciente') {
+      this.cargarDatosPortal();
+    }
   }
 
   // ── Filtros y Búsqueda Avanzada ────────────────────────────────
@@ -187,13 +201,16 @@ export class PortalPacienteComponent implements OnInit, OnChanges {
     this.descargandoPdfId = idListaEspera;
     this.cdr.markForCheck();
 
-    this.portalPacienteService.descargarDocumentoPdf(idListaEspera, this.rutPacienteDemo).subscribe({
+    const rutAUsar = this.rolActual === 'Paciente' ? undefined : (this.rutPacienteDemo || undefined);
+    const rutArchivo = this.perfil?.rut || this.rutPacienteDemo || 'paciente';
+
+    this.portalPacienteService.descargarDocumentoPdf(idListaEspera, rutAUsar).subscribe({
       next: (blob) => {
         this.descargandoPdfId = null;
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `comprobante_atencion_${this.rutPacienteDemo}_${idListaEspera}.pdf`;
+        a.download = `comprobante_atencion_${rutArchivo}_${idListaEspera}.pdf`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);

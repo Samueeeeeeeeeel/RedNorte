@@ -12,14 +12,16 @@
       </div>
     </div>
     
-    <div class="patient-select-wrapper">
-      <label for="select-paciente-portal">Perspectiva:</label>
-      <select id="select-paciente-portal" class="demo-select" [(ngModel)]="rutPacienteDemo" (change)="cambiarPacienteDemo()">
-        @for (p of listaPacientesDemo; track p.rut) {
-          <option [value]="p.rut">{{ p.nombre }} ({{ p.rut }}) — {{ p.prevision }}</option>
-        }
-      </select>
-    </div>
+    @if (rolActual !== 'Paciente' && listaPacientesDemo.length > 0) {
+      <div class="patient-select-wrapper">
+        <label for="select-paciente-portal">Perspectiva Clínica (Auditoría):</label>
+        <select id="select-paciente-portal" class="demo-select" [(ngModel)]="rutPacienteDemo" (change)="cambiarPacienteDemo()">
+          @for (p of listaPacientesDemo; track p.rut) {
+            <option [value]="p.rut">{{ p.nombre }} ({{ p.rut }}) — {{ p.prevision }}</option>
+          }
+        </select>
+      </div>
+    }
   </div>
 
   <!-- Hero Card del Paciente -->
