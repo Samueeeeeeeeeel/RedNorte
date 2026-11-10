@@ -59,15 +59,18 @@ public class DataInitializer implements CommandLineRunner {
         Rol rolPaciente = crearRolSiNoExiste("ROLE_PACIENTE", "Paciente del sistema de toma de horas");
         Rol rolEnfermera = crearRolSiNoExiste("ROLE_ENFERMERA", "Enfermera / TENS — evalúa triage y deriva a médico");
         Rol rolFarmacia = crearRolSiNoExiste("ROLE_FARMACEUTICO", "Químico Farmacéutico / Despacho de Medicamentos y Bodega");
+        Rol rolLaboratorio = crearRolSiNoExiste("ROLE_LABORATORIO", "Tecnólogo Médico / Bioquímico — Laboratorio Clínico y Banco de Sangre");
 
         crearAdminSiNoExiste(rolAdmin);
         crearMedicosSiNoExisten(rolMedico);
         crearAdmisionSiNoExiste(rolAdmision);
         crearEnfermeraSiNoExiste(rolEnfermera);
         crearFarmaciaSiNoExiste(rolFarmacia);
+        crearLaboratorioSiNoExiste(rolLaboratorio);
         sembrarInventarioFarmaciaInicial();
         asignarRolFarmaciaASuperusuarios(rolFarmacia);
-        sincronizarSuperusuariosComoPacientes(List.of(rolAdmin, rolMedico, rolAdmision, rolEnfermera, rolFarmacia, rolPaciente));
+        asignarRolLaboratorioASuperusuarios(rolLaboratorio);
+        sincronizarSuperusuariosComoPacientes(List.of(rolAdmin, rolMedico, rolAdmision, rolEnfermera, rolFarmacia, rolLaboratorio, rolPaciente));
         eliminarPacientesPrecargados();
         actualizarSexoPacientesExistentes();
         actualizarEspecialidadMedicosExistentes();
@@ -351,6 +354,40 @@ public class DataInitializer implements CommandLineRunner {
 
         usuarioRepository.save(farmaciaUsuario);
         log.info("  [USUARIO CREADO]  {} (contraseña cifrada) — Rol: ROLE_FARMACEUTICO", email);
+    }
+
+    private void crearLaboratorioSiNoExiste(Rol rolLaboratorio) {
+        String email = "lab@rednorte.cl";
+        String rut = "16890123-K";
+        Usuario labUsuario = usuarioRepository.findByEmail(email)
+                .or(() -> usuarioRepository.findByRut(rut))
+                .orElseGet(Usuario::new);
+
+        labUsuario.setRut(rut);
+        labUsuario.setNombre("TM. Claudia Morales Valenzuela");
+        labUsuario.setEmail(email);
+        labUsuario.setContrasena(passwordEncoder.encode("Lab2026!*"));
+        labUsuario.setEstado(true);
+        labUsuario.setEspecialidad("Laboratorio Clínico y Bioquímica");
+
+        Set<Rol> roles = labUsuario.getRoles() != null ? labUsuario.getRoles() : new HashSet<>();
+        roles.add(rolLaboratorio);
+        labUsuario.setRoles(roles);
+
+        usuarioRepository.save(labUsuario);
+        log.info("  🧪 [USUARIO TECNÓLOGO MÉDICO SINCRONIZADO] {} ({}) — Rol: ROLE_LABORATORIO", labUsuario.getNombre(), email);
+    }
+
+    private void asignarRolLaboratorioASuperusuarios(Rol rolLaboratorio) {
+        List.of("artemions@gmail.com", "camilo.nunez@icloud.com", "sa.villanueva@duocuc.cl", "admin@rednorte.cl").forEach(email -> {
+            usuarioRepository.findByEmail(email).ifPresent(u -> {
+                if (u.getRoles().stream().noneMatch(r -> "ROLE_LABORATORIO".equals(r.getNombreRol()))) {
+                    u.getRoles().add(rolLaboratorio);
+                    usuarioRepository.save(u);
+                    log.info("  [ROL LABORATORIO ASIGNADO A SUPERUSUARIO] {}", email);
+                }
+            });
+        });
     }
 
     private void sembrarInventarioFarmaciaInicial() {

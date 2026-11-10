@@ -1,0 +1,217 @@
+<div class="saturacion-dashboard" [class.kiosk-tv-mode]="modoKiosk">
+  <!-- Barra Superior de Control y Modo Kiosk TV -->
+  <div class="sat-top-bar">
+    <div class="sat-title-group">
+      <div class="live-badges">
+        <span class="badge-stream">📡 STREAMING PROJECTION ENGINE · CERO POLLING SQL</span>
+        <span class="badge-ws" [class.online]="wsConectado">
+          <span class="pulse-dot"></span>
+          {{ wsConectado ? 'LIVE STOMP: /topic/metricas-urgencia' : 'Sincronizando stream...' }}
+        </span>
+      </div>
+      <h2>📊 Monitor Operativo en Vivo de Capacidad, Boxes y Saturación de Urgencias</h2>
+      <p>Proyección en memoria alimentada por <code>rednorte.eventos.hospitalarios</code> con ventanas deslizantes (30m / 60m) y reconstrucción por offset.</p>
+    </div>
+
+    <div class="sat-actions-group">
+      <div class="tv-telemetry-hud">
+        <div class="hud-clock">
+          <span class="clock-label">HORA OFICIAL URGENCIAS</span>
+          <strong class="clock-time">🕒 {{ horaActualStr }}</strong>
+        </div>
+        <div class="hud-pulse">
+          <span class="pulse-label">SINCRONIZACIÓN STREAM 5552</span>
+          <strong class="pulse-val">⚡ Pulso hace {{ segundosDesdeUltimoPulso }}s · Offset #{{ metricas?.totalEventosProcesadosStream ?? 0 }}</strong>
+        </div>
+      </div>
+
+      <button type="button" class="btn-kiosk-tv" [class.active]="modoKiosk" (click)="toggleModoKioskTv()">
+        {{ modoKiosk ? '✕ Salir de Modo TV Urgencias (ESC)' : '🖥️ Modo Pantalla Completa TV' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Semáforo Gigante de Estado Hospitalario -->
+  <div class="semaforo-banner" [ngClass]="estadoSemaforoClase">
+    <div class="semaforo-lights">
+      <span class="light green" [class.on]="estadoSemaforoClase === 'normal'"></span>
+      <span class="light yellow" [class.on]="estadoSemaforoClase === 'alerta'"></span>
+      <span class="light red" [class.on]="estadoSemaforoClase === 'critico'"></span>
+    </div>
+    <div class="semaforo-info">
+      <span class="semaforo-tag">ÍNDICE DE SATURACIÓN EN TIEMPO REAL</span>
+      <h3>{{ etiquetaSemaforo }}</h3>
+      <p>{{ metricas?.mensajeAlertaOperativa || 'Calculando proyecciones en memoria desde RabbitMQ Streams...' }}</p>
+    </div>
+    <div class="semaforo-occupancy-big">
+      <span class="occ-value">{{ metricas?.capacidadBoxes?.porcentajeOcupacion ?? 0 }}%</span>
+      <small>Ocupación Global Boxes</small>
+    </div>
+  </div>
+
+  <!-- Tarjetas KPI en Tiempo Real -->
+  <div class="kpi-cards-grid">
+    <div class="kpi-card">
+      <span class="kpi-label">Pacientes en Sala de Espera</span>
+      <div class="kpi-main-row">
+        <strong class="kpi-num">{{ metricas?.pacientesEnEsperaTotal ?? 0 }}</strong>
+        <span class="kpi-unit">en espera activa</span>
+      </div>
+      <div class="kpi-breakdown">
+        <span class="c-pill c1">C1: {{ metricas?.desgloseEspera?.C1_RESUCITACION ?? 0 }}</span>
+        <span class="c-pill c2">C2: {{ metricas?.desgloseEspera?.C2_EMERGENCIA ?? 0 }}</span>
+        <span class="c-pill c3">C3: {{ metricas?.desgloseEspera?.C3_URGENCIA ?? 0 }}</span>
+        <span class="c-pill c4">C4: {{ metricas?.desgloseEspera?.C4_MENOR ?? 0 }}</span>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <span class="kpi-label">Capacidad de Boxes Clínicos</span>
+      <div class="kpi-main-row">
+        <strong class="kpi-num">{{ metricas?.capacidadBoxes?.boxesOcupados ?? 0 }} / {{ metricas?.capacidadBoxes?.boxesTotales ?? 20 }}</strong>
+        <span class="kpi-unit">cubículos ocupados</span>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill"
+          [ngClass]="estadoSemaforoClase"
+          [style.width.%]="metricas?.capacidadBoxes?.porcentajeOcupacion ?? 0">
+        </div>
+      </div>
+      <small class="kpi-sub">
+        Shock Room (Reanimación): <strong>{{ metricas?.capacidadBoxes?.boxesReanimacionOcupados ?? 0 }} / {{ metricas?.capacidadBoxes?.boxesReanimacionTotales ?? 2 }}</strong> ocupados
+      </small>
+    </div>
+
+    <div class="kpi-card">
+      <span class="kpi-label">Tasa de Llegada (Sliding Window)</span>
+      <div class="kpi-main-row">
+        <strong class="kpi-num">{{ metricas?.tasaLlegadaUltimos30Min ?? 0 }}</strong>
+        <span class="kpi-unit">arribos / últ. 30m</span>
+      </div>
+      <small class="kpi-sub">
+        Proyección última hora (60m): <strong>{{ metricas?.tasaLlegadaUltimaHora ?? 0 }} eventos/h</strong>
+      </small>
+    </div>
+
+    <div class="kpi-card highlight">
+      <span class="kpi-label">Alertas Pánico LIS &amp; Eventos Stream</span>
+      <div class="kpi-main-row">
+        <strong class="kpi-num panic-count">{{ metricas?.alertasPanicoLisActivas ?? 0 }}</strong>
+        <span class="kpi-unit">escalamientos C1 hoy</span>
+      </div>
+      <small class="kpi-sub">
+        Offset Log procesado: <strong>{{ metricas?.totalEventosProcesadosStream ?? 0 }} eventos (0 SQL)</strong>
+      </small>
+    </div>
+  </div>
+
+  <!-- Cuerpo Central: Rejilla Visual de 20 Boxes + Velocímetro SLA y Stream Log -->
+  <div class="sat-content-grid">
+    <!-- Grilla Visual de 20 Boxes (2 Reanimación + 18 Generales) -->
+    <div class="sat-panel boxes-panel">
+      <div class="panel-head">
+        <h3>🏥 Mapa en Vivo de Cubículos y Boxes de Atención (20 Unidades)</h3>
+        <div class="legend-row">
+          <span class="leg free">🟢 Disponible</span>
+          <span class="leg busy">🔴 Ocupado</span>
+          <span class="leg rean">⚡ Reanimación (Shock Room)</span>
+        </div>
+      </div>
+
+      <div class="boxes-visual-grid">
+        @for (box of metricas?.capacidadBoxes?.detalleBoxes || []; track box.boxId) {
+          <div class="box-tile" [class.ocupado]="box.ocupado" [class.reanimacion]="box.tipo === 'REANIMACION'">
+            <div class="box-tile-top">
+              <strong class="box-id">{{ box.boxId }}</strong>
+              @if (box.ocupado) {
+                <span class="cat-mini" [ngClass]="(box.categoriaTriage || 'C3').toLowerCase()">{{ box.categoriaTriage || 'C3' }}</span>
+              } @else {
+                <span class="free-tag">LIBRE</span>
+              }
+            </div>
+
+            @if (box.ocupado) {
+              <div class="box-patient-name">{{ box.nombrePaciente }}</div>
+              <div class="box-meta">{{ box.medicoAsignado || 'Médico de Turno' }}</div>
+              <div class="box-timer-badge">⏱️ {{ obtenerMinutosEnBox(box.horaOcupacion) }}</div>
+              @if (!modoKiosk) {
+                <button type="button" class="btn-release-box" [disabled]="simulando" (click)="liberarBoxIndividual(box)">
+                  ✓ Dar Alta / Liberar
+                </button>
+              }
+            } @else {
+              <div class="box-available-msg">
+                {{ box.tipo === 'REANIMACION' ? 'Shock Room Lista' : 'Habilitado' }}
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Columna Derecha: Tiempos de Espera Manchester y Flujo de Eventos -->
+    <div class="sat-side-col">
+      <div class="sat-panel sla-panel">
+        <div class="panel-head">
+          <h3>⏱️ Tiempos Promedio de Espera vs. SLA MINSAL</h3>
+        </div>
+
+        <div class="sla-bars-list">
+          <div class="sla-item">
+            <div class="sla-top">
+              <span class="sla-cat c1">C1 · Resucitación Inmediata</span>
+              <strong>{{ metricas?.tiemposPromedioEsperaMinutos?.C1 ?? 0.5 }} min <small>(Meta &lt; 5 min)</small></strong>
+            </div>
+            <div class="sla-track"><div class="sla-fill c1" [style.width.%]="calcularPorcentajeSla('C1')"></div></div>
+          </div>
+
+          <div class="sla-item">
+            <div class="sla-top">
+              <span class="sla-cat c2">C2 · Emergencia Alta Complejidad</span>
+              <strong>{{ metricas?.tiemposPromedioEsperaMinutos?.C2 ?? 10.0 }} min <small>(Meta &lt; 30 min)</small></strong>
+            </div>
+            <div class="sla-track"><div class="sla-fill c2" [style.width.%]="calcularPorcentajeSla('C2')"></div></div>
+          </div>
+
+          <div class="sla-item">
+            <div class="sla-top">
+              <span class="sla-cat c3">C3 · Urgencia Mediana</span>
+              <strong>{{ metricas?.tiemposPromedioEsperaMinutos?.C3 ?? 35.0 }} min <small>(Meta &lt; 90 min)</small></strong>
+            </div>
+            <div class="sla-track"><div class="sla-fill c3" [style.width.%]="calcularPorcentajeSla('C3')"></div></div>
+          </div>
+
+          <div class="sla-item">
+            <div class="sla-top">
+              <span class="sla-cat c4">C4 · Urgencia Menor</span>
+              <strong>{{ metricas?.tiemposPromedioEsperaMinutos?.C4 ?? 90.0 }} min <small>(Meta &lt; 180 min)</small></strong>
+            </div>
+            <div class="sla-track"><div class="sla-fill c4" [style.width.%]="calcularPorcentajeSla('C4')"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sat-panel feed-panel">
+        <div class="panel-head">
+          <h3>🌊 Flujo Continuo: <code>rednorte.eventos.hospitalarios</code></h3>
+        </div>
+        <div class="live-feed-list">
+          @for (ev of metricas?.ultimosEventosStream || []; track ev.eventId) {
+            <div class="feed-item" [ngClass]="ev.tipoEvento?.toLowerCase()">
+              <div class="feed-top">
+                <span class="feed-type">{{ ev.tipoEvento }}</span>
+                <span class="feed-cat">{{ ev.categoriaTriage || 'C3' }}</span>
+              </div>
+              <strong>{{ ev.nombrePaciente }} {{ ev.boxId ? '· ' + ev.boxId : '' }}</strong>
+              <p>{{ ev.detalle }}</p>
+            </div>
+          } @empty {
+            <div class="feed-empty">
+              Escuchando eventos clínicos en vivo desde el puerto 5552 (Ingresos DAU, Triage de Enfermería, Escalamientos C1 LIS y Atención en Box).
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

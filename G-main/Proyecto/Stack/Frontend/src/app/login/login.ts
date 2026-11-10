@@ -54,6 +54,8 @@ export class Login {
     '16987654-3': 'enfermera@rednorte.cl',
     '18765432-1': 'admision@rednorte.cl',
     '19888777-6': 'farmacia@rednorte.cl',
+    '16890123-K': 'lab@rednorte.cl',
+    '16.890.123-K': 'lab@rednorte.cl',
     '18999888-7': 'camilo.nunez@icloud.com',
     '17666555-4': 'artemions@gmail.com',
     '20555444-0': 'sa.villanueva@duocuc.cl',
@@ -166,6 +168,23 @@ export class Login {
       });
 
     } catch (firebaseError: any) {
+      // Fallback institucional directo contra el Backend JWT (ej: usuario semilla lab@rednorte.cl)
+      try {
+        const respDirecta = await firstValueFrom(
+          this.http.post<any>(`${environment.apiUrl}/auth/login`, {
+            email: emailParaFirebase,
+            contrasena: this.password
+          })
+        );
+        if (respDirecta && respDirecta.token) {
+          this.cargando = false;
+          this.completarSesion(respDirecta, respDirecta.token);
+          return;
+        }
+      } catch {
+        // Continuar con manejo de error normal
+      }
+
       this.cargando = false;
       switch (firebaseError.code) {
         case 'auth/user-not-found':
@@ -260,6 +279,8 @@ export class Login {
       portalDestino = 'Enfermera';
     } else if (rolesUsuario.some(r => ['ROLE_FARMACEUTICO', 'FARMACEUTICO', 'Farmacia', 'ROLE_FARMACIA'].includes(r))) {
       portalDestino = 'Farmacia';
+    } else if (rolesUsuario.some(r => ['ROLE_LABORATORIO', 'LABORATORIO', 'Laboratorio'].includes(r))) {
+      portalDestino = 'Laboratorio';
     } else if (rolesUsuario.some(r => ['ROLE_MEDICO', 'MEDICO', 'Médico', 'ROLE_DOCTOR'].includes(r))) {
       portalDestino = 'Médico';
     }

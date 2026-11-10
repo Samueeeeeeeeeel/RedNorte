@@ -44,8 +44,10 @@ services:
     ports:
       - "${RABBITMQ_PORT:-5672}:5672"
       - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+      - "${RABBITMQ_STREAM_PORT:-5552}:5552"
     volumes:
       - ./rabbitmq_config/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./rabbitmq_config/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
       - rednorte_rabbitmq1_data:/var/lib/rabbitmq
     networks:
       - rednorte-net
@@ -68,6 +70,7 @@ services:
       RABBITMQ_NODENAME: "rabbit@rabbitmq2"
     volumes:
       - ./rabbitmq_config/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./rabbitmq_config/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
       - rednorte_rabbitmq2_data:/var/lib/rabbitmq
     depends_on:
       rabbitmq1:
@@ -96,6 +99,7 @@ services:
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
       SPRING_RABBITMQ_HOST: rabbitmq1
       SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_STREAM_PORT: 5552
       SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER}
       SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
       APP_JWT_SECRET: ${APP_JWT_SECRET}

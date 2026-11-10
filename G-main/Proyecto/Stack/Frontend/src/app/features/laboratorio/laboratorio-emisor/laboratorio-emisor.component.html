@@ -1,0 +1,215 @@
+<div class="lis-streaming-container">
+  <!-- Encabezado Técnico del Subsistema LIS -->
+  <div class="lis-hero-card">
+    <div class="lis-hero-left">
+      <div class="lis-badge-row">
+        <span class="stream-protocol-pill">🌊 RABBITMQ STREAMS · PUERTO BINARIO 5552</span>
+        <span class="ws-status-pill" [class.connected]="wsConectado">
+          <span class="dot"></span>
+          {{ wsConectado ? 'STOMP WebSocket Conectado (/api/ws-rednorte)' : 'Conectando canal reactivo...' }}
+        </span>
+      </div>
+      <h2>🧪 Servicio de Laboratorio Clínico (LIS) — Emisor de Resultados &amp; Valores de Pánico</h2>
+      <p>
+        Cada examen validado por el Tecnólogo Médico se publica en el Append-Only Log <code>rednorte.laboratorio.resultados</code>.
+        Si el motor en streaming detecta un <strong>Valor de Pánico</strong>, escala automáticamente al paciente de <strong>C3 a C1 (Shock Room)</strong> en menos de 200 ms.
+      </p>
+    </div>
+    <div class="lis-hero-right">
+      <div class="tecnologo-card">
+        <span class="tec-icon">🔬</span>
+        <div>
+          <small>Tecnólogo Validador en Turno</small>
+          <strong>{{ nombreUsuario || 'TM. Claudia Morales Valenzuela' }}</strong>
+          <span class="role-tag">ROLE_LABORATORIO · LIS Central</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="lis-main-grid">
+    <!-- Panel Izquierdo: Emisor de Muestras al Stream -->
+    <div class="lis-panel form-panel">
+      <div class="panel-header">
+        <h3>1. Emisión y Validación de Muestra Analítica</h3>
+        <span class="stream-name-tag">Target: rednorte.laboratorio.resultados</span>
+      </div>
+
+      <div class="form-group">
+        <label>Paciente con Orden de Muestra desde Evaluación de Enfermería:</label>
+        @if (candidatosSalaEspera.length > 0) {
+          <select class="lis-select" [(ngModel)]="pacienteSeleccionadoKey" (change)="alCambiarPacienteSeleccionado()" (focus)="autoseleccionarPacienteInicial()">
+            @for (c of candidatosSalaEspera; track c.key) {
+              <option [value]="c.key">{{ c.etiqueta }}</option>
+            }
+          </select>
+          @if (pacienteSeleccionadoObj) {
+            <div style="margin-top: 0.5rem; padding: 0.55rem 0.85rem; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; font-size: 0.8rem; color: #1e40af; display: flex; justify-content: space-between; align-items: center;">
+              <span>📋 <strong>Orden de Enfermería recibida:</strong> Procesar muestra de <strong>{{ pacienteSeleccionadoObj.examenOrdenadoNombre }}</strong></span>
+              <span style="background: #dbeafe; padding: 0.15rem 0.5rem; border-radius: 6px; font-weight: 800; font-size: 0.72rem;">{{ pacienteSeleccionadoObj.examenOrdenadoCodigo }}</span>
+            </div>
+          }
+        } @else {
+          <div style="padding: 0.9rem 1rem; background: #fffbeb; border: 1.5px dashed #fcd34d; border-radius: 10px; color: #92400e; font-size: 0.83rem; line-height: 1.45;">
+            ⏳ <strong>Sin órdenes de muestras pendientes de Enfermería.</strong><br>
+            El paciente aparecerá automáticamente en este selector una vez que la Enfermera realice la <strong>"Evaluación de Enfermería — Categorización &amp; Triage Clínico"</strong> y solicite el examen de laboratorio.
+          </div>
+        }
+      </div>
+
+      <div class="form-group">
+        <label>Examen Bioquímico / Hematológico:</label>
+        <div class="examenes-pills-grid">
+          @for (ex of catalogoExamenes; track ex.codigoExamen) {
+            <button type="button"
+              class="examen-card-btn"
+              [class.active]="examenSeleccionadoCodigo === ex.codigoExamen"
+              (click)="examenSeleccionadoCodigo = ex.codigoExamen; alCambiarExamen()">
+              <div class="ex-top">
+                <span class="ex-code">{{ ex.codigoExamen }}</span>
+                <span class="ex-unit">{{ ex.unidadMedida }}</span>
+              </div>
+              <strong>{{ ex.nombreExamen }}</strong>
+              <small>Normal: {{ ex.rangoNormal }} | Pánico: {{ ex.umbralCritico }} {{ ex.unidadMedida }}</small>
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Presets Rápidos para Demostración en Defensa -->
+      <div class="presets-box">
+        <span class="presets-label">Presets Rápidos ("Efecto Show" en 2 Pantallas):</span>
+        <div class="presets-buttons">
+          <button type="button" class="btn-preset normal" [class.selected]="!evaluarSiValorActualEsPanico()" (click)="aplicarPresetNormal()">
+            🧪 Simular Resultado Normal ({{ examenActual?.presetNormal }} {{ examenActual?.unidadMedida }})
+          </button>
+          <button type="button" class="btn-preset panico" [class.selected]="evaluarSiValorActualEsPanico()" (click)="aplicarPresetPanico()">
+            🚨 Simular Valor de Pánico ({{ examenActual?.presetPanico }} {{ examenActual?.unidadMedida }})
+          </button>
+        </div>
+      </div>
+
+      <!-- Valor Medido y Previsualización de Regla en Vuelo -->
+      <div class="valor-input-row">
+        <div class="input-col">
+          <label>Valor Analítico Medido ({{ examenActual?.unidadMedida }}):</label>
+          <input type="number" step="0.01" class="lis-number-input" [(ngModel)]="valorMedido">
+        </div>
+        <div class="preview-rule-col" [class.panic]="evaluarSiValorActualEsPanico()">
+          @if (evaluarSiValorActualEsPanico()) {
+            <span class="rule-badge panic">🚨 VALOR DE PÁNICO DETECTADO</span>
+            <strong>{{ examenActual?.diagnosticoCritico }}</strong>
+            <small>Acción en Streaming: Escalar paciente a C1 (ALTA) + Alerta Sonora en Sala de Urgencias</small>
+          } @else {
+            <span class="rule-badge normal">✅ RANGO FISIOLÓGICO NORMAL</span>
+            <strong>Sin riesgo vital agudo</strong>
+            <small>Acción en Streaming: Persistir en log histórico sin alterar prioridad de espera</small>
+          }
+        </div>
+      </div>
+
+      <button type="button"
+        class="btn-transmitir-stream"
+        [class.panic-btn]="evaluarSiValorActualEsPanico()"
+        [disabled]="transmitiendo || candidatosSalaEspera.length === 0"
+        (click)="transmitirAlStream()">
+        @if (transmitiendo) {
+          <span>⏳ Transmitiendo por protocolo binario 5552...</span>
+        } @else if (evaluarSiValorActualEsPanico()) {
+          <span>🚨 Validar Valor de Pánico y Transmitir al Stream (Escalar a C1)</span>
+        } @else {
+          <span>📡 Validar Resultado Normal y Transmitir al Stream</span>
+        }
+      </button>
+
+      @if (ultimoResultadoTransmitido) {
+        <div class="transmision-confirm-box" [class.panic]="ultimoResultadoTransmitido.esValorPanico">
+          <div class="confirm-header">
+            <strong>✅ Evento Publicado en {{ ultimoResultadoTransmitido.streamDestino }}</strong>
+            <span>ID: {{ ultimoResultadoTransmitido.resultado?.eventId }}</span>
+          </div>
+          <p>
+            Muestra <code>{{ ultimoResultadoTransmitido.resultado?.numeroMuestra }}</code> —
+            <strong>{{ ultimoResultadoTransmitido.resultado?.nombreExamen }}: {{ ultimoResultadoTransmitido.resultado?.valorMedido }} {{ ultimoResultadoTransmitido.resultado?.unidadMedida }}</strong>
+            ({{ ultimoResultadoTransmitido.accionGatillada }})
+          </p>
+        </div>
+      }
+    </div>
+
+    <!-- Panel Derecho: Auditoría del Stream y Prueba de Replayability -->
+    <div class="lis-panel stream-log-panel">
+      <div class="panel-header">
+        <div>
+          <h3>2. Log Inmutable del Stream &amp; Replayability</h3>
+          <p class="sub-hint">A diferencia de AMQP tradicional, los eventos NO se borran al leerse.</p>
+        </div>
+        <button type="button" class="btn-replay" (click)="dispararReplayOffsetCero()" [disabled]="ejecutandoReplay">
+          {{ ejecutandoReplay ? 'Releyendo Offsets...' : '⏪ Ejecutar Replay (Offset 0)' }}
+        </button>
+      </div>
+
+      @if (datosReplay) {
+        <div class="replay-box">
+          <div class="replay-header">
+            <strong>📼 Replay Histórico Completado ({{ datosReplay.offsetSpecification }})</strong>
+            <span>{{ datosReplay.totalEventosReproducidos }} eventos reconstruidos</span>
+          </div>
+          <div class="replay-items">
+            @for (item of datosReplay.eventos; track item.offset) {
+              <div class="replay-row">
+                <span class="offset-pill">Offset #{{ item.offset }}</span>
+                <span class="replay-pac">{{ item.evento?.nombrePaciente }}</span>
+                <span class="replay-exam">{{ item.evento?.codigoExamen }}: {{ item.evento?.valorMedido }} {{ item.evento?.unidadMedida }}</span>
+                @if (item.evento?.esValorPanico) {
+                  <span class="panic-mini-tag">PÁNICO C1</span>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <h4 class="sub-section-title">⚡ Reacciones en Cadena Recientes (<code>rednorte.triage.escalamientos</code>)</h4>
+      <div class="stream-events-list">
+        @for (esc of historialEscalamientos; track esc.escalamientoId) {
+          <div class="stream-event-card panic">
+            <div class="ev-top">
+              <span class="ev-id">{{ esc.escalamientoId }}</span>
+              <span class="ev-transition">{{ esc.prioridadPrevia }} ➔ {{ esc.prioridadNueva }}</span>
+            </div>
+            <strong>{{ esc.nombrePaciente }} ({{ esc.rutPaciente }})</strong>
+            <p>{{ esc.hallazgoCritico }} · Derivado a <strong>{{ esc.boxSugerido }}</strong></p>
+          </div>
+        } @empty {
+          <div class="empty-stream-msg">
+            Aún no se han disparado escalamientos automáticos C1 en esta sesión. Presiona <strong>"Simular Valor de Pánico"</strong> y transmite al stream.
+          </div>
+        }
+      </div>
+
+      <h4 class="sub-section-title">📥 Últimos Resultados en <code>rednorte.laboratorio.resultados</code></h4>
+      <div class="stream-events-list compact">
+        @for (res of historialResultados; track res.eventId) {
+          <div class="stream-event-card" [class.panic]="res.esValorPanico">
+            <div class="ev-top">
+              <code>{{ res.numeroMuestra }} · {{ res.codigoExamen }}</code>
+              <span class="badge-val" [class.panic]="res.esValorPanico">
+                {{ res.valorMedido }} {{ res.unidadMedida }}
+              </span>
+            </div>
+            <div class="ev-bottom">
+              <span>👤 {{ res.nombrePaciente }} ({{ res.rut }})</span>
+              <span>{{ res.esValorPanico ? '🚨 PÁNICO' : '✅ NORMAL' }}</span>
+            </div>
+          </div>
+        } @empty {
+          <div class="empty-stream-msg">
+            Stream listo en espera de resultados analíticos.
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>
+

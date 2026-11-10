@@ -1,4 +1,29 @@
 <div class="triage-section">
+  <!-- 🧪🚨 BANNER EN VIVO DE VALOR DE PÁNICO STREAMING LIS (Propuesta 4 - Puerto 5552) -->
+  @if (alertaStreamingLisActiva) {
+    <div class="shock-room-banner" style="background: linear-gradient(135deg, #7f1d1d 0%, #dc2626 100%); border: 2px solid #fca5a5; margin-bottom: 1rem;">
+      <div class="banner-content">
+        <div class="siren-icon">🧪🚨</div>
+        <div class="banner-text">
+          <h3>¡VALOR DE PÁNICO EN STREAMING LIS — ESCALAMIENTO AUTOMÁTICO C3 ➔ C1!</h3>
+          <p>
+            Paciente <strong>{{ alertaStreamingLisActiva.escalamiento?.nombrePaciente || alertaStreamingLisActiva.resultado?.nombrePaciente }}</strong>
+            (RUT: {{ alertaStreamingLisActiva.escalamiento?.rutPaciente || alertaStreamingLisActiva.resultado?.rut }})
+            presenta <strong>{{ alertaStreamingLisActiva.resultado?.nombreExamen }} = {{ alertaStreamingLisActiva.resultado?.valorMedido }} {{ alertaStreamingLisActiva.resultado?.unidadMedida }}</strong>
+            ({{ alertaStreamingLisActiva.resultado?.diagnosticoCriticoAsociado }}).
+            <br>
+            <span>Reclasificado automáticamente a <strong>PUESTO #1 (C1 — {{ alertaStreamingLisActiva.escalamiento?.boxSugerido || 'Shock Room' }})</strong> · Validado por: <strong>{{ alertaStreamingLisActiva.resultado?.tecnologoValidador }}</strong></span>
+          </p>
+        </div>
+      </div>
+      <div class="banner-actions">
+        <button type="button" class="btn-silence" (click)="cerrarAlertaStreamingLis()">
+          ✓ Acusar Recibo C1
+        </button>
+      </div>
+    </div>
+  }
+
   <!-- 🚨 BANNER DE ALERTA SHOCK ROOM (Flujo 2 AMQP) -->
   @if (pacientesCriticosC1.length > 0 && !alertaSilenciada) {
     <div class="shock-room-banner">
@@ -60,11 +85,15 @@
 
   <!-- Grilla de Pacientes en Espera (Tarjetas de alto contraste) -->
   <div class="triage-grid">
-    @for (item of triageFiltrado; track item.idListaEspera) {
-      <div class="triage-card" [ngClass]="'urgencia-' + item.nivelUrgencia.toLowerCase()">
+    @for (item of triageFiltrado; track item.idListaEspera; let idx = $index) {
+      <div class="triage-card" [ngClass]="'urgencia-' + item.nivelUrgencia.toLowerCase()" [style.boxShadow]="(item.escaladoPorStreaming || (item.observaciones && item.observaciones.includes('STREAMING LIS'))) ? '0 0 0 3px #ef4444, 0 10px 25px rgba(220,38,38,0.28)' : null">
         <div class="triage-card-header">
           <span class="urgencia-badge" [ngClass]="item.nivelUrgencia.toLowerCase()">
-            URGENCIA {{ item.nivelUrgencia }}
+            @if (item.escaladoPorStreaming || (item.observaciones && item.observaciones.includes('STREAMING LIS'))) {
+              🚨 PUESTO #{{ idx + 1 }} · C1 ESCALADO POR LIS
+            } @else {
+              URGENCIA {{ item.nivelUrgencia }}
+            }
           </span>
           <span class="estado-tag" [ngClass]="item.estado.toLowerCase()">
             @if (item.estado === 'PENDIENTE') { ⏳ EN ESPERA }
@@ -801,10 +830,35 @@
           </div>
         </div>
 
-        <!-- 4. Destino de Box & Derivación Médica -->
+        <!-- 4. Solicitud de Muestra / Orden de Examen a Laboratorio Clínico (LIS) -->
+        <div class="form-section-box mt-3">
+          <div class="section-header-flex">
+            <label class="form-section-title">
+              <span class="step-num">4</span> 🧪 Orden de Muestra para Laboratorio Clínico (Protocolo Triage Avanzado):
+            </label>
+            <span class="section-hint">Habilita al paciente en el módulo de Laboratorio (LIS)</span>
+          </div>
+
+          <div class="clinical-tags-grid" style="grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));">
+            @for (ex of catalogoExamenesLab; track ex.codigo) {
+              <button type="button" class="btn-finding-tag"
+                [class.selected]="examenLabSolicitado === ex.codigo"
+                (click)="examenLabSolicitado = ex.codigo"
+                style="flex-direction: column; align-items: flex-start; text-align: left; gap: 0.2rem; padding: 0.65rem 0.85rem;">
+                <div style="display: flex; align-items: center; gap: 0.4rem; width: 100%; justify-content: space-between;">
+                  <strong style="font-size: 0.82rem;">{{ ex.codigo === 'NINGUNO' ? '🚫 ' + ex.nombre : '🧪 ' + ex.nombre }}</strong>
+                  <span class="tag-check">{{ examenLabSolicitado === ex.codigo ? '✓' : '+' }}</span>
+                </div>
+                <small style="font-size: 0.72rem; opacity: 0.85;">{{ ex.subtitulo }}</small>
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- 5. Destino de Box & Derivación Médica -->
         <div class="form-section-box mt-3">
           <label class="form-section-title">
-            <span class="step-num">4</span> Destino de Box &amp; Derivación Médica:
+            <span class="step-num">5</span> Destino de Box &amp; Derivación Médica:
           </label>
           <div class="two-cols-grid">
             <div class="form-col">
@@ -833,10 +887,10 @@
           </div>
         </div>
 
-        <!-- 5. Observaciones de Evolución y Cuidados de Enfermería -->
+        <!-- 6. Observaciones de Evolución y Cuidados de Enfermería -->
         <div class="form-section-box mt-3">
           <label class="form-section-title">
-            <span class="step-num">5</span> Evolución &amp; Observaciones Adicionales de Enfermería:
+            <span class="step-num">6</span> Evolución &amp; Observaciones Adicionales de Enfermería:
           </label>
           <textarea class="modal-textarea" rows="2" [(ngModel)]="formaClasificar.observaciones"
             placeholder="Observaciones de ingreso, estado anímico, administración de analgesia o indicaciones inmediatas..."></textarea>

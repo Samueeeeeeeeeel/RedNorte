@@ -1,7 +1,9 @@
-import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges, ChangeDetectorRef } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnChanges, OnInit, OnDestroy, SimpleChanges, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { CatalogoClinicoService, DiagnosticoCIE10, FarmacoCatalogo } from '../../../core/services/catalogo-clinico.service';
+import { StreamingHospitalService } from '../../../core/services/streaming-hospital.service';
 
 export interface FarmacoReceta {
   principioActivo: string;
@@ -15,7 +17,7 @@ export interface FarmacoReceta {
   templateUrl: './triage-tablero.component.html',
   styleUrl: './triage-tablero.component.scss'
 })
-export class TriageTableroComponent implements OnChanges {
+export class TriageTableroComponent implements OnInit, OnChanges, OnDestroy {
   @Input() listaTriage: any[] = [];
   @Input() pacientes: any[] = [];
   @Input() medicos: any[] = [];
@@ -73,8 +75,77 @@ export class TriageTableroComponent implements OnChanges {
 
   constructor(
     public catalogoService: CatalogoClinicoService,
+    private streamingService: StreamingHospitalService,
     private cdr: ChangeDetectorRef
   ) {}
+
+  // Estado Reactivo de Streaming LIS (Propuesta 4)
+  alertaStreamingLisActiva: any = null;
+  idListaEsperaEscaladoReciente: number | null = null;
+  private streamSubs: Subscription[] = [];
+
+  ngOnInit(): void {
+    this.streamSubs.push(
+      this.streamingService.alertasPanicoLab$.subscribe(payload => {
+        this.procesarAlertaPanicoStreaming(payload);
+      }),
+      this.streamingService.triageActualizaciones$.subscribe(evento => {
+        if (evento?.tipo === 'REORDENAMIENTO_URGENCIA') {
+          this.reordenarListaEnVivo(evento);
+        }
+      })
+    );
+  }
+
+  ngOnDestroy(): void {
+    this.streamSubs.forEach(s => s.unsubscribe());
+  }
+
+  procesarAlertaPanicoStreaming(payload: any): void {
+    if (!payload) return;
+    this.alertaSilenciada = false;
+    this.alertaStreamingLisActiva = payload;
+    this.emitirBeepAlerta();
+
+    if (payload.triageActualizado) {
+      const actualizado = { ...payload.triageActualizado, escaladoPorStreaming: true };
+      this.idListaEsperaEscaladoReciente = actualizado.idListaEspera;
+      const idx = this.listaTriage.findIndex(
+        i => i.idListaEspera === actualizado.idListaEspera || (actualizado.rutPaciente && i.rutPaciente === actualizado.rutPaciente)
+      );
+      if (idx >= 0) {
+        this.listaTriage.splice(idx, 1);
+      }
+      this.listaTriage = [actualizado, ...this.listaTriage];
+    }
+    this.cdr.detectChanges();
+  }
+
+  reordenarListaEnVivo(evento: any): void {
+    const idx = this.listaTriage.findIndex(
+      i => (evento.idListaEspera && i.idListaEspera === evento.idListaEspera) ||
+           (evento.rutPaciente && i.rutPaciente === evento.rutPaciente)
+    );
+    if (idx >= 0) {
+      const item = {
+        ...this.listaTriage[idx],
+        nivelUrgencia: 'ALTA',
+        estado: this.listaTriage[idx].estado === 'PENDIENTE' ? 'EN_EVALUACION' : this.listaTriage[idx].estado,
+        observaciones: `[🚨 TRIAGE C1 - ESCALADO STREAMING LIS: ${evento.hallazgoCritico}] ` + (this.listaTriage[idx].observaciones || ''),
+        escaladoPorStreaming: true
+      };
+      this.idListaEsperaEscaladoReciente = item.idListaEspera;
+      const copia = [...this.listaTriage];
+      copia.splice(idx, 1);
+      this.listaTriage = [item, ...copia];
+      this.cdr.detectChanges();
+    }
+  }
+
+  cerrarAlertaStreamingLis(): void {
+    this.alertaStreamingLisActiva = null;
+    this.cdr.detectChanges();
+  }
 
   ngOnChanges(changes: SimpleChanges) {
     // Solo auto-abrir modal si explícitamente se derivó un paciente desde el rol de Admisión
@@ -529,6 +600,16 @@ export class TriageTableroComponent implements OnChanges {
   ];
   hallazgosSeleccionados: string[] = [];
 
+  examenLabSolicitado: string = 'LAB-TROP-I';
+  catalogoExamenesLab = [
+    { codigo: 'NINGUNO', nombre: 'Sin orden de laboratorio', subtitulo: 'Derivación directa a box médico sin muestra previa' },
+    { codigo: 'LAB-TROP-I', nombre: 'Troponina I Ultrasensible', subtitulo: 'Biomarcador Cardíaco · Sospecha IAM / Dolor Torácico' },
+    { codigo: 'LAB-LACT', nombre: 'Lactato Arterial en Sangre', subtitulo: 'Perfusión Tisular · Sospecha Sepsis / Fiebre / Shock' },
+    { codigo: 'LAB-POT-K', nombre: 'Potasio Plasmático (Kalemia)', subtitulo: 'Electrolitos · Riesgo Arritmia / Compromiso Renal' },
+    { codigo: 'LAB-HGB', nombre: 'Hemoglobina Sérica', subtitulo: 'Hematología · Sospecha Anemia Severa / Hemorragia' },
+    { codigo: 'LAB-GLIC', nombre: 'Glicemia Venosa de Urgencia', subtitulo: 'Metabólico · Cetoacidosis / Descompensación Diabética' }
+  ];
+
   formaClasificar = {
     nivelUrgencia: 'MEDIA',
     medicoTratante: '',
@@ -566,6 +647,19 @@ export class TriageTableroComponent implements OnChanges {
     };
     this.hallazgosSeleccionados = [];
     this.boxDestino = 'Box General';
+
+    // Sugerencia inteligente de examen según motivo de ingreso
+    const motivo = (item.motivoConsulta || '').toLowerCase();
+    if (motivo.includes('fiebre') || motivo.includes('infecc')) {
+      this.examenLabSolicitado = 'LAB-LACT';
+    } else if (motivo.includes('herida') || motivo.includes('sangr') || motivo.includes('palidez')) {
+      this.examenLabSolicitado = 'LAB-HGB';
+    } else if (motivo.includes('glicemia') || motivo.includes('diabet') || motivo.includes('mareo')) {
+      this.examenLabSolicitado = 'LAB-GLIC';
+    } else {
+      this.examenLabSolicitado = 'LAB-TROP-I';
+    }
+
     this.modalClasificarAbierto = true;
   }
 
@@ -574,6 +668,7 @@ export class TriageTableroComponent implements OnChanges {
     this.itemClasificar = null;
     this.formaClasificar = { nivelUrgencia: 'MEDIA', medicoTratante: '', observaciones: '' };
     this.hallazgosSeleccionados = [];
+    this.examenLabSolicitado = 'LAB-TROP-I';
   }
 
   seleccionarManchester(cat: 'C1' | 'C2' | 'C3' | 'C4' | 'C5') {
@@ -603,6 +698,10 @@ export class TriageTableroComponent implements OnChanges {
       this.hallazgosSeleccionados.splice(idx, 1);
     } else {
       this.hallazgosSeleccionados.push(h);
+      if (h.includes('Dolor torácico')) this.examenLabSolicitado = 'LAB-TROP-I';
+      else if (h.includes('Dificultad respiratoria')) this.examenLabSolicitado = 'LAB-LACT';
+      else if (h.includes('Herida abierta') || h.includes('Palidez')) this.examenLabSolicitado = 'LAB-HGB';
+      else if (h.includes('Compromiso de conciencia')) this.examenLabSolicitado = 'LAB-GLIC';
     }
   }
 
@@ -661,9 +760,12 @@ export class TriageTableroComponent implements OnChanges {
     const encabezado = `[TRIAGE ${this.categoriaManchester} - ${this.boxDestino}]`;
     const vitalesStr = partesVitales.length > 0 ? `VITALES: ${partesVitales.join(', ')}` : '';
     const hallazgosStr = this.hallazgosSeleccionados.length > 0 ? `HALLAZGOS: ${this.hallazgosSeleccionados.join('; ')}` : '';
+    const ordenLabStr = (this.examenLabSolicitado && this.examenLabSolicitado !== 'NINGUNO')
+      ? `[ORDEN_LAB:${this.examenLabSolicitado}]`
+      : '';
     const notaLibre = this.formaClasificar.observaciones.trim() ? `OBS: ${this.formaClasificar.observaciones.trim()}` : '';
 
-    const observacionFinal = [encabezado, vitalesStr, hallazgosStr, notaLibre]
+    const observacionFinal = [encabezado, ordenLabStr, vitalesStr, hallazgosStr, notaLibre]
       .filter(Boolean)
       .join(' | ');
 

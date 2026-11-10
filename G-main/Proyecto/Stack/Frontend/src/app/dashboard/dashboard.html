@@ -92,6 +92,28 @@
       </a>
       }
 
+      <!-- Módulo Evaluación 3 (Propuesta 4): Servicio de Laboratorio LIS & Valores de Pánico -->
+      @if (rolActual === 'Laboratorio' || rolActual === 'Administrador' || rolActual === 'Médico' || rolActual === 'Enfermera') {
+      <a class="nav-item" [class.active]="vistaActual === 'laboratorio'"
+        (click)="cambiarVista('laboratorio')">
+        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 3h6m-5 0v5.172a2 2 0 0 1-.586 1.414l-4.828 4.828A2 2 0 0 0 4 15.828V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3.172a2 2 0 0 0-.586-1.414l-4.828-4.828A2 2 0 0 1 14 8.172V3"></path>
+        </svg>
+        Laboratorio LIS (Stream)
+      </a>
+      }
+
+      <!-- Módulo Evaluación 3 (Propuesta 3): Monitor de Saturación y Boxes en Vivo -->
+      @if (rolActual === 'Administrador' || rolActual === 'Médico' || rolActual === 'Enfermera' || rolActual === 'Laboratorio') {
+      <a class="nav-item" [class.active]="vistaActual === 'saturacion'"
+        (click)="cambiarVista('saturacion')">
+        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+        </svg>
+        Saturación Urgencias (Live)
+      </a>
+      }
+
       <!-- Módulo 4: Nuevo Usuario (Administrador) / Nuevo Paciente (Admisión) -->
       @if (rolActual === 'Administrador' || rolActual === 'Admisión') {
       <a class="nav-item" [class.active]="vistaActual === 'registro'"
@@ -291,6 +313,9 @@
               <button type="button" class="pill-btn" [class.active]="rolActual === 'Farmacia'" (click)="cambiarRolSuperuser('Farmacia')">
                 💊 Farmacia
               </button>
+              <button type="button" class="pill-btn" [class.active]="rolActual === 'Laboratorio'" (click)="cambiarRolSuperuser('Laboratorio')">
+                🧪 Laboratorio
+              </button>
               <button type="button" class="pill-btn" [class.active]="rolActual === 'Paciente'" (click)="cambiarRolSuperuser('Paciente')">
                 👤 Paciente
               </button>
@@ -404,6 +429,25 @@
       <!-- 8. Vista: Portal del Paciente (Self-Service de Atenciones y Epicrisis) -->
       @if (vistaActual === 'paciente' || rolActual === 'Paciente') {
         <app-portal-paciente [rolActual]="rolActual"></app-portal-paciente>
+      }
+
+      <!-- 9. Vista: Servicio de Laboratorio LIS & Valores de Pánico (Evaluación 3 - Propuesta 4) -->
+      @if (vistaActual === 'laboratorio' && rolActual !== 'Paciente') {
+        <app-laboratorio-emisor
+          [pacientes]="pacientes"
+          [listaTriage]="listaTriage"
+          [nombreUsuario]="nombreUsuario"
+          (onResultadoEmitido)="cargarTriage()">
+        </app-laboratorio-emisor>
+      }
+
+      <!-- 10. Vista: Dashboard Operativo de Saturación y Boxes en Vivo (Evaluación 3 - Propuesta 3) -->
+      @if (vistaActual === 'saturacion' && rolActual !== 'Paciente') {
+        <app-dashboard-saturacion
+          [rolActual]="rolActual"
+          [modoKiosk]="modoKioskTv"
+          (onToggleKiosk)="modoKioskTv = $event">
+        </app-dashboard-saturacion>
       }
     </div>
   </main>

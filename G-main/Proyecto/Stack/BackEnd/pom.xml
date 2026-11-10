@@ -105,6 +105,18 @@
 			<artifactId>spring-boot-starter-amqp</artifactId>
 		</dependency>
 
+		<!-- ── RabbitMQ Stream Support (Evaluación 3 - Puerto 5552) ── -->
+		<dependency>
+			<groupId>org.springframework.amqp</groupId>
+			<artifactId>spring-rabbit-stream</artifactId>
+		</dependency>
+
+		<!-- ── Spring WebSocket & STOMP (Push en Vivo a Angular) ── -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-websocket</artifactId>
+		</dependency>
+
 		<!-- ── OpenPDF (Generación de Recetas y Epicrisis PDF) ── -->
 		<dependency>
 			<groupId>com.github.librepdf</groupId>

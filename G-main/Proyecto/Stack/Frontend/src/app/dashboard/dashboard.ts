@@ -20,6 +20,9 @@ import { FarmaciaTableroComponent } from '../features/farmacia/farmacia-tablero/
 import { AuditoriaVisorComponent } from '../features/admin/auditoria-visor/auditoria-visor.component';
 import { PortalPacienteComponent } from '../features/pacientes/portal-paciente/portal-paciente.component';
 import { UniversalClockComponent } from '../core/components/universal-clock/universal-clock.component';
+import { LaboratorioEmisorComponent } from '../features/laboratorio/laboratorio-emisor/laboratorio-emisor.component';
+import { DashboardSaturacionComponent } from '../features/saturacion/dashboard-saturacion/dashboard-saturacion.component';
+import { StreamingHospitalService } from '../core/services/streaming-hospital.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -34,16 +37,20 @@ import { UniversalClockComponent } from '../core/components/universal-clock/univ
     FarmaciaTableroComponent,
     AuditoriaVisorComponent,
     PortalPacienteComponent,
-    UniversalClockComponent
+    UniversalClockComponent,
+    LaboratorioEmisorComponent,
+    DashboardSaturacionComponent
   ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss'
 })
 export class Dashboard implements OnInit {
   rolActual: string = 'Administrador';
-  vistaActual: 'listado' | 'registro' | 'detalle' | 'triage' | 'reportes' | 'farmacia' | 'auditoria' | 'paciente' = 'listado';
+  vistaActual: 'listado' | 'registro' | 'detalle' | 'triage' | 'reportes' | 'farmacia' | 'auditoria' | 'paciente' | 'laboratorio' | 'saturacion' = 'listado';
   esSuperuser: boolean = false;
-  rolesDisponibles: string[] = ['Administrador', 'Médico', 'Enfermera', 'Admisión', 'Farmacia', 'Paciente'];
+  rolesDisponibles: string[] = ['Administrador', 'Médico', 'Enfermera', 'Admisión', 'Farmacia', 'Laboratorio', 'Paciente'];
+  modoKioskTv: boolean = false;
+  alertaGlobalPanicoLis: any = null;
 
   pacientes: any[] = [];
   medicos: any[] = [];
@@ -97,6 +104,7 @@ export class Dashboard implements OnInit {
     private triageService: TriageService,
     private firebaseUserService: FirebaseUserService,
     private realtimeSyncService: RealtimeSyncService,
+    private streamingHospitalService: StreamingHospitalService,
     private router: Router,
     private cdr: ChangeDetectorRef
   ) { }
@@ -136,14 +144,33 @@ export class Dashboard implements OnInit {
     if (this.rolActual === 'Administrador') {
       this.cargarUsuariosAdmin();
     }
-    // La enfermera siempre entra en vista triage, Farmacia en farmacia, Paciente en paciente
+    // La enfermera siempre entra en vista triage, Farmacia en farmacia, Laboratorio en laboratorio, Paciente en paciente
     if (this.rolActual === 'Enfermera') {
       this.vistaActual = 'triage';
     } else if (this.rolActual === 'Farmacia') {
       this.vistaActual = 'farmacia';
+    } else if (this.rolActual === 'Laboratorio') {
+      this.vistaActual = 'laboratorio';
+      this.cargarTriage();
     } else if (this.rolActual === 'Paciente') {
       this.vistaActual = 'paciente';
     }
+
+    // Suscripción a RabbitMQ Streams vía STOMP WebSocket (/api/ws-rednorte)
+    this.streamingHospitalService.alertasPanicoLab$.subscribe(alerta => {
+      if (this.rolActual !== 'Paciente') {
+        this.alertaGlobalPanicoLis = alerta;
+        this.cargarTriage();
+        this.cargarReportes();
+        this.cdr.detectChanges();
+      }
+    });
+
+    this.streamingHospitalService.triageActualizaciones$.subscribe(() => {
+      if (this.rolActual !== 'Paciente') {
+        this.cargarTriage();
+      }
+    });
 
     // Suscripción a Firebase RTDB para recarga automática
     this.realtimeSyncService.triageUpdates$.subscribe(() => {
@@ -167,6 +194,10 @@ export class Dashboard implements OnInit {
       this.cargarTriage();
     } else if (nuevoRol === 'Farmacia') {
       this.vistaActual = 'farmacia';
+    } else if (nuevoRol === 'Laboratorio') {
+      this.vistaActual = 'laboratorio';
+      this.cargarTriage();
+      this.cargarPacientes();
     } else if (nuevoRol === 'Administrador') {
       this.vistaActual = 'listado';
       this.cargarUsuariosAdmin();
@@ -174,7 +205,7 @@ export class Dashboard implements OnInit {
     } else if (nuevoRol === 'Paciente') {
       this.vistaActual = 'paciente';
     } else if (nuevoRol === 'Admisión') {
-      if (this.vistaActual === 'farmacia' || this.vistaActual === 'auditoria' || this.vistaActual === 'paciente') {
+      if (this.vistaActual === 'farmacia' || this.vistaActual === 'auditoria' || this.vistaActual === 'paciente' || this.vistaActual === 'laboratorio' || this.vistaActual === 'saturacion') {
         this.vistaActual = 'listado';
       }
       this.cargarTriage();
@@ -208,7 +239,7 @@ export class Dashboard implements OnInit {
     this.menuMovilAbierto = false;
   }
 
-  cambiarVista(vista: 'listado' | 'registro' | 'detalle' | 'triage' | 'reportes' | 'farmacia' | 'auditoria' | 'paciente') {
+  cambiarVista(vista: 'listado' | 'registro' | 'detalle' | 'triage' | 'reportes' | 'farmacia' | 'auditoria' | 'paciente' | 'laboratorio' | 'saturacion') {
     if (this.rolActual === 'Paciente') {
       this.vistaActual = 'paciente';
       return;
@@ -232,7 +263,7 @@ export class Dashboard implements OnInit {
         this.cargarUsuariosAdmin();
       }
     }
-    if (vista === 'triage' && this.rolActual !== 'Administrador') this.cargarTriage();
+    if (vista === 'triage' || vista === 'laboratorio') this.cargarTriage();
     if (vista === 'reportes') this.cargarReportes();
   }
 

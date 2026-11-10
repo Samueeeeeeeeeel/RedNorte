@@ -37,9 +37,9 @@ public class TriageController {
         }
     }
 
-    // Listar pacientes en espera y en atención ordenados por prioridad de urgencia (Asistencial)
+    // Listar pacientes en espera y en atención ordenados por prioridad de urgencia (Asistencial y Laboratorio LIS)
     @GetMapping("/activos")
-    @PreAuthorize("hasAnyAuthority('ROLE_MEDICO', 'ROLE_ADMISION', 'ROLE_ENFERMERA', 'MEDICO', 'ADMISION', 'ENFERMERA', 'Admisión', 'Médico', 'Enfermera')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ADMISION', 'ROLE_ENFERMERA', 'ROLE_LABORATORIO', 'ADMIN', 'MEDICO', 'ADMISION', 'ENFERMERA', 'LABORATORIO', 'Administrador', 'Admisión', 'Médico', 'Enfermera', 'Laboratorio')")
     public ResponseEntity<?> listarActivos() {
         try {
             List<ListaEsperaResponseDTO> lista = triageService.listarActivosPriorizados();
