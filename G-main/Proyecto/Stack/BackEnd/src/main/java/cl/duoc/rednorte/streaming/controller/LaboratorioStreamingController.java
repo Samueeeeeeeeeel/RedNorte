@@ -16,11 +16,13 @@ import cl.duoc.rednorte.triage.repository.ListaEsperaRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
+@Slf4j
 @RestController
 @RequestMapping("/api")
 public class LaboratorioStreamingController {
@@ -149,6 +151,48 @@ public class LaboratorioStreamingController {
     @GetMapping("/streaming/saturacion/snapshot")
     public ResponseEntity<MetricasSaturacionDTO> obtenerSnapshotSaturacion() {
         return ResponseEntity.ok(metricsAggregatorService.calcularSnapshotEnMemoria());
+    }
+
+    /**
+     * Adscribe o libera a un médico de guardia en un Box físico de atención.
+     * En caso de que el box ya esté ocupado por otro médico, responde con HTTP 409 Conflict.
+     */
+    @PostMapping("/streaming/saturacion/medico-box")
+    public ResponseEntity<?> gestionarMedicoBox(@RequestBody Map<String, String> body) {
+        String accion = body.getOrDefault("accion", "ASIGNAR");
+        String boxId = body.get("boxId");
+        String nombre = body.getOrDefault("nombreMedico", "Médico de Guardia");
+        String rut = body.getOrDefault("rutMedico", "");
+        String especialidad = body.getOrDefault("especialidad", "Medicina General");
+
+        try {
+            MetricasSaturacionDTO snap;
+            if ("LIBERAR".equalsIgnoreCase(accion)) {
+                snap = metricsAggregatorService.desvincularMedicoDeBox(boxId, rut, nombre);
+            } else {
+                snap = metricsAggregatorService.adscribirMedicoABox(boxId, nombre, rut, especialidad);
+            }
+
+            Map<String, Object> resp = new LinkedHashMap<>();
+            resp.put("boxId", boxId);
+            resp.put("medicoAsignado", nombre);
+            resp.put("snapshot", snap);
+            return ResponseEntity.ok(resp);
+        } catch (IllegalArgumentException ex) {
+            log.warn("⚠️ Conflicto al adscribir médico a box {}: {}", boxId, ex.getMessage());
+            return ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT).body(Map.of(
+                    "error", "Box ocupado",
+                    "mensaje", ex.getMessage()
+            ));
+        }
+    }
+
+    /**
+     * Retorna el mapa actual de médicos en turno asignados a sus respectivos boxes.
+     */
+    @GetMapping("/streaming/saturacion/medicos-turnos")
+    public ResponseEntity<Map<String, HospitalMetricsAggregatorService.MedicoTurnoBoxDTO>> obtenerMedicosEnTurno() {
+        return ResponseEntity.ok(metricsAggregatorService.obtenerMedicosEnTurno());
     }
 
     /**

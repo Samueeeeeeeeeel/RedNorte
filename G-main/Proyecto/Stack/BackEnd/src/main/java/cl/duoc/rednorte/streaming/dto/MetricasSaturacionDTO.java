@@ -54,6 +54,10 @@ public class MetricasSaturacionDTO {
         private String rutPaciente;
         private String categoriaTriage;
         private String medicoAsignado;
+        private String medicoDeTurno;
+        private String rutMedicoDeTurno;
+        private String especialidadMedico;
+        private boolean tieneMedicoAsignado;
         private LocalDateTime horaOcupacion;
     }
 }

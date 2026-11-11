@@ -233,5 +233,29 @@ export class StreamingHospitalService {
       headers: this.getHeaders()
     });
   }
+
+  adscribirMedicoABox(
+    boxId: string,
+    nombreMedico: string,
+    rutMedico: string = '',
+    especialidad: string = 'Medicina General',
+    accion: 'ASIGNAR' | 'LIBERAR' = 'ASIGNAR'
+  ): Observable<any> {
+    return this.http.post<any>(`${environment.apiUrl}/streaming/saturacion/medico-box`, {
+      boxId,
+      nombreMedico,
+      rutMedico,
+      especialidad,
+      accion
+    }, {
+      headers: this.getHeaders()
+    });
+  }
+
+  obtenerMedicosEnTurno(): Observable<any> {
+    return this.http.get<any>(`${environment.apiUrl}/streaming/saturacion/medicos-turnos`, {
+      headers: this.getHeaders()
+    });
+  }
 }
 

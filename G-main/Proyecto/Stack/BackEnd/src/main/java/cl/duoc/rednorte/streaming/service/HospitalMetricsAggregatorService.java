@@ -53,6 +53,7 @@ public class HospitalMetricsAggregatorService {
     // ── Estado en Memoria (Proyecciones Streaming sincronizadas con usuarios reales) ──
     private final Map<String, BoxEstadoDTO> estadoBoxes = new LinkedHashMap<>();
     private final Map<String, BoxEstadoDTO> evaluacionesTriageActivas = new ConcurrentHashMap<>();
+    private final Map<String, MedicoTurnoBoxDTO> medicosEnBox = new ConcurrentHashMap<>();
     private final List<EventoHospitalarioDTO> ventanaEventos = new CopyOnWriteArrayList<>();
     private final List<EventoHospitalarioDTO> ultimosEventosLog = new CopyOnWriteArrayList<>();
     private final Map<String, List<Double>> tiemposEsperaPorCategoria = new ConcurrentHashMap<>();
@@ -273,14 +274,20 @@ public class HospitalMetricsAggregatorService {
         if (boxIdPreferido != null && !boxIdPreferido.isBlank() && estadoBoxes.containsKey(boxIdPreferido.trim())) {
             BoxEstadoDTO pref = estadoBoxes.get(boxIdPreferido.trim());
             if (!pref.isOcupado() && !"TRIAGE_ENFERMERIA".equals(pref.getTipo())) {
-                return pref.getBoxId();
+                // REANIMACION (Shock Room) siempre está disponible para soporte vital crítico.
+                // Los demás cubículos clínicos requieren obligatoriamente tener un médico de guardia activo asignado.
+                if ("REANIMACION".equalsIgnoreCase(pref.getTipo()) || (pref.isTieneMedicoAsignado() && medicosEnBox.containsKey(pref.getBoxId()))) {
+                    return pref.getBoxId();
+                }
             }
         }
 
         if (tipoRequerido != null && !tipoRequerido.isBlank()) {
             for (BoxEstadoDTO b : estadoBoxes.values()) {
                 if (!b.isOcupado() && tipoRequerido.equalsIgnoreCase(b.getTipo())) {
-                    return b.getBoxId();
+                    if ("REANIMACION".equalsIgnoreCase(b.getTipo()) || (b.isTieneMedicoAsignado() && medicosEnBox.containsKey(b.getBoxId()))) {
+                        return b.getBoxId();
+                    }
                 }
             }
         }
@@ -629,7 +636,19 @@ public class HospitalMetricsAggregatorService {
             box.setNombrePaciente(nombrePaciente != null ? nombrePaciente : "Paciente Urgencia");
             box.setRutPaciente(rut != null ? rut : "En atención");
             box.setCategoriaTriage(categoria != null ? categoria : "C3");
-            box.setMedicoAsignado(medico != null ? medico : "Médico de Turno");
+
+            String profesional = medico;
+            MedicoTurnoBoxDTO m = medicosEnBox.get(box.getBoxId());
+            if (m != null) {
+                box.setTieneMedicoAsignado(true);
+                box.setMedicoDeTurno(m.getNombreMedico());
+                box.setRutMedicoDeTurno(m.getRutMedico());
+                box.setEspecialidadMedico(m.getEspecialidad());
+                if (profesional == null || profesional.isBlank() || profesional.toLowerCase().contains("turno") || profesional.toLowerCase().contains("sin asignar")) {
+                    profesional = m.getNombreMedico();
+                }
+            }
+            box.setMedicoAsignado(profesional != null ? profesional : "Médico de Turno");
             box.setHoraOcupacion(horaOcupacion != null ? horaOcupacion : LocalDateTime.now());
         }
     }
@@ -684,6 +703,102 @@ public class HospitalMetricsAggregatorService {
         b.setCategoriaTriage(null);
         b.setMedicoAsignado(null);
         b.setHoraOcupacion(null);
+
+        MedicoTurnoBoxDTO m = medicosEnBox.get(b.getBoxId());
+        if (m != null) {
+            b.setTieneMedicoAsignado(true);
+            b.setMedicoDeTurno(m.getNombreMedico());
+            b.setRutMedicoDeTurno(m.getRutMedico());
+            b.setEspecialidadMedico(m.getEspecialidad());
+        } else {
+            b.setTieneMedicoAsignado(false);
+            b.setMedicoDeTurno(null);
+            b.setRutMedicoDeTurno(null);
+            b.setEspecialidadMedico(null);
+        }
+    }
+
+    public synchronized Map<String, MedicoTurnoBoxDTO> obtenerMedicosEnTurno() {
+        return new LinkedHashMap<>(medicosEnBox);
+    }
+
+    public synchronized MetricasSaturacionDTO adscribirMedicoABox(String boxId, String nombreMedico, String rutMedico, String especialidad) {
+        if (boxId == null || boxId.isBlank()) {
+            return calcularSnapshotEnMemoria();
+        }
+        String cleanBox = boxId.trim();
+        String cleanRut = rutMedico != null ? rutMedico.trim() : null;
+        String cleanNombre = nombreMedico != null ? nombreMedico.trim() : "Médico de Turno";
+
+        // Regla de Exclusión Mutua: Si el box ya está asignado a OTRO médico activo, rechazar con conflicto
+        MedicoTurnoBoxDTO ocupanteActual = medicosEnBox.get(cleanBox);
+        if (ocupanteActual != null) {
+            boolean esElMismoRut = cleanRut != null && !cleanRut.isBlank() && cleanRut.equalsIgnoreCase(ocupanteActual.getRutMedico());
+            boolean esElMismoNombre = cleanNombre.equalsIgnoreCase(ocupanteActual.getNombreMedico());
+            if (!esElMismoRut && !esElMismoNombre) {
+                throw new IllegalArgumentException("El box " + cleanBox + " ya está asignado al facultativo " 
+                        + ocupanteActual.getNombreMedico() + ". Por favor seleccione un box disponible.");
+            }
+        }
+
+        // Si el médico ya tenía otro box asignado, desvincularlo primero para garantizar 1 box activo por médico
+        medicosEnBox.entrySet().removeIf(entry -> {
+            MedicoTurnoBoxDTO dto = entry.getValue();
+            boolean matchRut = cleanRut != null && !cleanRut.isBlank() && cleanRut.equalsIgnoreCase(dto.getRutMedico());
+            boolean matchNombre = cleanNombre.equalsIgnoreCase(dto.getNombreMedico());
+            return matchRut || matchNombre;
+        });
+
+        // Registrar adscripción de turno
+        MedicoTurnoBoxDTO nuevo = MedicoTurnoBoxDTO.builder()
+                .boxId(cleanBox)
+                .nombreMedico(cleanNombre)
+                .rutMedico(cleanRut)
+                .especialidad(especialidad != null && !especialidad.isBlank() ? especialidad.trim() : "Medicina General")
+                .fechaAsignacion(LocalDateTime.now())
+                .build();
+        medicosEnBox.put(cleanBox, nuevo);
+
+        sincronizarConTriageReal();
+        difundirMetricasConsolidadas();
+        return calcularSnapshotEnMemoria();
+    }
+
+    public synchronized MetricasSaturacionDTO desvincularMedicoDeBox(String boxId, String rutMedico) {
+        return desvincularMedicoDeBox(boxId, rutMedico, null);
+    }
+
+    public synchronized MetricasSaturacionDTO desvincularMedicoDeBox(String boxId, String rutMedico, String nombreMedico) {
+        if (boxId != null && !boxId.isBlank()) {
+            medicosEnBox.remove(boxId.trim());
+        }
+        String cleanRut = (rutMedico != null && !rutMedico.isBlank()) ? rutMedico.trim() : null;
+        String cleanNombre = (nombreMedico != null && !nombreMedico.isBlank() && !nombreMedico.toLowerCase().contains("guardia")) ? nombreMedico.trim() : null;
+        if (cleanRut != null || cleanNombre != null) {
+            medicosEnBox.entrySet().removeIf(e -> {
+                MedicoTurnoBoxDTO dto = e.getValue();
+                boolean matchRut = cleanRut != null && cleanRut.equalsIgnoreCase(dto.getRutMedico());
+                boolean matchNombre = cleanNombre != null && (cleanNombre.equalsIgnoreCase(dto.getNombreMedico())
+                        || cleanNombre.toLowerCase().contains(dto.getNombreMedico().toLowerCase())
+                        || dto.getNombreMedico().toLowerCase().contains(cleanNombre.toLowerCase()));
+                return matchRut || matchNombre;
+            });
+        }
+        sincronizarConTriageReal();
+        difundirMetricasConsolidadas();
+        return calcularSnapshotEnMemoria();
+    }
+
+    @lombok.Data
+    @lombok.Builder
+    @lombok.NoArgsConstructor
+    @lombok.AllArgsConstructor
+    public static class MedicoTurnoBoxDTO {
+        private String boxId;
+        private String nombreMedico;
+        private String rutMedico;
+        private String especialidad;
+        private LocalDateTime fechaAsignacion;
     }
 
     private void registrarTiempoEspera(String categoria, Double minutos) {

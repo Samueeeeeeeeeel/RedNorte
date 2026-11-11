@@ -239,7 +239,7 @@
                 </div>
                 <div class="box-meta-row">
                   <svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="row-svg"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><polyline points="16 11 18 13 22 9"></polyline></svg>
-                  <span class="box-meta">{{ box.medicoAsignado }}</span>
+                  <span class="box-meta">{{ box.medicoAsignado || box.medicoDeTurno || 'Médico de Turno' }}</span>
                 </div>
               </div>
 
@@ -260,6 +260,12 @@
                 <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
                 <span>{{ box.tipo === 'REANIMACION' ? 'Shock Room Lista' : (box.tipo === 'TRIAGE_ENFERMERIA' ? 'Listo para Triage' : 'Unidad Habilitada') }}</span>
               </div>
+              @if (box.tieneMedicoAsignado && box.medicoDeTurno) {
+                <div class="box-doctor-duty-badge" title="Médico de guardia asignado al box">
+                  <span class="duty-icon">👨‍⚕️</span>
+                  <span class="duty-name">{{ box.medicoDeTurno }}</span>
+                </div>
+              }
             }
           </div>
         }

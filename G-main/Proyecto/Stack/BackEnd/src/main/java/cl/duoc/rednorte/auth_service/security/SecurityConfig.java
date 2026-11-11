@@ -48,6 +48,7 @@ public class SecurityConfig {
                 .requestMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/api/admin/**").permitAll()
+                .requestMatchers("/api/laboratorio/**", "/api/streaming/**").permitAll()
                 .requestMatchers("/api/ws-rednorte/**", "/ws-rednorte/**", "/api/ws-rednorte-sockjs/**", "/ws-rednorte-sockjs/**").permitAll()
                 .anyRequest().authenticated()
             );
@@ -65,7 +66,8 @@ public class SecurityConfig {
             "https://rednorte-c4b1e.web.app",
             "https://rednorte-c4b1e.firebaseapp.com",
             "http://localhost:*",
-            "http://127.0.0.1:*"
+            "http://127.0.0.1:*",
+            "http://100.*:*"
         ));
         config.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"));
         config.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With"));

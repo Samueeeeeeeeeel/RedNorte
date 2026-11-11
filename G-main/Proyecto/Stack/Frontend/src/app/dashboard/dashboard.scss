@@ -965,3 +965,50 @@ $slate-50: #f8fafc;
     font-size: 13px;
   }
 }
+
+.doctor-box-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  background: #ecfdf5;
+  border: 1.5px solid #10b981;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #065f46;
+  box-shadow: 0 1px 3px rgba(16, 185, 129, 0.15);
+
+  .box-picker-icon {
+    font-size: 14px;
+  }
+
+  .box-picker-label {
+    white-space: nowrap;
+    color: #047857;
+    font-weight: 700;
+  }
+
+  .box-picker-select {
+    border: none;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 700;
+    color: #065f46;
+    outline: none;
+    cursor: pointer;
+    padding-right: 4px;
+
+    option {
+      background: #ffffff;
+      color: #1e293b;
+      font-weight: 600;
+
+      &:disabled {
+        background: #f1f5f9;
+        color: #94a3b8;
+        font-style: italic;
+      }
+    }
+  }
+}

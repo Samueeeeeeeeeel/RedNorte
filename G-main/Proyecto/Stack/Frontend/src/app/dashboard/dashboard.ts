@@ -78,6 +78,10 @@ export class Dashboard implements OnInit {
   mensajeError: string = '';
   menuMovilAbierto: boolean = false;
 
+  // Box de Guardia del Médico
+  miBoxAsignado: string = '';
+  boxesClinicosDisponibles: any[] = [];
+
   // Buscador Global Omnibox
   busquedaGlobal: string = '';
   busquedaGlobalAbierta: boolean = false;
@@ -141,6 +145,9 @@ export class Dashboard implements OnInit {
     if (this.rolActual !== 'Administrador' && this.rolActual !== 'Paciente') {
       this.cargarTriage();
     }
+    if (this.rolActual === 'Médico') {
+      this.iniciarBoxMedico();
+    }
     if (this.rolActual === 'Administrador') {
       this.cargarUsuariosAdmin();
     }
@@ -169,6 +176,25 @@ export class Dashboard implements OnInit {
     this.streamingHospitalService.triageActualizaciones$.subscribe(() => {
       if (this.rolActual !== 'Paciente') {
         this.cargarTriage();
+      }
+    });
+
+    // Suscripción al Monitor de Boxes en Tiempo Real para sincronizar Boxes de Médicos
+    this.streamingHospitalService.metricasSaturacion$.subscribe(snap => {
+      if (snap?.capacidadBoxes?.detalleBoxes) {
+        this.boxesClinicosDisponibles = snap.capacidadBoxes.detalleBoxes.filter(
+          (b: any) => b.tipo !== 'TRIAGE_ENFERMERIA'
+        );
+        // Si el médico tiene un box asignado y el snapshot indica que fue tomado por otro colega, desasignarlo localmente
+        if (this.miBoxAsignado && this.rolActual === 'Médico') {
+          const miBoxObj = snap.capacidadBoxes.detalleBoxes.find((b: any) => b.boxId === this.miBoxAsignado);
+          if (miBoxObj && this.estaBoxOcupadoPorOtroColega(miBoxObj)) {
+            this.miBoxAsignado = '';
+            localStorage.removeItem('mi_box_urgencia');
+            this.mostrarError(`El box ${miBoxObj.boxId} ahora está ocupado por ${miBoxObj.medicoDeTurno}. Por favor selecciona otro box.`);
+          }
+        }
+        this.cdr.detectChanges();
       }
     });
 
@@ -213,11 +239,115 @@ export class Dashboard implements OnInit {
     } else {
       this.cargarTriage();
       this.cargarPacientes();
-      if (this.vistaActual === 'registro' && nuevoRol === 'Médico') {
-        this.vistaActual = 'listado';
+      if (nuevoRol === 'Médico') {
+        this.iniciarBoxMedico();
+        if (this.vistaActual === 'registro') {
+          this.vistaActual = 'listado';
+        }
       }
     }
     this.cdr.detectChanges();
+  }
+
+  iniciarBoxMedico() {
+    this.cargarBoxesClinicosDisponibles();
+    const guardado = typeof localStorage !== 'undefined' ? localStorage.getItem('mi_box_urgencia') : null;
+    if (guardado) {
+      this.miBoxAsignado = guardado;
+      const nombreGuardado = localStorage.getItem('nombre_usuario') || this.nombreUsuario;
+      const nombreMedico = nombreGuardado
+        ? (!nombreGuardado.toLowerCase().startsWith('dr') ? `Dr(a). ${nombreGuardado}` : nombreGuardado)
+        : 'Dr. Facultativo de Turno';
+      const rut = localStorage.getItem('rut_usuario') || '';
+      this.streamingHospitalService.adscribirMedicoABox(this.miBoxAsignado, nombreMedico, rut, 'Medicina General', 'ASIGNAR').subscribe({
+        next: () => {},
+        error: (err) => {
+          // Si el box previo ahora pertenece a otro colega, resetear
+          this.miBoxAsignado = '';
+          localStorage.removeItem('mi_box_urgencia');
+          const msg = err?.error?.mensaje || 'El box asignado previamente ya no se encuentra disponible.';
+          this.mostrarError(msg);
+        }
+      });
+    }
+  }
+
+  estaBoxOcupadoPorOtroColega(box: any): boolean {
+    if (!box || (!box.tieneMedicoAsignado && !box.medicoDeTurno)) return false;
+    const miRut = (localStorage.getItem('rut_usuario') || '').trim();
+    const miNombre = (localStorage.getItem('nombre_usuario') || this.nombreUsuario || '').trim().toLowerCase();
+
+    // Si coincide con mi box asignado actual, no es de otro colega
+    if (this.miBoxAsignado && box.boxId === this.miBoxAsignado) return false;
+
+    // Si el RUT coincide conmigo, es mi propio turno
+    if (miRut && box.rutMedicoDeTurno && miRut.toLowerCase() === box.rutMedicoDeTurno.toLowerCase()) {
+      return false;
+    }
+
+    // Si el nombre coincide conmigo, es mi propio turno
+    const medicoEnBox = (box.medicoDeTurno || '').toLowerCase();
+    if (miNombre && (medicoEnBox.includes(miNombre) || miNombre.includes(medicoEnBox.replace('dr(a).', '').replace('dr.', '').trim()))) {
+      return false;
+    }
+
+    // Está asignado a otro profesional
+    return true;
+  }
+
+  cargarBoxesClinicosDisponibles() {
+    this.streamingHospitalService.obtenerSnapshotSaturacion().subscribe({
+      next: (snap) => {
+        if (snap?.capacidadBoxes?.detalleBoxes) {
+          this.boxesClinicosDisponibles = snap.capacidadBoxes.detalleBoxes.filter(
+            (b: any) => b.tipo !== 'TRIAGE_ENFERMERIA'
+          );
+          this.cdr.detectChanges();
+        }
+      },
+      error: () => {}
+    });
+  }
+
+  alCambiarMiBoxTurno() {
+    const boxPrevio = typeof localStorage !== 'undefined' ? localStorage.getItem('mi_box_urgencia') || '' : '';
+    const nuevoBox = this.miBoxAsignado;
+
+    const nombreGuardado = localStorage.getItem('nombre_usuario') || this.nombreUsuario;
+    const nombreMedico = nombreGuardado
+      ? (!nombreGuardado.toLowerCase().startsWith('dr') ? `Dr(a). ${nombreGuardado}` : nombreGuardado)
+      : 'Dr. Facultativo de Turno';
+    const rut = localStorage.getItem('rut_usuario') || '';
+
+    if (!nuevoBox) {
+      this.streamingHospitalService.adscribirMedicoABox('', nombreMedico, rut, 'Medicina General', 'LIBERAR').subscribe({
+        next: () => {
+          localStorage.removeItem('mi_box_urgencia');
+          this.miBoxAsignado = '';
+          this.mostrarExito('Has liberado tu box de guardia.');
+          this.cargarTriage();
+        },
+        error: (err) => {
+          this.miBoxAsignado = boxPrevio;
+          this.mostrarError(err?.error?.mensaje || 'Error al liberar el box de guardia.');
+        }
+      });
+      return;
+    }
+
+    this.streamingHospitalService.adscribirMedicoABox(nuevoBox, nombreMedico, rut, 'Medicina General', 'ASIGNAR').subscribe({
+      next: () => {
+        localStorage.setItem('mi_box_urgencia', nuevoBox);
+        this.mostrarExito(`🩺 Box asignado para tu guardia: ${nuevoBox}`);
+        this.cargarTriage();
+      },
+      error: (err) => {
+        this.miBoxAsignado = boxPrevio;
+        const msg = err?.error?.mensaje || 'Error al asignar el box de guardia. El box ya se encuentra ocupado por otro médico.';
+        this.mostrarError(msg);
+        this.cdr.detectChanges();
+      }
+    });
   }
 
   cargarMedicos() {
@@ -757,7 +887,12 @@ export class Dashboard implements OnInit {
       ? (this.rolActual === 'Médico' && !nombreGuardado.toLowerCase().startsWith('dr') ? `Dr(a). ${nombreGuardado}` : nombreGuardado)
       : (this.rolActual === 'Médico' ? 'Dr. Facultativo de Turno' : 'Personal Clínico');
 
-    this.triageService.iniciarAtencion(item.idListaEspera, { medicoTratante: nombreMedico }).subscribe({
+    const boxTag = this.miBoxAsignado ? `[BOX_ID:${this.miBoxAsignado}]` : '';
+
+    this.triageService.iniciarAtencion(item.idListaEspera, { 
+      medicoTratante: nombreMedico,
+      observaciones: boxTag
+    }).subscribe({
       next: () => {
         this.mostrarExito(`Atención médica iniciada para ${item.nombrePaciente} por ${nombreMedico}.`);
         this.cargarTriage();
@@ -907,9 +1042,34 @@ export class Dashboard implements OnInit {
   }
 
   cerrarSesion() {
-    localStorage.removeItem('token_clinica');
-    localStorage.removeItem('portalSeleccionado');
-    localStorage.removeItem('nombre_usuario');
-    this.router.navigate(['/']);
+    const boxAsignado = this.miBoxAsignado || (typeof localStorage !== 'undefined' ? localStorage.getItem('mi_box_urgencia') : null);
+    const rut = typeof localStorage !== 'undefined' ? localStorage.getItem('rut_usuario') || '' : '';
+    const nombre = this.nombreUsuario || (typeof localStorage !== 'undefined' ? localStorage.getItem('nombre_usuario') || '' : '');
+
+    let logoutEjecutado = false;
+    const finalizarLogout = () => {
+      if (logoutEjecutado) return;
+      logoutEjecutado = true;
+      localStorage.removeItem('token_clinica');
+      localStorage.removeItem('portalSeleccionado');
+      localStorage.removeItem('nombre_usuario');
+      localStorage.removeItem('rut_usuario');
+      localStorage.removeItem('user_roles');
+      localStorage.removeItem('user_email');
+      localStorage.removeItem('mi_box_urgencia');
+      this.miBoxAsignado = '';
+      this.router.navigate(['/']);
+    };
+
+    if (boxAsignado && this.rolActual === 'Médico') {
+      this.streamingHospitalService.adscribirMedicoABox(boxAsignado, nombre, rut, 'Medicina General', 'LIBERAR').subscribe({
+        next: () => finalizarLogout(),
+        error: () => finalizarLogout()
+      });
+      // Fallback de seguridad en caso de demora de red
+      setTimeout(() => finalizarLogout(), 1200);
+    } else {
+      finalizarLogout();
+    }
   }
 }

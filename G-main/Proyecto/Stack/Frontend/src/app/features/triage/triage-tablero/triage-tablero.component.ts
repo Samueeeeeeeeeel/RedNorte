@@ -25,6 +25,7 @@ export class TriageTableroComponent implements OnInit, OnChanges, OnDestroy {
   @Input() pacienteInicial: any = null;
   @Input() nombreUsuarioActual: string = '';
   @Input() esSuperuser: boolean = false;
+  @Input() miBoxAsignado: string = '';
 
   @Output() onIngresarTriage = new EventEmitter<any>();
   @Output() onIniciarAtencion = new EventEmitter<any>();
@@ -39,6 +40,22 @@ export class TriageTableroComponent implements OnInit, OnChanges, OnDestroy {
 
   filtroUrgenciaTriage: string = 'TODAS';
   busquedaTriage: string = '';
+  filtroMedico: 'TODOS' | 'MIS_PACIENTES' | 'DISPONIBLES' = 'TODOS';
+
+  get cantidadMisPacientes(): number {
+    if (!this.esMedico || !this.listaTriage) return 0;
+    return this.listaTriage.filter(i => this.esMiPaciente(i)).length;
+  }
+
+  get cantidadPacientesColegas(): number {
+    if (!this.esMedico || !this.listaTriage) return 0;
+    return this.listaTriage.filter(i => this.esPacienteDeOtroColega(i)).length;
+  }
+
+  get cantidadPacientesGenerales(): number {
+    if (!this.esMedico || !this.listaTriage) return 0;
+    return this.listaTriage.filter(i => this.esPacienteSinAsignar(i)).length;
+  }
 
   // Modales
   modalTriageAbierto: boolean = false;
@@ -270,7 +287,19 @@ export class TriageTableroComponent implements OnInit, OnChanges, OnDestroy {
         item.nombrePaciente?.toLowerCase().includes(this.busquedaTriage.toLowerCase()) ||
         item.rutPaciente?.toLowerCase().includes(this.busquedaTriage.toLowerCase()) ||
         item.especialidad?.toLowerCase().includes(this.busquedaTriage.toLowerCase());
-      return cumpleUrgencia && cumpleBusqueda;
+      
+      if (!cumpleUrgencia || !cumpleBusqueda) return false;
+
+      // Filtro de propiedad clínica exclusivo para médicos
+      if (this.esMedico) {
+        if (this.filtroMedico === 'MIS_PACIENTES') {
+          return this.esMiPaciente(item);
+        } else if (this.filtroMedico === 'DISPONIBLES') {
+          return !this.esPacienteDeOtroColega(item);
+        }
+      }
+
+      return true;
     });
   }
 
@@ -440,45 +469,69 @@ export class TriageTableroComponent implements OnInit, OnChanges, OnDestroy {
       .trim();
   }
 
-  puedeDarAlta(item: any): boolean {
-    // Si la perspectiva activa es Administrador (Portal Admin), tiene acceso total de supervisión
+  esMiPaciente(item: any): boolean {
+    if (!item) return false;
     if (this.rolActual === 'Administrador' || this.rolActual === 'ADMIN' || this.rolActual === 'ROLE_ADMIN') {
       return true;
     }
-
-    // Si no es perspectiva de Médico, no puede dar alta
-    if (!this.esMedico) {
-      return false;
-    }
+    if (!this.esMedico) return false;
 
     const medicoAsignado = (item.medicoTratante || '').trim();
+    const miNombre = this.normalizarNombre(this.nombreUsuarioActual || (typeof localStorage !== 'undefined' ? localStorage.getItem('nombre_usuario') : '') || '');
 
-    // Si no tiene médico asignado o es genérico ("Médico de Turno", "Sin asignar")
+    // 1. Si coincide por nombre de médico tratante
+    if (medicoAsignado && 
+        !medicoAsignado.toLowerCase().includes('turno') && 
+        !medicoAsignado.toLowerCase().includes('sin asignar') &&
+        !medicoAsignado.toLowerCase().includes('sin preferencia')) {
+      const nombreAsignadoNorm = this.normalizarNombre(medicoAsignado);
+      if (miNombre && nombreAsignadoNorm) {
+        if (miNombre === nombreAsignadoNorm || miNombre.includes(nombreAsignadoNorm) || nombreAsignadoNorm.includes(miNombre)) {
+          return true;
+        }
+        const misTokens = miNombre.split(/\s+/).filter(t => t.length >= 3);
+        const tokensAsignados = nombreAsignadoNorm.split(/\s+/).filter(t => t.length >= 3);
+        if (misTokens.some(t => tokensAsignados.includes(t))) {
+          return true;
+        }
+      }
+    }
+
+    // 2. Si el paciente está asignado o derivado a mi box de guardia actual
+    const boxPaciente = this.obtenerBoxActualPaciente(item);
+    if (this.miBoxAsignado && boxPaciente && this.miBoxAsignado.trim().toUpperCase() === boxPaciente.trim().toUpperCase()) {
+      return true;
+    }
+
+    return false;
+  }
+
+  esPacienteDeOtroColega(item: any): boolean {
+    if (!item || !this.esMedico) return false;
+    const medicoAsignado = (item.medicoTratante || '').trim();
+
+    // Si no tiene médico o es genérico, está en sala de espera disponible
     if (!medicoAsignado || 
         medicoAsignado.toLowerCase().includes('turno') || 
         medicoAsignado.toLowerCase().includes('sin asignar') ||
         medicoAsignado.toLowerCase().includes('sin preferencia')) {
-      return true;
-    }
-
-    const miNombre = this.normalizarNombre(this.nombreUsuarioActual || localStorage.getItem('nombre_usuario') || '');
-    const nombreAsignadoNorm = this.normalizarNombre(medicoAsignado);
-
-    if (!miNombre || !nombreAsignadoNorm) {
       return false;
     }
 
-    if (miNombre === nombreAsignadoNorm || 
-        miNombre.includes(nombreAsignadoNorm) || 
-        nombreAsignadoNorm.includes(miNombre)) {
-      return true;
+    // Si tiene médico asignado y no soy yo
+    return !this.esMiPaciente(item);
+  }
+
+  esPacienteSinAsignar(item: any): boolean {
+    if (!item || !this.esMedico) return false;
+    return !this.esMiPaciente(item) && !this.esPacienteDeOtroColega(item);
+  }
+
+  puedeDarAlta(item: any): boolean {
+    if (!item || item.estado !== 'EN_ATENCION') {
+      return false;
     }
-
-    // Comparar por palabras clave de más de 2 letras (ej: "artemio" vs "camilo")
-    const misTokens = miNombre.split(/\s+/).filter(t => t.length >= 3);
-    const tokensAsignados = nombreAsignadoNorm.split(/\s+/).filter(t => t.length >= 3);
-
-    return misTokens.some(t => tokensAsignados.includes(t));
+    return this.esMiPaciente(item);
   }
 
   tomarCaso(item: any) {
@@ -772,23 +825,31 @@ export class TriageTableroComponent implements OnInit, OnChanges, OnDestroy {
 
   obtenerBoxesHabilitadosPorDestino(nombreDestino?: string): any[] {
     const tipo = this.mapearNombreATipoBox(nombreDestino || this.boxDestino);
-    return (this.estadoBoxesEnVivo || []).filter(b => b.tipo === tipo && !b.ocupado);
+    return (this.estadoBoxesEnVivo || []).filter(b => {
+      if (b.tipo !== tipo || b.ocupado) return false;
+      // Reanimación (Shock Room C1) siempre está disponible para soporte vital crítico
+      if (tipo === 'REANIMACION') return true;
+      // Los demás boxes clínicos SOLO están disponibles si tienen un médico de guardia activo asignado
+      return b.tieneMedicoAsignado && !!b.medicoDeTurno;
+    });
   }
 
   obtenerResumenCuposPorDestino(nombreDestino: string): string {
     const tipo = this.mapearNombreATipoBox(nombreDestino);
     const todos = (this.estadoBoxesEnVivo || []).filter(b => b.tipo === tipo);
     if (todos.length === 0) return '';
-    const libres = todos.filter(b => !b.ocupado).length;
+    const habilitados = this.obtenerBoxesHabilitadosPorDestino(nombreDestino);
+    const libres = habilitados.length;
     return libres > 0
-      ? `(${libres}/${todos.length} habilitados)`
-      : `(0/${todos.length} habilitados — En espera)`;
+      ? `(${libres}/${todos.length} con médico)`
+      : `(0/${todos.length} disponibles — Sin médico)`;
   }
 
   obtenerInfoCupos(nombreDestino: string): { libres: number; totales: number; disponible: boolean } {
     const tipo = this.mapearNombreATipoBox(nombreDestino);
     const todos = (this.estadoBoxesEnVivo || []).filter(b => b.tipo === tipo);
-    const libres = todos.filter(b => !b.ocupado).length;
+    const habilitados = this.obtenerBoxesHabilitadosPorDestino(nombreDestino);
+    const libres = habilitados.length;
     return {
       libres,
       totales: todos.length,
@@ -803,6 +864,10 @@ export class TriageTableroComponent implements OnInit, OnChanges, OnDestroy {
 
   seleccionarUnidadEspecifica(boxId: string): void {
     this.boxUnidadAsignada = boxId;
+    const b = (this.estadoBoxesEnVivo || []).find(x => x.boxId === boxId);
+    if (b && (b.tieneMedicoAsignado || b.medicoDeTurno)) {
+      this.formaClasificar.medicoTratante = b.medicoDeTurno || b.medicoAsignado || '';
+    }
   }
 
   alCambiarTipoBoxDestino(preservarSeleccionSiSigueLibre: boolean = false) {
@@ -812,6 +877,14 @@ export class TriageTableroComponent implements OnInit, OnChanges, OnDestroy {
       if (sigueLibre) return;
     }
     this.boxUnidadAsignada = habilitados.length > 0 ? habilitados[0].boxId : '';
+    if (this.boxUnidadAsignada) {
+      const b = habilitados.find(x => x.boxId === this.boxUnidadAsignada);
+      if (b && (b.tieneMedicoAsignado || b.medicoDeTurno)) {
+        this.formaClasificar.medicoTratante = b.medicoDeTurno || b.medicoAsignado || '';
+      }
+    } else {
+      this.formaClasificar.medicoTratante = '';
+    }
   }
 
   obtenerBoxActualPaciente(item: any): string | null {

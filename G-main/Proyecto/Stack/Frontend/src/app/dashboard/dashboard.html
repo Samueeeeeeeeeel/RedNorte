@@ -326,6 +326,29 @@
         <!-- Reloj y Fecha Universal RedNorte -->
         <app-universal-clock></app-universal-clock>
 
+        <!-- Selector de Box de Guardia (Exclusivo Médico) -->
+        @if (rolActual === 'Médico') {
+          <div class="doctor-box-picker" title="Selecciona o cambia el Box donde atenderás durante tu turno">
+            <span class="box-picker-icon">🩺</span>
+            <span class="box-picker-label">Mi Box:</span>
+            <select class="box-picker-select" [(ngModel)]="miBoxAsignado" (change)="alCambiarMiBoxTurno()">
+              <option value="">(Sin box asignado)</option>
+              @for (box of boxesClinicosDisponibles; track box.boxId) {
+                @let ocupadoPorColega = estaBoxOcupadoPorOtroColega(box);
+                <option [value]="box.boxId" [disabled]="ocupadoPorColega">
+                  @if (ocupadoPorColega) {
+                    🔒 {{ box.boxId }} — Ocupado por {{ box.medicoDeTurno }}
+                  } @else if (box.boxId === miBoxAsignado) {
+                    ✓ {{ box.boxId }} — Mi Box Actual
+                  } @else {
+                    🟢 {{ box.boxId }} — Disponible ({{ box.nombreTipo || box.tipo }})
+                  }
+                </option>
+              }
+            </select>
+          </div>
+        }
+
         <!-- Perfil del Usuario -->
         <div class="user-profile">
           <div class="avatar">{{ obtenerIniciales() }}</div>
@@ -377,6 +400,7 @@
           [pacienteInicial]="pacienteParaDerivacion"
           [nombreUsuarioActual]="nombreUsuario"
           [esSuperuser]="esSuperuser"
+          [miBoxAsignado]="miBoxAsignado"
           (onIngresarTriage)="ingresarTriage($event)"
           (onIniciarAtencion)="iniciarAtencion($event)"
           (onDarAlta)="darAltaMedica($event)"

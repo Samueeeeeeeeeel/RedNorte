@@ -61,6 +61,20 @@
     </div>
     
     <div class="triage-controls">
+      @if (esMedico) {
+        <div class="doctor-filter-tabs">
+          <button type="button" class="btn-tab-filter" [class.active]="filtroMedico === 'TODOS'" (click)="filtroMedico = 'TODOS'">
+            Todos ({{ listaTriage.length }})
+          </button>
+          <button type="button" class="btn-tab-filter tab-my-patients" [class.active]="filtroMedico === 'MIS_PACIENTES'" (click)="filtroMedico = 'MIS_PACIENTES'">
+            ⭐ Mis Pacientes ({{ cantidadMisPacientes }})
+          </button>
+          <button type="button" class="btn-tab-filter tab-available" [class.active]="filtroMedico === 'DISPONIBLES'" (click)="filtroMedico = 'DISPONIBLES'">
+            👥 Disponibles ({{ cantidadMisPacientes + cantidadPacientesGenerales }})
+          </button>
+        </div>
+      }
+
       <div class="filter-group">
         <label>Urgencia:</label>
         <select [(ngModel)]="filtroUrgenciaTriage">
@@ -86,18 +100,50 @@
   <!-- Grilla de Pacientes en Espera (Tarjetas de alto contraste) -->
   <div class="triage-grid">
     @for (item of triageFiltrado; track item.idListaEspera; let idx = $index) {
-      <div class="triage-card" [ngClass]="'urgencia-' + item.nivelUrgencia.toLowerCase()" [style.boxShadow]="(item.escaladoPorStreaming || (item.observaciones && item.observaciones.includes('STREAMING LIS'))) ? '0 0 0 3px #ef4444, 0 10px 25px rgba(220,38,38,0.28)' : null">
+      <div class="triage-card" 
+           [ngClass]="'urgencia-' + item.nivelUrgencia.toLowerCase()"
+           [class.mi-paciente]="esMedico && esMiPaciente(item)"
+           [class.paciente-colega]="esMedico && esPacienteDeOtroColega(item)"
+           [class.paciente-sin-asignar]="esMedico && esPacienteSinAsignar(item)"
+           [style.boxShadow]="(item.escaladoPorStreaming || (item.observaciones && item.observaciones.includes('STREAMING LIS'))) ? '0 0 0 3px #ef4444, 0 10px 25px rgba(220,38,38,0.28)' : null">
         <div class="triage-card-header">
-          <span class="urgencia-badge" [ngClass]="item.nivelUrgencia.toLowerCase()">
-            @if (item.escaladoPorStreaming || (item.observaciones && item.observaciones.includes('STREAMING LIS'))) {
-              🚨 PUESTO #{{ idx + 1 }} · C1 ESCALADO POR LIS
-            } @else {
-              URGENCIA {{ item.nivelUrgencia }}
+          <div class="card-header-badges">
+            <span class="urgencia-badge" [ngClass]="item.nivelUrgencia.toLowerCase()">
+              @if (item.escaladoPorStreaming || (item.observaciones && item.observaciones.includes('STREAMING LIS'))) {
+                🚨 PUESTO #{{ idx + 1 }} · C1 ESCALADO POR LIS
+              } @else {
+                URGENCIA {{ item.nivelUrgencia }}
+              }
+            </span>
+
+            @if (esMedico) {
+              @if (esMiPaciente(item)) {
+                <span class="owner-badge badge-my-patient" title="Paciente asignado a tu nombre o a tu box">
+                  ⭐ MI PACIENTE
+                </span>
+              } @else if (esPacienteDeOtroColega(item)) {
+                <span class="owner-badge badge-colleague" title="Paciente asignado a otro médico de guardia">
+                  🔒 DE COLEGA
+                </span>
+              } @else {
+                <span class="owner-badge badge-unassigned" title="Paciente en sala general sin preferencia de médico">
+                  👥 SALA GENERAL
+                </span>
+              }
             }
-          </span>
+          </div>
+
           <span class="estado-tag" [ngClass]="item.estado.toLowerCase()">
             @if (item.estado === 'PENDIENTE') { ⏳ EN ESPERA }
-            @else if (item.estado === 'EN_EVALUACION') { 💉 EVALUADO }
+            @else if (item.estado === 'EN_EVALUACION') {
+              @if (esMedico && esMiPaciente(item)) {
+                🩺 DERIVADO A TU BOX
+              } @else if (esMedico && esPacienteDeOtroColega(item)) {
+                ⏳ ESPERANDO A COLEGA
+              } @else {
+                ⏳ EN ESPERA DE BOX
+              }
+            }
             @else if (item.estado === 'EN_ATENCION') { 👨‍⚕️ EN ATENCIÓN }
             @else { {{ item.estado }} }
           </span>
@@ -197,16 +243,48 @@
               <div class="triage-status-info in-progress">Paciente ya derivado al médico</div>
             }
           } @else if (esMedico) {
-            <!-- Médico: puede atender los derivados por enfermera (EN_EVALUACION) cuando su tipo de box esté habilitado -->
+            <!-- Médico: llama al paciente e inicia la atención en su box -->
             @if (item.estado === 'EN_EVALUACION') {
-              @if (obtenerPrimerBoxLibreParaItem(item); as boxLibre) {
-                <button class="btn-attend" (click)="iniciarAtencion(item)">
-                  🩺 Ingresar a {{ boxLibre.boxId }} y Atender
-                </button>
+              @if (esMiPaciente(item)) {
+                <!-- 1. Mi paciente asignado: botón de acción principal para llamarlo a mi box -->
+                @let boxDestino = miBoxAsignado || obtenerBoxActualPaciente(item) || (obtenerPrimerBoxLibreParaItem(item)?.boxId);
+                @if (boxDestino) {
+                  <button class="btn-attend btn-my-patient-action" (click)="iniciarAtencion(item)" title="Llamar al paciente e iniciar atención médica en tu box">
+                    🩺 Llamar a mi Box ({{ boxDestino }}) e Iniciar Atención
+                  </button>
+                } @else {
+                  <button class="btn-attend" disabled style="opacity: 0.65; cursor: not-allowed; background: #64748b;" title="Esperando liberación de box">
+                    ⏳ En Sala de Espera (Sin cupo en {{ obtenerTipoBoxRequeridoTexto(item) }})
+                  </button>
+                }
+              } @else if (esPacienteDeOtroColega(item)) {
+                <!-- 2. Paciente asignado a otro médico: aviso no intrusivo y botón de reasignación voluntaria -->
+                <div class="colleague-card-actions">
+                  <div class="colleague-info-box">
+                    <span class="lock-icon">🔒</span>
+                    <span class="colleague-name-text">
+                      Asignado a: <strong>{{ item.medicoTratante }}</strong>
+                      @if (obtenerBoxActualPaciente(item); as boxCol) {
+                        <span class="box-tag">({{ boxCol }})</span>
+                      }
+                    </span>
+                  </div>
+                  <button type="button" class="btn-reassign-card" (click)="tomarCaso(item)" title="Traspasar custodia médica y atender en mi box">
+                    🔄 Reasignar a mi Box
+                  </button>
+                </div>
               } @else {
-                <button class="btn-attend" disabled style="opacity: 0.65; cursor: not-allowed; background: #64748b;" title="Todos los boxes del tipo asignado están ocupados. Se habilitará automáticamente al desocuparse uno.">
-                  ⏳ En Sala de Espera (Sin cupo en {{ obtenerTipoBoxRequeridoTexto(item) }})
-                </button>
+                <!-- 3. Paciente en sala general sin preferencia de médico: botón para tomarlo libremente -->
+                @let boxDestino = miBoxAsignado || (obtenerPrimerBoxLibreParaItem(item)?.boxId);
+                @if (boxDestino) {
+                  <button class="btn-attend btn-claim-general" (click)="iniciarAtencion(item)" title="Tomar este paciente de la sala general y llamarlo a {{ boxDestino }}">
+                    👥 Tomar Paciente y Llamar a {{ boxDestino }}
+                  </button>
+                } @else {
+                  <button class="btn-attend" disabled style="opacity: 0.65; cursor: not-allowed; background: #64748b;">
+                    ⏳ En Sala de Espera (Sin cupo en {{ obtenerTipoBoxRequeridoTexto(item) }})
+                  </button>
+                }
               }
             } @else if (item.estado === 'EN_ATENCION') {
               <div class="doctor-actions-row">
@@ -931,17 +1009,17 @@
             <div class="assignment-header">
               <div class="assignment-title-group">
                 <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.2" fill="none" class="unit-icon"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-                <label class="form-sublabel">Unidad Específica Asignada (Solo Libres en Tiempo Real):</label>
+                <label class="form-sublabel">Unidad Específica Asignada (Solo Boxes con Médico de Guardia):</label>
               </div>
               @if (obtenerBoxesHabilitadosPorDestino(boxDestino).length > 0) {
                 <span class="badge-units-count">
-                  {{ obtenerBoxesHabilitadosPorDestino(boxDestino).length }} unidad(es) desocupada(s)
+                  {{ obtenerBoxesHabilitadosPorDestino(boxDestino).length }} box(es) con médico disponible
                 </span>
               }
             </div>
 
             @if (obtenerBoxesHabilitadosPorDestino(boxDestino).length > 0) {
-              <!-- Chips Rápidos de Boxes Habilitados -->
+              <!-- Chips Rápidos de Boxes Habilitados con Médico Activo -->
               <div class="boxes-units-chips">
                 @for (b of obtenerBoxesHabilitadosPorDestino(boxDestino); track b.boxId) {
                   <button type="button" 
@@ -950,7 +1028,11 @@
                           (click)="seleccionarUnidadEspecifica(b.boxId)">
                     <span class="chip-status-dot"></span>
                     <strong class="chip-id">{{ b.boxId }}</strong>
-                    <span class="chip-label">Habilitado</span>
+                    @if (b.tieneMedicoAsignado || b.medicoDeTurno) {
+                      <span class="chip-label" style="color: #047857; font-weight: 700;">👨‍⚕️ {{ b.medicoDeTurno || b.medicoAsignado }}</span>
+                    } @else {
+                      <span class="chip-label">Habilitado</span>
+                    }
                     @if (boxUnidadAsignada === b.boxId) {
                       <span class="chip-check">✓</span>
                     }
@@ -961,9 +1043,12 @@
               <!-- Selector y Banner de Confirmación -->
               <div class="unit-select-row">
                 <div class="select-col">
-                  <select class="modal-input unit-select-dropdown" [(ngModel)]="boxUnidadAsignada">
+                  <select class="modal-input unit-select-dropdown" [(ngModel)]="boxUnidadAsignada" (ngModelChange)="seleccionarUnidadEspecifica($event)">
                     @for (b of obtenerBoxesHabilitadosPorDestino(boxDestino); track b.boxId) {
-                      <option [value]="b.boxId">🟢 {{ b.boxId }} — {{ b.nombreTipo || boxDestino }} (Habilitado)</option>
+                      <option [value]="b.boxId">
+                        🟢 {{ b.boxId }} — {{ b.nombreTipo || boxDestino }}
+                        {{ (b.tieneMedicoAsignado || b.medicoDeTurno) ? '· 👨‍⚕️ Guardia: ' + (b.medicoDeTurno || b.medicoAsignado) : '· (Sin médico asignado)' }}
+                      </option>
                     }
                   </select>
                 </div>
@@ -973,15 +1058,15 @@
                 </div>
               </div>
             } @else {
-              <!-- Alerta Visual cuando no hay cupo inmediato -->
+              <!-- Alerta Visual cuando no hay médico de guardia activo en este tipo de box -->
               <div class="box-overflow-alert">
                 <div class="overflow-icon">⏳</div>
                 <div class="overflow-content">
-                  <strong class="overflow-title">Sin cupos inmediatos en {{ boxDestino }}</strong>
+                  <strong class="overflow-title">Sin médicos de guardia activos en {{ boxDestino }}</strong>
                   <p class="overflow-desc">
-                    Todas las unidades de este tipo están ocupadas en el monitor hospitalario en vivo. 
+                    No hay médicos en turno asignados a esta unidad en este momento. 
                     Al confirmar la categorización, el paciente liberará su box de evaluación actual (<strong>{{ boxTriageEnCurso || 'BOX-TRIAGE-01' }}</strong>) 
-                    y se derivará a la <strong>Sala de Espera Priorizada</strong> hasta que el sistema detecte un box liberado.
+                    y quedará en la <strong>Sala de Espera Priorizada</strong> hasta que un facultativo inicie su turno o tome el caso.
                   </p>
                 </div>
               </div>
@@ -1029,9 +1114,9 @@
             <polyline points="22 4 12 14.01 9 11.01"></polyline>
           </svg>
           @if (boxUnidadAsignada) {
-            Confirmar Evaluación &amp; Asignar a {{ boxUnidadAsignada }}
+            Confirmar Evaluación &amp; Derivar a {{ boxUnidadAsignada }} {{ formaClasificar.medicoTratante ? '(' + formaClasificar.medicoTratante + ')' : '' }}
           } @else {
-            Confirmar Evaluación &amp; Enviar a Sala de Espera (Esperando Cupo)
+            Confirmar Evaluación &amp; Derivar a Sala de Espera (Sin médico activo)
           }
         </button>
       </div>

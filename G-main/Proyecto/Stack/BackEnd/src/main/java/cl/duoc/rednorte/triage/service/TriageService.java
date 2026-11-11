@@ -162,9 +162,8 @@ public class TriageService {
         }
 
         String nuevaObs = obsPrevia.replaceAll("\\[BOX_PENDIENTE:[^\\]]+\\]", "").trim();
-        if (!nuevaObs.contains("[BOX_ID:")) {
-            nuevaObs = "[BOX_ID:" + boxIdAsignado + "] " + nuevaObs;
-        }
+        nuevaObs = nuevaObs.replaceAll("\\[BOX_ID:[^\\]]+\\]", "").trim();
+        nuevaObs = "[BOX_ID:" + boxIdAsignado + "] " + nuevaObs;
         if (dto != null && dto.getObservaciones() != null && !dto.getObservaciones().isBlank() && !nuevaObs.contains(dto.getObservaciones())) {
             nuevaObs = nuevaObs + " | " + dto.getObservaciones();
         }
@@ -509,15 +508,15 @@ public class TriageService {
             item.setMedicoTratante(null);
         }
 
+        // Tras categorización de enfermería, el paciente queda SIEMPRE en EN_EVALUACION
+        // (derivado al Box / fila de espera médica). NO pasa a EN_ATENCION hasta que el médico lo llama a su box.
+        item.setEstado("EN_EVALUACION");
+        item.setFechaAtencion(null);
+
         if (boxHabilitado != null) {
-            // Hay box habilitado de ese tipo -> Paciente ingresa directamente al Box Clínico asignado
-            item.setEstado("EN_ATENCION");
-            item.setFechaAtencion(LocalDateTime.now());
             obsLimpias = obsLimpias.replaceAll("\\[BOX_ID:[^\\]]+\\]", "").replaceAll("\\[BOX_PENDIENTE:[^\\]]+\\]", "").trim();
             obsLimpias = "[BOX_ID:" + boxHabilitado + "] " + obsLimpias;
         } else {
-            // Todos los boxes de ese tipo están ocupados -> Paciente vuelve a Sala de Espera hasta que se desocupe uno
-            item.setEstado("EN_EVALUACION");
             obsLimpias = obsLimpias.replaceAll("\\[BOX_ID:[^\\]]+\\]", "").trim();
             if (!obsLimpias.contains("[BOX_PENDIENTE:")) {
                 obsLimpias = "[BOX_PENDIENTE:" + tipoRequerido + "] " + obsLimpias;
@@ -572,27 +571,10 @@ public class TriageService {
                         .tiempoEsperaMinutos(Math.round(esperaMin * 10.0) / 10.0)
                         .profesionalResponsable(medicoTratante != null ? medicoTratante : "Enfermería Triage")
                         .detalle(boxHabilitado != null
-                                ? "Evaluado en Triage (" + manchester + ") -> Derivado a " + boxHabilitado
+                                ? "Evaluado en Triage (" + manchester + ") -> Derivado a " + boxHabilitado + " (En espera de llamado médico)"
                                 : "Evaluado en Triage (" + manchester + ") -> Vuelve a Sala de Espera (Sin cupo en " + tipoRequerido + ")")
                         .timestamp(LocalDateTime.now())
                         .build());
-
-                if (boxHabilitado != null) {
-                    hospitalStreamProducer.publicarEventoHospitalario(cl.duoc.rednorte.streaming.dto.EventoHospitalarioDTO.builder()
-                            .tipoEvento(cl.duoc.rednorte.streaming.dto.TipoEventoHospitalario.BOX_ASIGNADO)
-                            .idListaEspera(guardado.getIdListaEspera())
-                            .pacienteId(guardado.getPaciente() != null ? guardado.getPaciente().getIdPaciente() : null)
-                            .rut(rut)
-                            .nombrePaciente(nombre)
-                            .boxId(boxHabilitado)
-                            .categoriaTriage(manchester)
-                            .nivelUrgencia(urgenciaNormalizada)
-                            .tiempoEsperaMinutos(Math.round(esperaMin * 10.0) / 10.0)
-                            .profesionalResponsable(guardado.getMedicoTratante() != null ? guardado.getMedicoTratante() : "Médico de Turno")
-                            .detalle("Ingreso inmediato a " + boxHabilitado + " tras evaluación de enfermería")
-                            .timestamp(LocalDateTime.now())
-                            .build());
-                }
             }
             if (metricsAggregatorService != null) {
                 metricsAggregatorService.difundirMetricasConsolidadas();

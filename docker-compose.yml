@@ -108,7 +108,7 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD}
       JAVA_OPTS: "-Duser.timezone=America/Santiago -XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -Xms256m -Xmx512m"
     ports:
-      - "127.0.0.1:8080:8080"
+      - "8080:8080"
     networks:
       - rednorte-net
 
