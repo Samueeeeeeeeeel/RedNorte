@@ -59,6 +59,8 @@ export class Login {
     '18999888-7': 'camilo.nunez@icloud.com',
     '17666555-4': 'artemions@gmail.com',
     '20555444-0': 'sa.villanueva@duocuc.cl',
+    '19333222-6': 'juliosoto2011@gmail.com',
+    '19.333.222-6': 'juliosoto2011@gmail.com',
     '11111111-1': 'paciente@rednorte.cl',
     '22222222-2': 'paciente2@rednorte.cl'
   };

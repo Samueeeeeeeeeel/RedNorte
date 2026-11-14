@@ -379,7 +379,7 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     private void asignarRolLaboratorioASuperusuarios(Rol rolLaboratorio) {
-        List.of("artemions@gmail.com", "camilo.nunez@icloud.com", "sa.villanueva@duocuc.cl", "admin@rednorte.cl").forEach(email -> {
+        List.of("artemions@gmail.com", "camilo.nunez@icloud.com", "sa.villanueva@duocuc.cl", "admin@rednorte.cl", "juliosoto2011@gmail.com").forEach(email -> {
             usuarioRepository.findByEmail(email).ifPresent(u -> {
                 if (u.getRoles().stream().noneMatch(r -> "ROLE_LABORATORIO".equals(r.getNombreRol()))) {
                     u.getRoles().add(rolLaboratorio);
@@ -547,7 +547,7 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     private void asignarRolFarmaciaASuperusuarios(Rol rolFarmacia) {
-        List.of("artemions@gmail.com", "camilo.nunez@icloud.com", "sa.villanueva@duocuc.cl").forEach(email -> {
+        List.of("artemions@gmail.com", "camilo.nunez@icloud.com", "sa.villanueva@duocuc.cl", "juliosoto2011@gmail.com").forEach(email -> {
             usuarioRepository.findByEmail(email).ifPresent(u -> {
                 if (u.getRoles().stream().noneMatch(r -> "ROLE_FARMACEUTICO".equals(r.getNombreRol()))) {
                     u.getRoles().add(rolFarmacia);
@@ -564,7 +564,8 @@ public class DataInitializer implements CommandLineRunner {
         List<SuperuserPatientSeed> seeds = List.of(
             new SuperuserPatientSeed("camilo.nunez@icloud.com", "18999888-7", "Camilo Núñez", "ISAPRE", "MASCULINO", "O+", List.of("penicilina", "polen"), List.of("rinitis_alergica")),
             new SuperuserPatientSeed("artemions@gmail.com", "17666555-4", "Artemio Núñez", "FONASA", "MASCULINO", "A+", List.of("mariscos"), List.of("hipertension")),
-            new SuperuserPatientSeed("sa.villanueva@duocuc.cl", "20555444-0", "Samuel Villanueva", "FONASA", "MASCULINO", "B+", List.of("ibuprofeno"), List.of("asma"))
+            new SuperuserPatientSeed("sa.villanueva@duocuc.cl", "20555444-0", "Samuel Villanueva", "FONASA", "MASCULINO", "B+", List.of("ibuprofeno"), List.of("asma")),
+            new SuperuserPatientSeed("juliosoto2011@gmail.com", "19333222-6", "Julio Soto", "FONASA", "MASCULINO", "O+", List.of("penicilina"), List.of("hipertension"))
         );
 
         for (SuperuserPatientSeed seed : seeds) {
