@@ -1,0 +1,126 @@
+<section class="sla-page">
+  <header class="sla-header">
+    <div>
+      <span class="eyebrow">STREAMING · EVALUACIÓN 3</span>
+      <h1>Alertas de Cumplimiento SLA</h1>
+      <p>Seguimiento independiente de pacientes en espera según su categoría de triage.</p>
+    </div>
+    <button type="button" class="refresh-button" (click)="refreshNow()" [disabled]="loading">
+      {{ loading ? 'Actualizando…' : 'Actualizar ahora' }}
+    </button>
+  </header>
+
+  <div *ngIf="error" class="message error">{{ error }}</div>
+
+  <div *ngIf="status && !status.enabled" class="message warning">
+    <strong>Consumidor SLA desactivado.</strong>
+    La vista está instalada, pero el procesamiento debe habilitarse con
+    <code>rednorte.streaming.sla.enabled=true</code>.
+  </div>
+
+  <div *ngIf="status" class="summary-grid">
+    <article class="summary-card">
+      <span class="summary-label">Estado consumidor</span>
+      <strong [class.online]="status.enabled" [class.offline]="!status.enabled">
+        {{ status.enabled ? 'ACTIVO' : 'DESACTIVADO' }}
+      </strong>
+      <small>{{ status.consumerName }}</small>
+    </article>
+    <article class="summary-card danger">
+      <span class="summary-label">Casos monitoreados</span>
+      <strong>{{ status.activeCaseCount }}</strong>
+      <small>esperas activas en memoria</small>
+    </article>
+    <article class="summary-card">
+      <span class="summary-label">Eventos de alerta</span>
+      <strong>{{ status.recentAlertCount }}</strong>
+      <small>últimos {{ status.recentAlerts.length }} visibles</small>
+    </article>
+    <article class="summary-card">
+      <span class="summary-label">Última sincronización</span>
+      <strong class="timestamp">{{ status.generatedAt | date:'HH:mm:ss' }}</strong>
+      <small>{{ status.generatedAt | date:'dd/MM/yyyy' }}</small>
+    </article>
+  </div>
+
+  <div *ngIf="loading && !status" class="empty-state">
+    Consultando el consumidor SLA…
+  </div>
+
+  <div *ngIf="status" class="content-grid">
+    <article class="panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Pacientes en seguimiento</h2>
+          <p>El umbral se recalcula cuando cambia la categoría.</p>
+        </div>
+        <span class="count-badge">{{ status.activeCases.length }}</span>
+      </div>
+
+      <div *ngIf="status.activeCases.length === 0" class="empty-state">
+        No existen pacientes activos en el consumidor SLA.
+      </div>
+
+      <div class="case-list">
+        <article
+          *ngFor="let item of status.activeCases; trackBy: trackCase"
+          class="case-card"
+          [class.exceeded]="item.status === 'SLA_EXCEEDED'">
+          <div class="case-top">
+            <span class="category" [ngClass]="categoryClass(item.category)">
+              {{ item.category }}
+            </span>
+            <span class="state">
+              {{ item.status === 'SLA_EXCEEDED' ? 'SLA EXCEDIDO' : 'DENTRO DE SLA' }}
+            </span>
+          </div>
+          <h3>{{ item.patientName }}</h3>
+          <p class="case-id">{{ item.attentionId }} · Paciente {{ item.patientId }}</p>
+          <div class="case-metrics">
+            <span>Inicio <strong>{{ item.waitingSince | date:'HH:mm:ss' }}</strong></span>
+            <span>Límite <strong>{{ minutesFromDuration(item.threshold) }} min</strong></span>
+            <span>Offset <strong>#{{ item.lastProcessedOffset }}</strong></span>
+          </div>
+        </article>
+      </div>
+    </article>
+
+    <article class="panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Historial reciente</h2>
+          <p>Generación, actualización y resolución de alertas.</p>
+        </div>
+        <span class="count-badge">{{ status.recentAlerts.length }}</span>
+      </div>
+
+      <div *ngIf="status.recentAlerts.length === 0" class="empty-state">
+        Aún no se han emitido alertas SLA.
+      </div>
+
+      <div class="alert-list">
+        <article
+          *ngFor="let alert of status.recentAlerts; trackBy: trackAlert"
+          class="alert-row"
+          [ngClass]="alertClass(alert)">
+          <div class="alert-icon">{{ alert.type === 'ALERTA_SLA_RESUELTA' ? '✓' : '!' }}</div>
+          <div class="alert-body">
+            <div class="alert-title">
+              <strong>{{ alertLabel(alert) }}</strong>
+              <span class="category" [ngClass]="categoryClass(alert.category)">
+                {{ alert.category }}
+              </span>
+            </div>
+            <span>{{ alert.patientName }}</span>
+            <small>
+              Espera {{ minutesFromDuration(alert.waitedFor) }} min ·
+              Meta {{ minutesFromDuration(alert.threshold) }} min ·
+              Offset #{{ alert.sourceEventOffset }}
+            </small>
+          </div>
+          <time>{{ alert.occurredAt | date:'HH:mm:ss' }}</time>
+        </article>
+      </div>
+    </article>
+  </div>
+</section>

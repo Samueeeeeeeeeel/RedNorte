@@ -1,3 +1,4 @@
+import { SlaAlertasComponent } from '../features/saturacion/sla-alertas.component';
 import { Component, OnInit, ChangeDetectorRef, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -39,14 +40,15 @@ import { StreamingHospitalService } from '../core/services/streaming-hospital.se
     PortalPacienteComponent,
     UniversalClockComponent,
     LaboratorioEmisorComponent,
-    DashboardSaturacionComponent
+    DashboardSaturacionComponent,
+    SlaAlertasComponent
   ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss'
 })
 export class Dashboard implements OnInit {
   rolActual: string = 'Administrador';
-  vistaActual: 'listado' | 'registro' | 'detalle' | 'triage' | 'reportes' | 'farmacia' | 'auditoria' | 'paciente' | 'laboratorio' | 'saturacion' = 'listado';
+  vistaActual: 'listado' | 'registro' | 'detalle' | 'triage' | 'reportes' | 'farmacia' | 'auditoria' | 'paciente' | 'laboratorio' | 'saturacion' | 'sla' = 'listado';
   esSuperuser: boolean = false;
   rolesDisponibles: string[] = ['Administrador', 'Médico', 'Enfermera', 'Admisión', 'Farmacia', 'Laboratorio', 'Paciente'];
   modoKioskTv: boolean = false;
@@ -231,7 +233,7 @@ export class Dashboard implements OnInit {
     } else if (nuevoRol === 'Paciente') {
       this.vistaActual = 'paciente';
     } else if (nuevoRol === 'Admisión') {
-      if (this.vistaActual === 'farmacia' || this.vistaActual === 'auditoria' || this.vistaActual === 'paciente' || this.vistaActual === 'laboratorio' || this.vistaActual === 'saturacion') {
+      if (this.vistaActual === 'farmacia' || this.vistaActual === 'auditoria' || this.vistaActual === 'paciente' || this.vistaActual === 'laboratorio' || this.vistaActual === 'saturacion' || this.vistaActual === 'sla') {
         this.vistaActual = 'listado';
       }
       this.cargarTriage();
@@ -369,7 +371,7 @@ export class Dashboard implements OnInit {
     this.menuMovilAbierto = false;
   }
 
-  cambiarVista(vista: 'listado' | 'registro' | 'detalle' | 'triage' | 'reportes' | 'farmacia' | 'auditoria' | 'paciente' | 'laboratorio' | 'saturacion') {
+  cambiarVista(vista: 'listado' | 'registro' | 'detalle' | 'triage' | 'reportes' | 'farmacia' | 'auditoria' | 'paciente' | 'laboratorio' | 'saturacion' | 'sla') {
     if (this.rolActual === 'Paciente') {
       this.vistaActual = 'paciente';
       return;

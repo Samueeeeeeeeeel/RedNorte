@@ -114,6 +114,16 @@
       </a>
       }
 
+    @if (rolActual === 'Administrador' || rolActual === 'Médico' || rolActual === 'Enfermera') {
+      <a class="nav-item" [class.active]="vistaActual === 'sla'"
+        (click)="cambiarVista('sla')">
+        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>
+        </svg>
+        Alertas SLA (Live)
+      </a>
+    }
+
       <!-- Módulo 4: Nuevo Usuario (Administrador) / Nuevo Paciente (Admisión) -->
       @if (rolActual === 'Administrador' || rolActual === 'Admisión') {
       <a class="nav-item" [class.active]="vistaActual === 'registro'"
@@ -472,7 +482,13 @@
           [modoKiosk]="modoKioskTv"
           (onToggleKiosk)="modoKioskTv = $event">
         </app-dashboard-saturacion>
-      }
+  }
+
+  @if (vistaActual === 'sla' && rolActual !== 'Paciente') {
+    <app-sla-alertas></app-sla-alertas>
+  }
+
+
     </div>
   </main>
 
