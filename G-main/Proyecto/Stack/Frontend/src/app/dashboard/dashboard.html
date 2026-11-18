@@ -159,169 +159,30 @@
           <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2.5" fill="none"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
         </button>
 
-        <!-- Buscador Global Omnibox con Permisos RBAC -->
-        <div class="global-search-container">
-          <div class="search-top" [class.active]="busquedaGlobalAbierta && busquedaGlobal.trim().length > 0">
-            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor"
-              stroke-width="2" fill="none" stroke-linecap="round"
-              stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line
-                x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <input
-              type="text"
-              [placeholder]="rolActual === 'Administrador' ? 'Buscar pacientes, médicos o admisión...' : 'Buscar paciente por RUT o Nombre...'"
-              [(ngModel)]="busquedaGlobal"
-              (focus)="onFocusBusqueda()"
-              (blur)="onBlurBusqueda()">
-            @if (busquedaGlobal.trim().length > 0) {
-              <button type="button" class="btn-clear-search" (click)="limpiarBusquedaGlobal()" aria-label="Limpiar búsqueda">✕</button>
-            }
-          </div>
-
-          <!-- Dropdown Predictivo de Resultados Flotante -->
-          @if (busquedaGlobalAbierta && busquedaGlobal.trim().length > 0) {
-            @let resultados = obtenerResultadosBusquedaGlobal();
-            <div class="global-search-dropdown">
-              <!-- Sección Pacientes -->
-              @if (resultados.pacientes.length > 0) {
-                <div class="search-group-header">
-                  <span>Pacientes ({{ resultados.pacientes.length }})</span>
-                </div>
-                @for (p of resultados.pacientes; track p.rut) {
-                  <button type="button" class="search-result-item" (mousedown)="seleccionarPacienteBusqueda(p)">
-                    <div class="item-avatar-icon patient">👤</div>
-                    <div class="item-info">
-                      <div class="item-title-row">
-                        <strong class="item-title">{{ p.nombre }}</strong>
-                        <span class="item-rut">{{ p.rut }}</span>
-                      </div>
-                      <div class="item-sub-row">
-                        <span class="badge-prevision" [ngClass]="p.prevision?.toLowerCase()">{{ p.prevision }}</span>
-                        @if (rolActual === 'Médico' && p.datosClinicosSensibles?.alergias) {
-                          <span class="badge-alergia" title="Paciente con alergias">⚠️ Alergias</span>
-                        }
-                        @if (rolActual === 'Médico' && p.grupoSanguineo) {
-                          <span class="badge-blood">{{ p.grupoSanguineo }}</span>
-                        }
-                      </div>
-                    </div>
-                    <span class="item-action-hint">Ver Ficha →</span>
-                  </button>
-                }
-              }
-
-              <!-- Sección Médicos (Solo Administrador) -->
-              @if (rolActual === 'Administrador' && resultados.medicos.length > 0) {
-                <div class="search-group-header">
-                  <span>Médicos ({{ resultados.medicos.length }})</span>
-                </div>
-                @for (m of resultados.medicos; track m.idUsuario || m.rut) {
-                  <button type="button" class="search-result-item" (mousedown)="seleccionarUsuarioBusqueda(m)">
-                    <div class="item-avatar-icon doctor">🩺</div>
-                    <div class="item-info">
-                      <div class="item-title-row">
-                        <strong class="item-title">{{ m.nombre }}</strong>
-                        <span class="item-rut">{{ m.rut }}</span>
-                      </div>
-                      <div class="item-sub-row">
-                        <span class="badge-role doctor">{{ m.especialidad || 'Medicina General' }}</span>
-                        <span class="item-email">{{ m.email }}</span>
-                      </div>
-                    </div>
-                    <span class="item-action-hint">Gestionar →</span>
-                  </button>
-                }
-              }
-
-              <!-- Sección Admisión (Solo Administrador) -->
-              @if (rolActual === 'Administrador' && resultados.personalAdmision.length > 0) {
-                <div class="search-group-header">
-                  <span>Personal de Admisión ({{ resultados.personalAdmision.length }})</span>
-                </div>
-                @for (a of resultados.personalAdmision; track a.idUsuario || a.rut) {
-                  <button type="button" class="search-result-item" (mousedown)="seleccionarUsuarioBusqueda(a)">
-                    <div class="item-avatar-icon admission">📋</div>
-                    <div class="item-info">
-                      <div class="item-title-row">
-                        <strong class="item-title">{{ a.nombre }}</strong>
-                        <span class="item-rut">{{ a.rut }}</span>
-                      </div>
-                      <div class="item-sub-row">
-                        <span class="badge-role admission">Admisión Central</span>
-                        <span class="item-email">{{ a.email }}</span>
-                      </div>
-                    </div>
-                    <span class="item-action-hint">Gestionar →</span>
-                  </button>
-                }
-              }
-
-              <!-- Sección Químicos Farmacéuticos (Solo Administrador) -->
-              @if (rolActual === 'Administrador' && resultados.farmaceuticos.length > 0) {
-                <div class="search-group-header">
-                  <span>Químicos Farmacéuticos ({{ resultados.farmaceuticos.length }})</span>
-                </div>
-                @for (f of resultados.farmaceuticos; track f.idUsuario || f.rut) {
-                  <button type="button" class="search-result-item" (mousedown)="seleccionarUsuarioBusqueda(f)">
-                    <div class="item-avatar-icon doctor">💊</div>
-                    <div class="item-info">
-                      <div class="item-title-row">
-                        <strong class="item-title">{{ f.nombre }}</strong>
-                        <span class="item-rut">{{ f.rut }}</span>
-                      </div>
-                      <div class="item-sub-row">
-                        <span class="badge-role doctor" style="background: rgba(8, 145, 178, 0.15); color: #0891b2; border-color: rgba(8, 145, 178, 0.3);">{{ f.especialidad || 'Farmacia Hospitalaria' }}</span>
-                        <span class="item-email">{{ f.email }}</span>
-                      </div>
-                    </div>
-                    <span class="item-action-hint">Gestionar →</span>
-                  </button>
-                }
-              }
-
-              <!-- Estado Vacío -->
-              @if (!tieneResultadosBusqueda()) {
-                <div class="search-empty-state">
-                  <span>🔍 No se encontraron coincidencias para "{{ busquedaGlobal }}"</span>
-                </div>
-              }
-            </div>
-          }
-        </div>
-      </div>
-
-      <div class="topbar-right">
-        <!-- Selector Rápido de Perspectiva (Superuser / Modo Auditor) -->
+        <!-- Selector Rápido de Perspectiva (Superuser / Modo Auditor) en Formato Dropdown Compacto -->
         @if (esSuperuser) {
           <div class="superuser-role-switcher" title="Modo Superuser: Cambia de perspectiva instantáneamente sin desloguearte">
             <span class="switcher-label">
               <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
               Modo:
             </span>
-            <div class="switcher-pills">
-              <button type="button" class="pill-btn" [class.active]="rolActual === 'Administrador'" (click)="cambiarRolSuperuser('Administrador')">
-                👑 Admin
-              </button>
-              <button type="button" class="pill-btn" [class.active]="rolActual === 'Médico'" (click)="cambiarRolSuperuser('Médico')">
-                🩺 Médico
-              </button>
-              <button type="button" class="pill-btn" [class.active]="rolActual === 'Enfermera'" (click)="cambiarRolSuperuser('Enfermera')">
-                👩‍⚕️ Enfermera
-              </button>
-              <button type="button" class="pill-btn" [class.active]="rolActual === 'Admisión'" (click)="cambiarRolSuperuser('Admisión')">
-                📋 Admisión
-              </button>
-              <button type="button" class="pill-btn" [class.active]="rolActual === 'Farmacia'" (click)="cambiarRolSuperuser('Farmacia')">
-                💊 Farmacia
-              </button>
-              <button type="button" class="pill-btn" [class.active]="rolActual === 'Laboratorio'" (click)="cambiarRolSuperuser('Laboratorio')">
-                🧪 Laboratorio
-              </button>
-              <button type="button" class="pill-btn" [class.active]="rolActual === 'Paciente'" (click)="cambiarRolSuperuser('Paciente')">
-                👤 Paciente
-              </button>
+            <div class="switcher-select-wrapper">
+              <select class="switcher-select" [ngModel]="rolActual" (ngModelChange)="cambiarRolSuperuser($event)" aria-label="Cambiar modo superusuario">
+                <option value="Administrador">👑 Admin</option>
+                <option value="Médico">🩺 Médico</option>
+                <option value="Enfermera">👩‍⚕️ Enfermera</option>
+                <option value="Admisión">📋 Admisión</option>
+                <option value="Farmacia">💊 Farmacia</option>
+                <option value="Laboratorio">🧪 Laboratorio</option>
+                <option value="Paciente">👤 Paciente</option>
+              </select>
+              <svg class="switcher-chevron" viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.5" fill="none"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </div>
           </div>
         }
+      </div>
+
+      <div class="topbar-right">
 
         <!-- Reloj y Fecha Universal RedNorte -->
         <app-universal-clock></app-universal-clock>

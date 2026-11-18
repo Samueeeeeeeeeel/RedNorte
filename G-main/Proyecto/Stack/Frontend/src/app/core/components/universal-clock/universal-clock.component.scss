@@ -342,11 +342,12 @@ $slate-50: #f8fafc;
 
 @media (max-width: 640px) {
   .clock-badge {
-    padding: 5px 9px;
+    padding: 4px 8px;
     gap: 6px;
 
     .clock-display .clock-time {
-      font-size: 12px;
+      font-size: 11.5px;
+      font-weight: 700;
     }
 
     .clock-icon {
@@ -355,7 +356,35 @@ $slate-50: #f8fafc;
   }
 
   .clock-dropdown {
-    right: -50px;
+    right: -20px;
     width: 260px;
+    max-width: calc(100vw - 20px);
+  }
+}
+
+@media (max-width: 480px) {
+  .clock-badge {
+    padding: 3px 6px;
+    gap: 4px;
+
+    .live-pulse {
+      width: 6px;
+      height: 6px;
+      .pulse-dot { width: 5px; height: 5px; }
+      .pulse-ring { width: 10px; height: 10px; }
+    }
+
+    .tz-pill {
+      display: none; // Oculta la píldora "CLT" en móviles pequeños para evitar desbordes
+    }
+
+    .clock-display .clock-time {
+      font-size: 11px;
+    }
+  }
+
+  .clock-dropdown {
+    right: -10px;
+    width: 250px;
   }
 }
