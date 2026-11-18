@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 @ConfigurationProperties(prefix = "rednorte.streaming.sla")
 public class SlaProperties {
 
-    private boolean enabled = false;
+    private boolean enabled = true;
     private String consumerName = "sla-alert-engine-v1";
     private Map<String, Duration> thresholds = defaultThresholds();
 
