@@ -92,6 +92,9 @@ logs/
 G-main/Proyecto/Stack/Documentacion/
 **/DocumentacionMSJ_y_rabbitMQ/
 **/Documento/
+docs/video-mvp/
+video-mvp-remotion/
+
 # ── 9. Credenciales y Claves Privadas ─────────────────────────────────────────
 **/serviceAccountKey.json
 *-firebase-adminsdk-*.json
