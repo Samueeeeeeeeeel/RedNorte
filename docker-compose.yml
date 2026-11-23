@@ -139,6 +139,24 @@ services:
     networks:
       - rednorte-net
 
+  # ── 7. Dozzle: visor web de logs (solo lectura, solo desde el servidor) ─────
+  # Abrir vía Tailscale: http://100.87.50.88:9999 (mismo acceso que RabbitMQ :15672)
+  # Los logs contienen datos de pacientes: solo por Tailscale, no en la LAN ni en el túnel.
+  dozzle:
+    image: amir20/dozzle:v8
+    container_name: rednorte-dozzle
+    restart: unless-stopped
+    environment:
+      TZ: America/Santiago
+      DOZZLE_FILTER: "name=rednorte-"
+      DOZZLE_NO_ANALYTICS: "true"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      - "${TAILSCALE_IP:-100.87.50.88}:9999:8080"
+    networks:
+      - rednorte-net
+
 volumes:
   rednorte_mysql_data:
     name: rednorte_mysql_data
