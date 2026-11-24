@@ -15,6 +15,7 @@ import cl.duoc.rednorte.triage.model.ListaEspera;
 import cl.duoc.rednorte.triage.repository.ListaEsperaRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import lombok.extern.slf4j.Slf4j;
 
@@ -48,6 +49,7 @@ public class LaboratorioStreamingController {
     /**
      * Propuesta 4: Emite un resultado clínico de Laboratorio al Stream rednorte.laboratorio.resultados (Puerto 5552)
      */
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_LABORATORIO', 'ADMIN', 'LABORATORIO', 'Administrador', 'Laboratorio')")
     @PostMapping({"/laboratorio/emitir-resultado", "/laboratorio/simular"})
     public ResponseEntity<Map<String, Object>> emitirResultadoLaboratorio(@RequestBody LaboratorioResultadoDTO dto) {
         LaboratorioResultadoDTO procesado = laboratorioStreamConsumer.emitirYProcesarResultado(dto);
@@ -67,6 +69,7 @@ public class LaboratorioStreamingController {
     /**
      * Propuesta 4: Catálogo oficial de Exámenes de Urgencia y Umbrales de Pánico Clínico
      */
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ENFERMERA', 'ROLE_LABORATORIO', 'ADMIN', 'MEDICO', 'ENFERMERA', 'LABORATORIO', 'Administrador', 'Médico', 'Enfermera', 'Laboratorio')")
     @GetMapping("/laboratorio/catalogo-examenes")
     public ResponseEntity<List<Map<String, Object>>> obtenerCatalogoExamenes() {
         List<Map<String, Object>> catalogo = List.of(
@@ -127,6 +130,7 @@ public class LaboratorioStreamingController {
     /**
      * Propuesta 4: Obtiene los últimos eventos procesados en los streams de Laboratorio y Escalamientos
      */
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ENFERMERA', 'ROLE_LABORATORIO', 'ADMIN', 'MEDICO', 'ENFERMERA', 'LABORATORIO', 'Administrador', 'Médico', 'Enfermera', 'Laboratorio')")
     @GetMapping("/laboratorio/historial")
     public ResponseEntity<Map<String, Object>> obtenerHistorialStream() {
         return ResponseEntity.ok(Map.of(
@@ -140,6 +144,7 @@ public class LaboratorioStreamingController {
     /**
      * Propuesta 4: Demostración de Replayability (Relectura histórica desde OffsetSpecification.first())
      */
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ADMIN', 'Administrador')")
     @PostMapping("/laboratorio/replay")
     public ResponseEntity<Map<String, Object>> ejecutarReplayDesdeOffsetCero() {
         return ResponseEntity.ok(laboratorioStreamConsumer.ejecutarReplayHistoricoDesdeOffsetCero());
@@ -148,6 +153,7 @@ public class LaboratorioStreamingController {
     /**
      * Propuesta 3: Snapshot en memoria del Dashboard Operativo de Saturación
      */
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ENFERMERA', 'ROLE_ADMISION', 'ROLE_LABORATORIO', 'ADMIN', 'MEDICO', 'ENFERMERA', 'ADMISION', 'LABORATORIO', 'Administrador', 'Médico', 'Enfermera', 'Admisión', 'Laboratorio')")
     @GetMapping("/streaming/saturacion/snapshot")
     public ResponseEntity<MetricasSaturacionDTO> obtenerSnapshotSaturacion() {
         return ResponseEntity.ok(metricsAggregatorService.calcularSnapshotEnMemoria());
@@ -157,6 +163,7 @@ public class LaboratorioStreamingController {
      * Adscribe o libera a un médico de guardia en un Box físico de atención.
      * En caso de que el box ya esté ocupado por otro médico, responde con HTTP 409 Conflict.
      */
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ENFERMERA', 'ADMIN', 'MEDICO', 'ENFERMERA', 'Administrador', 'Médico', 'Enfermera')")
     @PostMapping("/streaming/saturacion/medico-box")
     public ResponseEntity<?> gestionarMedicoBox(@RequestBody Map<String, String> body) {
         String accion = body.getOrDefault("accion", "ASIGNAR");
@@ -190,6 +197,7 @@ public class LaboratorioStreamingController {
     /**
      * Retorna el mapa actual de médicos en turno asignados a sus respectivos boxes.
      */
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ENFERMERA', 'ROLE_ADMISION', 'ROLE_LABORATORIO', 'ADMIN', 'MEDICO', 'ENFERMERA', 'ADMISION', 'LABORATORIO', 'Administrador', 'Médico', 'Enfermera', 'Admisión', 'Laboratorio')")
     @GetMapping("/streaming/saturacion/medicos-turnos")
     public ResponseEntity<Map<String, HospitalMetricsAggregatorService.MedicoTurnoBoxDTO>> obtenerMedicosEnTurno() {
         return ResponseEntity.ok(metricsAggregatorService.obtenerMedicosEnTurno());
@@ -199,6 +207,7 @@ public class LaboratorioStreamingController {
      * Ocupa o libera un Box de Evaluación de Enfermería (BOX-TRIAGE-01 / BOX-TRIAGE-02)
      * cuando la enfermera inicia o cancela la evaluación clínica de un paciente.
      */
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_ENFERMERA', 'ADMIN', 'ENFERMERA', 'Administrador', 'Enfermera')")
     @PostMapping("/streaming/saturacion/triage-enfermeria")
     public ResponseEntity<Map<String, Object>> gestionarBoxTriageEnfermeria(@RequestBody Map<String, String> body) {
         String accion = body.getOrDefault("accion", "INICIAR_EVALUACION");
@@ -223,6 +232,7 @@ public class LaboratorioStreamingController {
      * Propuesta 3: Operación en vivo sobre rednorte.eventos.hospitalarios usando EXCLUSIVAMENTE
      * pacientes registrados reales de la base de datos (sin usuarios ficticios).
      */
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ADMIN', 'Administrador')")
     @PostMapping("/streaming/saturacion/simular-evento")
     public ResponseEntity<MetricasSaturacionDTO> simularEventoHospitalario(@RequestBody Map<String, Object> body) {
         String modo = String.valueOf(body.getOrDefault("modo", "ARRIBO_URGENCIA"));

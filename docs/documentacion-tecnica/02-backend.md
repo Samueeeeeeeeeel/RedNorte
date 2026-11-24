@@ -126,15 +126,15 @@ Todas las rutas van bajo `/api`. La columna "Acceso" resume la regla **real** de
 
 | Método | Ruta | Acceso real | Descripción |
 |---|---|---|---|
-| POST | `/laboratorio/emitir-resultado` (alias `/laboratorio/simular`) | **Sin autenticación ni `@PreAuthorize` (H2)** | Emite resultado de examen; detecta valor de pánico y publica en stream |
-| GET | `/laboratorio/catalogo-examenes` | **Sin autenticación (H2)** | Catálogo de exámenes |
-| GET | `/laboratorio/historial` | **Sin autenticación (H2)** | Historial de resultados |
-| POST | `/laboratorio/replay` | **Sin autenticación (H2)** | Reproduce eventos desde el stream |
-| GET | `/streaming/saturacion/snapshot` | **Sin autenticación (H2)** | Estado actual de saturación |
-| POST | `/streaming/saturacion/medico-box` | **Sin autenticación (H2)** | Asigna médico a box |
-| GET | `/streaming/saturacion/medicos-turnos` | **Sin autenticación (H2)** | Turnos médicos |
-| POST | `/streaming/saturacion/triage-enfermeria` | **Sin autenticación (H2)** | Asigna box de triage a enfermería |
-| POST | `/streaming/saturacion/simular-evento` | **Sin autenticación (H2)** | Inyecta evento hospitalario simulado |
+| POST | `/laboratorio/emitir-resultado` (alias `/laboratorio/simular`) | **Protegido (`@PreAuthorize`)** — `ADMIN`, `LABORATORIO` | Emite resultado de examen; detecta valor de pánico y publica en stream |
+| GET | `/laboratorio/catalogo-examenes` | **Protegido (`@PreAuthorize`)** — `ADMIN`, `MEDICO`, `ENFERMERA`, `LABORATORIO` | Catálogo de exámenes |
+| GET | `/laboratorio/historial` | **Protegido (`@PreAuthorize`)** — `ADMIN`, `MEDICO`, `ENFERMERA`, `LABORATORIO` | Historial de resultados clínicos y escalamientos |
+| POST | `/laboratorio/replay` | **Protegido (`@PreAuthorize`)** — `ADMIN` | Reproduce eventos desde el stream RabbitMQ |
+| GET | `/streaming/saturacion/snapshot` | **Protegido (`@PreAuthorize`)** — `ADMIN`, `MEDICO`, `ENFERMERA`, `ADMISION`, `LABORATORIO` | Estado actual de saturación en memoria |
+| POST | `/streaming/saturacion/medico-box` | **Protegido (`@PreAuthorize`)** — `ADMIN`, `MEDICO`, `ENFERMERA` | Asigna o desvincula médico a box de urgencia |
+| GET | `/streaming/saturacion/medicos-turnos` | **Protegido (`@PreAuthorize`)** — `ADMIN`, `MEDICO`, `ENFERMERA`, `ADMISION`, `LABORATORIO` | Turnos médicos vigentes en boxes |
+| POST | `/streaming/saturacion/triage-enfermeria` | **Protegido (`@PreAuthorize`)** — `ADMIN`, `ENFERMERA` | Asigna o libera box de triage a enfermería |
+| POST | `/streaming/saturacion/simular-evento` | **Protegido (`@PreAuthorize`)** — `ADMIN` | Inyecta evento hospitalario simulado |
 
 ### 4.7 Administración de RabbitMQ — `/api/admin`
 

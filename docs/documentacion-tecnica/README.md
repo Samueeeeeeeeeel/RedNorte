@@ -39,7 +39,7 @@ Esta carpeta describe la arquitectura, el código fuente, las pruebas y la opera
 | Build de producción del frontend (`ng build`) | Compila sin errores (solo advertencias de deprecación de Sass) | Ejecución |
 | Pruebas unitarias del frontend (`ng test`) | **2 de 3 archivos pasan. 1 prueba falla** (`Dashboard > should create`) | Ejecución |
 | Pruebas del backend (`mvnw test`) | **No ejecutadas**: Java no está instalado en el equipo de documentación | Intento de ejecución |
-| Análisis de autenticación y autorización | **2 hallazgos críticos**: el login institucional no verifica la identidad (H1) y hay rutas de administración y laboratorio públicas (H2) | Lectura de código (no reproducido en ejecución) |
+| Análisis de autenticación y autorización | **H1 Crítico**: login institucional sin verificación. **H2 Mitigado parcialmente**: endpoints de laboratorio y streaming asegurados con autenticación JWT y RBAC (`@PreAuthorize`); resta administración RabbitMQ. | Verificado en ejecución (`curl` devuelve 403 Forbidden sin token) |
 
 Detalle completo en [05 — Seguridad y hallazgos](05-seguridad-y-hallazgos.md) y [07 — Pruebas y verificación](07-pruebas-y-verificacion.md).
 

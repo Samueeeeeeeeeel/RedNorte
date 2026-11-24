@@ -52,7 +52,7 @@ Hay una contradicción importante con la documentación: `CLAUDE.md` afirma que 
 |---|---|---|---|---|
 | SEC-01 | Crítica | A. Autenticación | Login de Firebase sin verificación de identidad | `auth_service/controller/AuthController.java:61-75` |
 | SEC-02 | Crítica | B. Autorización | Administración de RabbitMQ sin autenticación | `security/SecurityConfig.java:50`, `admin/controller/*` |
-| SEC-03 | Crítica | B. Autorización | Endpoints de laboratorio y streaming sin autenticación | `security/SecurityConfig.java:51`, `streaming/controller/LaboratorioStreamingController.java` |
+| SEC-03 | Crítica | B. Autorización | Endpoints de laboratorio y streaming sin autenticación | `security/SecurityConfig.java:51`, `streaming/controller/LaboratorioStreamingController.java` | **Mitigado (24-Nov-2026)** |
 | SEC-04 | Alta | A. Autenticación | El 2FA se puede saltar mediante `firebase-login` | `AuthController.java:61`, `AuthController.java:159` |
 | SEC-05 | Alta | C. Exposición de datos | Enumeración de usuarios y fuga de correo por RUT | `AuthController.java:30-37` |
 | SEC-06 | Alta | D. 2FA (OTP) | El código OTP se escribe en el log en texto plano | `auth_service/service/OtpService.java:115` |
@@ -112,14 +112,21 @@ Hay una contradicción importante con la documentación: `CLAUDE.md` afirma que 
 
 #### SEC-03 — Endpoints de laboratorio y streaming sin autenticación
 - **Severidad:** Crítica
+- **Estado:** **Mitigado / Resuelto (24-Nov-2026)**
 - **Ubicación:** `security/SecurityConfig.java:51`; `streaming/controller/LaboratorioStreamingController.java:51,70,130,143,151,160,193,202,226`
-- **Descripción:** `/api/laboratorio/**` y `/api/streaming/**` son `permitAll`. El controlador no tiene `@PreAuthorize`.
-- **Operaciones expuestas:**
-  - `POST /api/laboratorio/emitir-resultado` y `/simular`: emitir resultados de laboratorio.
-  - `POST /api/laboratorio/replay`: reproducir eventos.
-  - `POST /api/streaming/saturacion/medico-box` y `/simular-evento`: alterar métricas y asignaciones de médicos y boxes.
-- **Impacto:** inserción de resultados clínicos falsos en el flujo de eventos, y alteración de la información de saturación usada para decisiones operativas.
-- **Recomendación:** exigir autenticación y rol. Si es un módulo de demostración, deshabilitarlo en el perfil de producción.
+- **Descripción:** Originalmente `/api/laboratorio/**` y `/api/streaming/**` tenían `permitAll` en Spring Security y el controlador carecía de `@PreAuthorize`, exponiendo emisión de exámenes, replay, consulta de historial clínico y manipulación de saturación a cualquier cliente anónimo.
+- **Impacto original:** Fuga de datos clínicos protegidos (RUT, nombres, diagnósticos críticos en `/laboratorio/historial`) e inserción no autenticada de resultados clínicos simulados.
+- **Resolución implementada:**
+  1. En `SecurityConfig.java`: se eliminó `permitAll` y se declaró `.requestMatchers("/api/laboratorio/**", "/api/streaming/**").authenticated()`.
+  2. En `LaboratorioStreamingController.java`: se implementó control de acceso basado en roles (RBAC) con anotaciones `@PreAuthorize` en todos los métodos del controlador:
+     - `/laboratorio/historial` y `/laboratorio/catalogo-examenes`: `ADMIN`, `MEDICO`, `ENFERMERA`, `LABORATORIO`.
+     - `/laboratorio/emitir-resultado`: `ADMIN`, `LABORATORIO`.
+     - `/laboratorio/replay` y `/streaming/saturacion/simular-evento`: `ADMIN`.
+     - `/streaming/saturacion/snapshot` y `/medicos-turnos`: `ADMIN`, `MEDICO`, `ENFERMERA`, `ADMISION`, `LABORATORIO`.
+     - `/streaming/saturacion/medico-box`: `ADMIN`, `MEDICO`, `ENFERMERA`.
+     - `/streaming/saturacion/triage-enfermeria`: `ADMIN`, `ENFERMERA`.
+- **Evidencia de verificación:**
+  Peticiones anónimas a `https://rednorte.camnr.uk/api/laboratorio/historial` devuelven `HTTP 403 Forbidden` con longitud de contenido 0. Verificado en entorno de producción el 24 de noviembre de 2026.
 
 ### C. Exposición de datos personales
 
@@ -268,7 +275,8 @@ Estos controles existen y deben mantenerse:
 
 | Fase | Falencias | Acción | Prioridad |
 |---|---|---|---|
-| 1. Inmediata | SEC-01, SEC-02, SEC-03 | Validar ID token con Firebase Admin; proteger `/api/admin/**` y los endpoints de laboratorio y streaming con rol. | Urgente |
+| 1. Inmediata | SEC-01, SEC-02 | Validar ID token con Firebase Admin; proteger `/api/admin/**` con rol. | Urgente |
+| 1. Inmediata | SEC-03 | Endpoints de laboratorio y streaming protegidos con `@PreAuthorize` y `.authenticated()`. | **Mitigado (24-Nov-2026)** |
 | 1. Inmediata | SEC-06, SEC-07 | Quitar el OTP del log; rotar contraseñas semilla y desactivar el seed fuera de desarrollo. | Urgente |
 | 2. Corto plazo | SEC-04, SEC-05, SEC-08, SEC-09, SEC-10 | Forzar OTP en el flujo para roles 2FA; eliminar `resolver-rut` y la redirección de correo; límite de intentos; restringir `/validar`. | Alta |
 | 3. Mediano plazo | SEC-11, SEC-12, SEC-13, SEC-14, SEC-15 | Vigencia corta de JWT con refresh; una sola config de CORS; logs en INFO; CSP y HSTS. | Media |
@@ -278,6 +286,7 @@ Estos controles existen y deben mantenerse:
 
 Después de cada corrección conviene comprobar, con pruebas dinámicas (por ejemplo, con `curl` o Postman sobre el entorno local):
 
+- `GET /api/laboratorio/historial` sin token responde **403 Forbidden** (Verificado en producción el 24-Nov-2026).
 - `POST /api/auth/firebase-login` con solo `{"email":"admin@rednorte.cl"}` debe responder **401**.
 - `POST /api/admin/queues/{name}/purge` sin token debe responder **401** o **403**.
 - `GET /api/auth/resolver-rut/{rut}` no debe devolver el correo.

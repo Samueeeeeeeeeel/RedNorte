@@ -61,7 +61,7 @@ Escala: **Crítico** (acceso no autorizado a datos o funciones sin esfuerzo), **
 | ID | Severidad | Hallazgo | Verificación |
 |---|---|---|---|
 | H1 | **Crítico** | Login institucional sin verificación de identidad; OTP eludible | Lectura de código |
-| H2 | **Crítico** | Rutas de administración de RabbitMQ, laboratorio y streaming públicas | Lectura de código |
+| H2 | **Crítico** | Rutas de administración de RabbitMQ, laboratorio y streaming públicas | Mitigado parcialmente (Laboratorio y Streaming asegurados el 24-Nov-2026; resta RabbitMQ) |
 | H3 | **Alto** | Contraseña de respaldo de RabbitMQ escrita en el código fuente | Lectura de código |
 | H4 | Medio | Clave de servicio de Firebase empaquetada en el JAR | Lectura de código |
 | H5 | Medio | Puertos publicados en todas las interfaces, contrario a la política | Lectura de `docker-compose.yml` |
@@ -130,6 +130,10 @@ Los controladores afectados no tienen `@PreAuthorize`:
 - Añadir `@PreAuthorize` a todos los métodos de los controladores de `admin` y `streaming`.
 - Mantener `permitAll` solo para `/api/auth/login`, `/api/auth/firebase-login` (tras corregir H1), `/api/auth/solicitar-otp` y `/api/auth/verificar-otp`.
 - Revisar si los endpoints WebSocket (`/api/ws-rednorte/**`) deben exigir autenticación al conectar.
+
+**Estado de mitigación (24-Nov-2026):**
+- **Laboratorio y Streaming (`/api/laboratorio/**`, `/api/streaming/**`):** **MITIGADO**. Se eliminó `permitAll` en `SecurityConfig.java`, forzando `.authenticated()`, y se agregaron anotaciones `@PreAuthorize` con RBAC granular (`ADMIN`, `MEDICO`, `ENFERMERA`, `LABORATORIO`) en los 9 endpoints de `LaboratorioStreamingController.java`. Verificado en ejecución en el entorno productivo con respuesta `HTTP 403 Forbidden` a peticiones anónimas.
+- **Administración de RabbitMQ (`/api/admin/**`):** Pendiente de mitigación.
 
 ---
 

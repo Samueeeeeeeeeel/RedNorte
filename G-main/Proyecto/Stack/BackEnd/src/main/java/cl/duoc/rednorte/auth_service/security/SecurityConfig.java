@@ -48,7 +48,7 @@ public class SecurityConfig {
                 .requestMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/api/admin/**").permitAll()
-                .requestMatchers("/api/laboratorio/**", "/api/streaming/**").permitAll()
+                .requestMatchers("/api/laboratorio/**", "/api/streaming/**").authenticated()
                 .requestMatchers("/api/ws-rednorte/**", "/ws-rednorte/**", "/api/ws-rednorte-sockjs/**", "/ws-rednorte-sockjs/**").permitAll()
                 .anyRequest().authenticated()
             );
