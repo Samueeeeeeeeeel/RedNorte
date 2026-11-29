@@ -36,7 +36,12 @@ public class OtpService {
     @Value("${app.otp.expiration-minutes:5}")
     private int minutosExpiracion;
 
-    // Mapa en memoria: email → { codigo, expiracion }
+    @Value("${app.otp.dev-redirect-email:}")
+    private String devRedirectEmail;
+
+    private static final int MAX_INTENTOS_FALLIDOS = 5;
+
+    // Mapa en memoria: email → { codigo, expiracion, intentos }
     // ConcurrentHashMap es thread-safe para múltiples logins simultáneos
     private final Map<String, OtpEntry> otpStore = new ConcurrentHashMap<>();
 
@@ -57,9 +62,9 @@ public class OtpService {
         // Generar código de 6 dígitos (entre 100000 y 999999)
         String codigo = String.format("%06d", RANDOM.nextInt(900000) + 100000);
 
-        // Guardar en memoria con tiempo de expiración
+        // Guardar en memoria con tiempo de expiración y contador de intentos (SEC-09)
         LocalDateTime expiracion = LocalDateTime.now().plusMinutes(minutosExpiracion);
-        otpStore.put(email, new OtpEntry(codigo, expiracion));
+        otpStore.put(email, new OtpEntry(codigo, expiracion, new java.util.concurrent.atomic.AtomicInteger(0)));
 
         // Enviar por correo al funcionario
         enviarCorreoOtp(email, nombre, codigo);
@@ -71,11 +76,7 @@ public class OtpService {
 
     /**
      * Valida si el código ingresado por el funcionario es correcto
-     * y no ha expirado.
-     *
-     * @param email  Correo del funcionario
-     * @param codigo Código de 6 dígitos ingresado en el formulario
-     * @return true si el código es válido y vigente; false en caso contrario
+     * y no ha expirado, aplicando límite contra fuerza bruta (SEC-09).
      */
     public boolean validarOtp(String email, String codigo) {
         OtpEntry entrada = otpStore.get(email);
@@ -90,7 +91,12 @@ public class OtpService {
         }
 
         if (!entrada.codigo().equals(codigo)) {
-            return false; // Código incorrecto
+            int fallos = entrada.intentos().incrementAndGet();
+            if (fallos >= MAX_INTENTOS_FALLIDOS) {
+                otpStore.remove(email);
+                log.warn("🛡️ [OTP BLOQUEADO] Superado límite de {} intentos fallidos para {}", MAX_INTENTOS_FALLIDOS, email);
+            }
+            return false;
         }
 
         // Código válido: eliminarlo para que no pueda reutilizarse
@@ -107,12 +113,14 @@ public class OtpService {
 
     private void enviarCorreoOtp(String destinatario, String nombre, String codigo) {
         String destinoReal = destinatario;
-        if (destinatario != null && destinatario.toLowerCase().endsWith("@rednorte.cl")) {
-            destinoReal = "samueligna8@gmail.com";
-            log.info("📧 [OTP REDIRECT] Redirigiendo OTP de {} -> {}", destinatario, destinoReal);
+        if (devRedirectEmail != null && !devRedirectEmail.isBlank()
+                && destinatario != null && destinatario.toLowerCase().endsWith("@rednorte.cl")) {
+            destinoReal = devRedirectEmail.trim();
+            log.info("📧 [OTP DEV REDIRECT] Redirigiendo OTP de {} -> entorno configurado", destinatario);
         }
 
-        log.info("🔐 [OTP GENERADO] Para: {} (destino: {}) | Código: {}", destinatario, destinoReal, codigo);
+        // SEC-06: Jamás escribir el código OTP en texto plano en los logs
+        log.info("🔐 [OTP GENERADO] Para: {} | Código enmascarado: ****** (vigencia {} min)", destinatario, minutosExpiracion);
 
         String asunto = "🔐 RedNorte — Código de Verificación de Acceso (" + destinatario + ")";
         String cuerpo = "Estimado/a " + nombre + ",\n\n" +
@@ -161,5 +169,5 @@ public class OtpService {
     //  RECORD INTERNO: Entrada del OTP Store
     // ─────────────────────────────────────────────────────────────────
 
-    private record OtpEntry(String codigo, LocalDateTime expiracion) {}
+    private record OtpEntry(String codigo, LocalDateTime expiracion, java.util.concurrent.atomic.AtomicInteger intentos) {}
 }

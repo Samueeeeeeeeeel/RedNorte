@@ -30,7 +30,7 @@ public class TriageAlertConsumer {
 
         } catch (Exception e) {
             log.error("❌ [SHOCK ROOM ALERT] Error procesando alerta crítica: {}", e.getMessage());
-            channel.basicNack(deliveryTag, false, true);
+            channel.basicNack(deliveryTag, false, false);
         }
     }
 }

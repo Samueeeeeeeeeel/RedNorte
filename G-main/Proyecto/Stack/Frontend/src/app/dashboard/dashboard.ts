@@ -129,6 +129,10 @@ export class Dashboard implements OnInit {
       try {
         const rolesArr: string[] = JSON.parse(rolesStr);
         this.esSuperuser = rolesArr.some(r => r.includes('ADMIN')) || rolesArr.length >= 3;
+        const soloPaciente = rolesArr.length > 0 && rolesArr.every(r => r.toUpperCase().includes('PACIENTE'));
+        if (soloPaciente) {
+          this.rolActual = 'Paciente';
+        }
       } catch {
         this.esSuperuser = this.rolActual === 'Administrador';
       }

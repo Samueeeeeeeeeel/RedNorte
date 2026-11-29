@@ -109,8 +109,24 @@ export class Login {
             throw new Error('RUT no encontrado');
           }
         } catch {
+          // Si resolver-rut requiere autenticación (SEC-05), autenticar directamente contra /api/auth/login por RUT
+          try {
+            const respRut = await firstValueFrom(
+              this.http.post<any>(`${environment.apiUrl}/auth/login`, {
+                rut: inputLimpio,
+                contrasena: this.password
+              })
+            );
+            if (respRut && respRut.token) {
+              this.cargando = false;
+              this.completarSesion(respRut, respRut.token);
+              return;
+            }
+          } catch {
+            // Cae al mensaje unificado inferior
+          }
           this.cargando = false;
-          this.mensajeError = 'RUT no encontrado en el sistema o cuenta inactiva.';
+          this.mensajeError = 'Credenciales inválidas o cuenta inactiva.';
           this.cdr.detectChanges();
           return;
         }
@@ -285,6 +301,8 @@ export class Login {
       portalDestino = 'Laboratorio';
     } else if (rolesUsuario.some(r => ['ROLE_MEDICO', 'MEDICO', 'Médico', 'ROLE_DOCTOR'].includes(r))) {
       portalDestino = 'Médico';
+    } else if (rolesUsuario.some(r => ['ROLE_PACIENTE', 'PACIENTE', 'Paciente'].includes(r))) {
+      portalDestino = 'Paciente';
     }
 
     const tokenFinal = respuesta.token || tokenFallback;

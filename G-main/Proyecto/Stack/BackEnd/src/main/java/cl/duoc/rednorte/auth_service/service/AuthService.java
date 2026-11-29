@@ -269,13 +269,19 @@ public class AuthService {
 
     private String resolverEmail(LoginRequestDTO request) {
         if (request.getEmail() != null && !request.getEmail().isBlank()) {
-            return request.getEmail();
+            String candidate = request.getEmail().trim();
+            if (candidate.contains("@")) {
+                return candidate;
+            }
+            return usuarioRepository.findByRut(candidate)
+                    .map(Usuario::getEmail)
+                    .orElseThrow(() -> new RuntimeException("Credenciales inválidas"));
         }
         if (request.getRut() != null && !request.getRut().isBlank()) {
-            return usuarioRepository.findByRut(request.getRut())
+            return usuarioRepository.findByRut(request.getRut().trim())
                     .map(Usuario::getEmail)
                     .orElseThrow(() -> new RuntimeException(
-                            "No existe usuario con RUT: " + request.getRut()));
+                            "Credenciales inválidas"));
         }
         throw new RuntimeException("Debe proporcionar email o RUT para iniciar sesión");
     }

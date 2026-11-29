@@ -108,7 +108,7 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD}
       JAVA_OPTS: "-Duser.timezone=America/Santiago -XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -Xms256m -Xmx512m"
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     networks:
       - rednorte-net
 
@@ -133,11 +133,17 @@ services:
     image: cloudflare/cloudflared:latest
     container_name: rednorte-tunnel
     restart: unless-stopped
-    command: tunnel --no-autoupdate run --token ${TUNNEL_TOKEN}
+    command: tunnel --edge-ip-version auto run --protocol http2
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN}
     depends_on:
       - frontend
-    networks:
-      - rednorte-net
+    network_mode: host
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "3"
 
   # ── 7. Dozzle: visor web de logs (solo lectura, solo desde el servidor) ─────
   # Abrir vía Tailscale: http://100.87.50.88:9999 (mismo acceso que RabbitMQ :15672)

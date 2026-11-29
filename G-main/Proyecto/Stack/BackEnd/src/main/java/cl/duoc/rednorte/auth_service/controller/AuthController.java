@@ -26,14 +26,15 @@ public class AuthController {
     @Autowired
     private cl.duoc.rednorte.auth_service.repository.UsuarioRepository usuarioRepository;
 
-    // Resuelve dinámicamente el correo electrónico a partir del RUT para autenticación Firebase
+    // Resuelve dinámicamente el correo electrónico a partir del RUT (protegido contra enumeración anónima SEC-05)
     @GetMapping("/resolver-rut/{rut}")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> resolverEmailPorRut(@PathVariable String rut) {
         return usuarioRepository.findByRut(rut)
                 .filter(u -> u.getEstado() != null && u.getEstado())
                 .map(u -> ResponseEntity.ok(Map.of("email", u.getEmail(), "nombre", u.getNombre() != null ? u.getNombre() : "")))
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
-                        .body(Map.of("error", "No existe un usuario activo con el RUT: " + rut)));
+                        .body(Map.of("error", "No existe un usuario activo con el RUT solicitado")));
     }
 
     // Inicia sesión y retorna un token JWT
@@ -52,34 +53,53 @@ public class AuthController {
         }
     }
 
-    // Login con Firebase: recibe el email del usuario autenticado por Firebase Auth
-    // y retorna roles + token JWT interno para la app
+    // Login con Firebase: verifica criptográficamente el ID Token con Firebase Admin SDK (MC-02 / SEC-01 & SEC-04)
     @PostMapping("/firebase-login")
     public ResponseEntity<?> firebaseLogin(@RequestBody Map<String, String> request) {
         try {
             String idToken = request.get("idToken");
-            String email = request.get("email");
-            
-            if ((idToken == null || idToken.isBlank()) && (email == null || email.isBlank())) {
+
+            if (idToken == null || idToken.isBlank()) {
                 return ResponseEntity
-                        .status(HttpStatus.BAD_REQUEST)
-                        .body(Map.of("error", "Se requiere idToken o email"));
+                        .status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of(
+                                "error", "Token Firebase requerido",
+                                "mensaje", "Se requiere un idToken firmado válido de Firebase Authentication."
+                        ));
             }
 
-            // Extraer email del idToken de Firebase (decodificando el payload JWT)
-            String emailResuelto = email;
-            if (emailResuelto == null || emailResuelto.isBlank()) {
-                emailResuelto = extraerEmailDeFirebaseToken(idToken);
+            com.google.firebase.auth.FirebaseToken decodedToken =
+                    com.google.firebase.auth.FirebaseAuth.getInstance().verifyIdToken(idToken);
+            String emailVerificado = decodedToken.getEmail();
+
+            if (emailVerificado == null || emailVerificado.isBlank()) {
+                return ResponseEntity
+                        .status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of("error", "El token verificado no contiene un correo institucional válido"));
             }
 
-            LoginResponseDTO response = authService.firebaseLogin(emailResuelto);
+            LoginResponseDTO response = authService.firebaseLogin(emailVerificado);
+
+            // Si el rol requiere 2FA obligatorio, NO emitir el JWT definitivo hasta superar /verificar-otp (SEC-04)
+            if (OtpService.requiere2FA(new java.util.ArrayList<>(response.getRoles()))) {
+                return ResponseEntity.ok(new LoginResponseDTO(
+                        null,
+                        "OTP_REQUIRED",
+                        response.getIdUsuario(),
+                        response.getNombre(),
+                        response.getEmail(),
+                        response.getRoles(),
+                        0L
+                ));
+            }
+
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             return ResponseEntity
                     .status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of(
                             "error", "Error de autenticación Firebase",
-                            "mensaje", e.getMessage() != null ? e.getMessage() : "Error desconocido"
+                            "mensaje", "Token Firebase inválido, expirado o no verificado."
                     ));
         }
     }

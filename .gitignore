@@ -94,6 +94,8 @@ G-main/Proyecto/Stack/Documentacion/
 **/Documento/
 docs/video-mvp/
 video-mvp-remotion/
+Gestion_proyect/
+QA_Tecnicas/
 
 # ── 9. Credenciales y Claves Privadas ─────────────────────────────────────────
 **/serviceAccountKey.json

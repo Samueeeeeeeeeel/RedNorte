@@ -68,7 +68,7 @@ public class FarmaciaDispensacionConsumer {
 
         } catch (Exception e) {
             log.error("❌ [FARMACIA DISPENSACIÓN] Error al procesar receta: {}", e.getMessage());
-            channel.basicNack(deliveryTag, false, true);
+            channel.basicNack(deliveryTag, false, false);
         }
     }
 }

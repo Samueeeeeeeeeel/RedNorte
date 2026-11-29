@@ -24,7 +24,6 @@ import java.util.Map;
 @RequestMapping("/api/farmacia")
 @RequiredArgsConstructor
 @Slf4j
-@CrossOrigin(origins = "*")
 public class FarmaciaController {
 
     private final DispensacionRecetaRepository dispensacionRepository;
@@ -34,7 +33,7 @@ public class FarmaciaController {
 
     // ── 1. Listar Órdenes de Recetas / Picking ──
     @GetMapping("/recetas")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ENFERMERA', 'ROLE_FARMACIA', 'ADMIN', 'MEDICO', 'ENFERMERA', 'FARMACIA', 'Administrador', 'Médico', 'Enfermera', 'Farmacia')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ENFERMERA', 'ROLE_FARMACEUTICO', 'ROLE_FARMACIA', 'ADMIN', 'MEDICO', 'ENFERMERA', 'FARMACEUTICO', 'FARMACIA', 'Administrador', 'Médico', 'Enfermera', 'Farmacéutico', 'Farmacia')")
     public ResponseEntity<List<DispensacionReceta>> listarRecetas(@RequestParam(required = false) String estado) {
         if (estado != null && !estado.isBlank()) {
             return ResponseEntity.ok(dispensacionRepository.findByEstadoOrderByFechaEmisionDesc(estado.toUpperCase().trim()));
@@ -44,7 +43,7 @@ public class FarmaciaController {
 
     // ── 2. Confirmar Entrega / Despacho ──
     @PutMapping("/recetas/{id}/entregar")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_FARMACIA', 'ROLE_ENFERMERA', 'ADMIN', 'FARMACIA', 'ENFERMERA', 'Administrador', 'Farmacia', 'Enfermera')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_FARMACEUTICO', 'ROLE_FARMACIA', 'ROLE_ENFERMERA', 'ADMIN', 'FARMACEUTICO', 'FARMACIA', 'ENFERMERA', 'Administrador', 'Farmacéutico', 'Farmacia', 'Enfermera')")
     public ResponseEntity<?> entregarReceta(@PathVariable Long id, @RequestBody(required = false) Map<String, String> body) {
         DispensacionReceta receta = dispensacionRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Orden de receta no encontrada con ID: " + id));
@@ -121,14 +120,14 @@ public class FarmaciaController {
 
     // ── 3. Listar Inventario / Bodega ──
     @GetMapping("/inventario")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ENFERMERA', 'ROLE_FARMACIA', 'ADMIN', 'MEDICO', 'ENFERMERA', 'FARMACIA', 'Administrador', 'Médico', 'Enfermera', 'Farmacia')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ENFERMERA', 'ROLE_FARMACEUTICO', 'ROLE_FARMACIA', 'ADMIN', 'MEDICO', 'ENFERMERA', 'FARMACEUTICO', 'FARMACIA', 'Administrador', 'Médico', 'Enfermera', 'Farmacéutico', 'Farmacia')")
     public ResponseEntity<List<InventarioFarmacia>> listarInventario() {
         return ResponseEntity.ok(inventarioRepository.findAllByOrderByPrincipioActivoAsc());
     }
 
     // ── 4. Ajustar Stock Manual ──
     @PutMapping("/inventario/{id}/stock")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_FARMACIA', 'ROLE_ENFERMERA', 'ADMIN', 'FARMACIA', 'ENFERMERA', 'Administrador', 'Farmacia', 'Enfermera')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_FARMACEUTICO', 'ROLE_FARMACIA', 'ROLE_ENFERMERA', 'ADMIN', 'FARMACEUTICO', 'FARMACIA', 'ENFERMERA', 'Administrador', 'Farmacéutico', 'Farmacia', 'Enfermera')")
     public ResponseEntity<?> ajustarStock(@PathVariable Long id, @RequestBody Map<String, Integer> body) {
         InventarioFarmacia item = inventarioRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Medicamento no encontrado con ID: " + id));
@@ -151,7 +150,7 @@ public class FarmaciaController {
 
     // ── 5. Descargar Receta / Epicrisis PDF ──
     @GetMapping("/recetas/{id}/pdf")
-    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ENFERMERA', 'ROLE_FARMACIA', 'ADMIN', 'MEDICO', 'ENFERMERA', 'FARMACIA', 'Administrador', 'Médico', 'Enfermera', 'Farmacia')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_MEDICO', 'ROLE_ENFERMERA', 'ROLE_FARMACEUTICO', 'ROLE_FARMACIA', 'ADMIN', 'MEDICO', 'ENFERMERA', 'FARMACEUTICO', 'FARMACIA', 'Administrador', 'Médico', 'Enfermera', 'Farmacéutico', 'Farmacia')")
     public ResponseEntity<byte[]> descargarRecetaPdf(@PathVariable Long id) {
         DispensacionReceta receta = dispensacionRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Receta no encontrada con ID: " + id));

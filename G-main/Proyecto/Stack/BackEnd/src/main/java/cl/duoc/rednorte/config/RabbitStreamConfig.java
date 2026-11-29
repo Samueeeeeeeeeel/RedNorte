@@ -28,7 +28,7 @@ public class RabbitStreamConfig {
     @Value("${spring.rabbitmq.username:rednorte_admin}")
     private String rabbitUser;
 
-    @Value("${spring.rabbitmq.password:rednorte_secure_pass_2026}")
+    @Value("${spring.rabbitmq.password:}")
     private String rabbitPassword;
 
     // ── Streams Oficiales Evaluación 3 (Append-Only Logs) ──────────────────

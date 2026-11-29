@@ -48,7 +48,7 @@ public class FarmaciaStockConsumer {
 
         } catch (Exception e) {
             log.error("❌ [CONTROL DE STOCK] Error al verificar inventario: {}", e.getMessage());
-            channel.basicNack(deliveryTag, false, true);
+            channel.basicNack(deliveryTag, false, false);
         }
     }
 }

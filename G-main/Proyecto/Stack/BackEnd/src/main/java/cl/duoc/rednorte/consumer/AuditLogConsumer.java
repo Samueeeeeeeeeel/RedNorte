@@ -46,8 +46,7 @@ public class AuditLogConsumer {
 
         } catch (Exception e) {
             log.error("❌ [AUDITORIA CONSUMER] Error persistiendo auditoría: {}", e.getMessage());
-            // En caso de fallo transitorio, requeue = true
-            channel.basicNack(deliveryTag, false, true);
+            channel.basicNack(deliveryTag, false, false);
         }
     }
 }
