@@ -11,11 +11,13 @@ import cl.duoc.rednorte.paciente.repository.PacienteRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,6 +49,12 @@ public class DataInitializer implements CommandLineRunner {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Value("${app.superuser.emails:admin@rednorte.cl}")
+    private String superuserEmailsConfig;
+
+    @Value("${app.superuser.patient-seeds:}")
+    private String superuserPatientSeedsConfig;
 
     @Override
     @Transactional
@@ -379,15 +387,16 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     private void asignarRolLaboratorioASuperusuarios(Rol rolLaboratorio) {
-        List.of("artemions@gmail.com", "camilo.nunez@icloud.com", "sa.villanueva@duocuc.cl", "admin@rednorte.cl", "juliosoto2011@gmail.com").forEach(email -> {
-            usuarioRepository.findByEmail(email).ifPresent(u -> {
-                if (u.getRoles().stream().noneMatch(r -> "ROLE_LABORATORIO".equals(r.getNombreRol()))) {
-                    u.getRoles().add(rolLaboratorio);
-                    usuarioRepository.save(u);
-                    log.info("  [ROL LABORATORIO ASIGNADO A SUPERUSUARIO] {}", email);
-                }
-            });
-        });
+        Arrays.stream(superuserEmailsConfig.split(","))
+                .map(String::trim)
+                .filter(email -> !email.isEmpty())
+                .forEach(email -> usuarioRepository.findByEmail(email).ifPresent(u -> {
+                    if (u.getRoles().stream().noneMatch(r -> "ROLE_LABORATORIO".equals(r.getNombreRol()))) {
+                        u.getRoles().add(rolLaboratorio);
+                        usuarioRepository.save(u);
+                        log.info("  [ROL LABORATORIO ASIGNADO A SUPERUSUARIO] {}", email);
+                    }
+                }));
     }
 
     private void sembrarInventarioFarmaciaInicial() {
@@ -547,26 +556,35 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     private void asignarRolFarmaciaASuperusuarios(Rol rolFarmacia) {
-        List.of("artemions@gmail.com", "camilo.nunez@icloud.com", "sa.villanueva@duocuc.cl", "juliosoto2011@gmail.com").forEach(email -> {
-            usuarioRepository.findByEmail(email).ifPresent(u -> {
-                if (u.getRoles().stream().noneMatch(r -> "ROLE_FARMACEUTICO".equals(r.getNombreRol()))) {
-                    u.getRoles().add(rolFarmacia);
-                    usuarioRepository.save(u);
-                    log.info("  [ROL FARMACEUTICO ASIGNADO A SUPERUSUARIO] {}", email);
-                }
-            });
-        });
+        Arrays.stream(superuserEmailsConfig.split(","))
+                .map(String::trim)
+                .filter(email -> !email.isEmpty() && !"admin@rednorte.cl".equalsIgnoreCase(email))
+                .forEach(email -> usuarioRepository.findByEmail(email).ifPresent(u -> {
+                    if (u.getRoles().stream().noneMatch(r -> "ROLE_FARMACEUTICO".equals(r.getNombreRol()))) {
+                        u.getRoles().add(rolFarmacia);
+                        usuarioRepository.save(u);
+                        log.info("  [ROL FARMACEUTICO ASIGNADO A SUPERUSUARIO] {}", email);
+                    }
+                }));
     }
 
     private void sincronizarSuperusuariosComoPacientes(List<Rol> todosLosRoles) {
+        if (superuserPatientSeedsConfig == null || superuserPatientSeedsConfig.isBlank()) {
+            return;
+        }
         record SuperuserPatientSeed(String email, String rut, String nombre, String prevision, String sexo, String grupoSanguineo, List<String> alergias, List<String> cronicas) {}
 
-        List<SuperuserPatientSeed> seeds = List.of(
-            new SuperuserPatientSeed("camilo.nunez@icloud.com", "18999888-7", "Camilo Núñez", "ISAPRE", "MASCULINO", "O+", List.of("penicilina", "polen"), List.of("rinitis_alergica")),
-            new SuperuserPatientSeed("artemions@gmail.com", "17666555-4", "Artemio Núñez", "FONASA", "MASCULINO", "A+", List.of("mariscos"), List.of("hipertension")),
-            new SuperuserPatientSeed("sa.villanueva@duocuc.cl", "20555444-0", "Samuel Villanueva", "FONASA", "MASCULINO", "B+", List.of("ibuprofeno"), List.of("asma")),
-            new SuperuserPatientSeed("juliosoto2011@gmail.com", "19333222-6", "Julio Soto", "FONASA", "MASCULINO", "O+", List.of("penicilina"), List.of("hipertension"))
-        );
+        List<SuperuserPatientSeed> seeds = new ArrayList<>();
+        for (String entry : superuserPatientSeedsConfig.split(";")) {
+            String[] parts = entry.trim().split("\\|");
+            if (parts.length >= 6) {
+                seeds.add(new SuperuserPatientSeed(
+                        parts[0].trim(), parts[1].trim(), parts[2].trim(),
+                        parts[3].trim(), parts[4].trim(), parts[5].trim(),
+                        List.of(), List.of()
+                ));
+            }
+        }
 
         for (SuperuserPatientSeed seed : seeds) {
             Usuario u = usuarioRepository.findByEmail(seed.email()).orElseGet(() -> {

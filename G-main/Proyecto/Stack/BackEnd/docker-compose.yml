@@ -8,7 +8,7 @@ services:
     environment:
       POSTGRES_DB: ${DB_NAME:-postgres}
       POSTGRES_USER: ${DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-admin}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
     ports:
       - "${DB_PORT:-5432}:5432"
     networks:
@@ -22,7 +22,7 @@ services:
     container_name: rednorte-db-mysql
     environment:
       MYSQL_DATABASE: rednorte_logs
-      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-changeme}
     ports:
       - "3306:3306"
     networks:
@@ -63,11 +63,11 @@ services:
       - DB_PORT=5432
       - DB_NAME=${DB_NAME:-postgres}
       - DB_USER=${DB_USER:-postgres}
-      - DB_PASSWORD=${DB_PASSWORD:-admin}
+      - DB_PASSWORD=${DB_PASSWORD:-changeme}
       - SPRING_RABBITMQ_HOST=rabbitmq
       - SPRING_RABBITMQ_PORT=5672
-      - SPRING_RABBITMQ_USERNAME=guest
-      - SPRING_RABBITMQ_PASSWORD=guest
+      - SPRING_RABBITMQ_USERNAME=${RABBITMQ_USER:-guest}
+      - SPRING_RABBITMQ_PASSWORD=${SPRING_RABBITMQ_PASSWORD:-changeme}
       - SPRING_PROFILES_ACTIVE=test
     networks:
       - rednorte-network
@@ -78,4 +78,4 @@ networks:
 
 volumes:
   pgdata:
-  rabbitmq_data:
+  rabbitmq_data:

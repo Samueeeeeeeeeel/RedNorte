@@ -5,7 +5,7 @@
 | Elemento | Versión / detalle |
 |---|---|
 | Docker Engine y Docker Compose v2 | Obligatorios para el stack completo |
-| Servidor | Ubuntu (`camnroot`) con acceso a Internet para Cloudflare Tunnel |
+| Servidor | Ubuntu Server (host de despliegue) con acceso a Internet para Cloudflare Tunnel |
 | Node.js | 20 (imagen de build del frontend); 22 usado en el equipo de documentación |
 | JDK | 17 (`pom.xml`, `Dockerfile`). Para ejecución local fuera de Docker |
 | Maven | Incluido como `mvnw` (no hace falta instalarlo) |

@@ -14,9 +14,9 @@ services:
     restart: unless-stopped
     environment:
       TZ: America/Santiago
-      RABBITMQ_ERLANG_COOKIE: ${RABBITMQ_ERLANG_COOKIE:-RedNorteClusterCookie2026}
+      RABBITMQ_ERLANG_COOKIE: ${RABBITMQ_ERLANG_COOKIE:?Defina RABBITMQ_ERLANG_COOKIE en .env}
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-rednorte_admin}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-RedNorteAdmin2026}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Defina RABBITMQ_PASSWORD en .env}
       RABBITMQ_NODENAME: "rabbit@rabbitmq1"
     ports:
       - "${RABBITMQ_PORT:-5672}:5672"
@@ -42,7 +42,7 @@ services:
     restart: unless-stopped
     environment:
       TZ: America/Santiago
-      RABBITMQ_ERLANG_COOKIE: ${RABBITMQ_ERLANG_COOKIE:-RedNorteClusterCookie2026}
+      RABBITMQ_ERLANG_COOKIE: ${RABBITMQ_ERLANG_COOKIE:?Defina RABBITMQ_ERLANG_COOKIE en .env}
       RABBITMQ_NODENAME: "rabbit@rabbitmq2"
     volumes:
       - ./rabbitmq_config/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro

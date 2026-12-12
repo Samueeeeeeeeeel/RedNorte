@@ -2,7 +2,7 @@
 
 ## 1. Visión general
 
-RedNorte es una aplicación web de tres capas, desacoplada y autoalojada en un servidor Ubuntu (`camnroot`), expuesta a Internet mediante **Cloudflare Tunnel** en `https://rednorte.camnr.uk`. Todo el tráfico del navegador llega al mismo origen: la SPA y la API se sirven desde el mismo dominio (*same-origin*), lo que evita CORS en producción.
+RedNorte es una aplicación web de tres capas, desacoplada y autoalojada en un servidor Ubuntu (autoalojado), expuesta a Internet mediante **Cloudflare Tunnel** en `https://rednorte.camnr.uk`. Todo el tráfico del navegador llega al mismo origen: la SPA y la API se sirven desde el mismo dominio (*same-origin*), lo que evita CORS en producción.
 
 ```mermaid
 flowchart LR

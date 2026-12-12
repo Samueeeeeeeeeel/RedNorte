@@ -43,7 +43,7 @@ services:
       RABBITMQ_NODENAME: "rabbit@rabbitmq1"
     ports:
       - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
-      - "${TAILSCALE_IP:-100.87.50.88}:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+      - "${TAILSCALE_IP:-127.0.0.1}:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
       - "127.0.0.1:${RABBITMQ_STREAM_PORT:-5552}:5552"
     volumes:
       - ./rabbitmq_config/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
@@ -125,7 +125,7 @@ services:
       TZ: America/Santiago
     ports:
       - "127.0.0.1:${FRONTEND_PORT:-8081}:80"
-      - "${TAILSCALE_IP:-100.87.50.88}:${FRONTEND_PORT:-8081}:80"
+      - "${TAILSCALE_IP:-127.0.0.1}:${FRONTEND_PORT:-8081}:80"
     networks:
       - rednorte-net
 
@@ -185,7 +185,7 @@ services:
       - rednorte-net
 
   # ── 8. Dozzle: visor web de logs (solo lectura vía proxy, solo Tailscale) ───
-  # Abrir vía Tailscale: http://100.87.50.88:9999 (mismo acceso que RabbitMQ :15672)
+  # Abrir vía Tailscale: http://${TAILSCALE_IP}:9999 (mismo acceso que RabbitMQ :15672)
   # Los logs contienen datos de pacientes: solo por Tailscale, no en la LAN ni en el túnel.
   dozzle:
     image: amir20/dozzle:v8
@@ -199,7 +199,7 @@ services:
       DOZZLE_FILTER: "name=rednorte-"
       DOZZLE_NO_ANALYTICS: "true"
     ports:
-      - "${TAILSCALE_IP:-100.87.50.88}:9999:8080"
+      - "${TAILSCALE_IP:-127.0.0.1}:9999:8080"
     networks:
       - rednorte-net
 

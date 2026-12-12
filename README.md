@@ -47,7 +47,7 @@ El sistema opera bajo un patrón **Token Exchange / Delegated Identity** combina
                                          ┌────────────────────────────┘
                                          ▼
 ┌─────────────────────────────────────────────────────────────────────────────────┐
-│                       SERVIDOR LOCAL UBUNTU (camnroot)                          │
+│                       SERVIDOR LOCAL UBUNTU (HOST PROD)                         │
 │                                                                                 │
 │  ┌───────────────────────────────────────────────────────────────────────────┐  │
 │  │ Ingress Nginx (rednorte-frontend:80)                                      │  │

@@ -20,7 +20,7 @@ Ten abiertas estas 4 ventanas/pestañas antes de iniciar la grabación:
 2. **Terminal limpia** lista para ejecutar `docker ps`, `docker exec rednorte-rabbitmq-node1 rabbitmqctl cluster_status` y `./Cloud_trasnv/verificar_eft.sh`.
 3. **Navegador** con:
    - Aplicación RedNorte (`http://127.0.0.1:8081` o `https://rednorte.camnr.uk`) + DevTools en pestaña **Network**.
-   - Consola **RabbitMQ Management + Streams UI** (`http://100.87.50.88:15672` o `http://localhost:15672`).
+   - Consola **RabbitMQ Management + Streams UI** (`http://<IP-TAILSCALE>:15672` o `http://localhost:15672`).
 4. **Postman** con la colección `Cloud_trasnv/RedNorte_EFT_DSY1107.postman_collection.json` importada.
 
 ---

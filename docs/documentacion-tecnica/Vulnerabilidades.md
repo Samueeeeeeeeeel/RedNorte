@@ -140,7 +140,7 @@ Hay una contradicción importante con la documentación: `CLAUDE.md` afirma que 
 #### SEC-08 — Correos OTP redirigidos a una dirección personal fija
 - **Severidad:** Media
 - **Ubicación:** `auth_service/service/OtpService.java:110-112`
-- **Descripción:** cualquier correo que termine en `@rednorte.cl` se reenvía a `samueligna8@gmail.com`, una dirección fija escrita en el código.
+- **Descripción:** cualquier correo que termine en `@rednorte.cl` se reenvía a `<correo-personal-redactado>@gmail.com`, una dirección fija escrita en el código.
 - **Impacto:** los códigos de acceso de administradores y médicos llegan a un tercero. Es una falla de confidencialidad y además hace que el 2FA no proteja la cuenta real. Un desarrollador que lo olvide puede enviarlo a producción.
 - **Recomendación:** eliminar la redirección. Si se necesita para pruebas, usar una variable de entorno en un perfil de desarrollo, nunca en el código.
 
