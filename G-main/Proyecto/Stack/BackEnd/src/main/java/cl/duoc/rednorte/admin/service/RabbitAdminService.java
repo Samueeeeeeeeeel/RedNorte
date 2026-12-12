@@ -41,4 +41,14 @@ public interface RabbitAdminService {
      * Crea un enlace (Binding) entre una cola y un exchange con su routing key.
      */
     void createBinding(CreateBindingRequestDTO request);
+
+    /**
+     * Elimina un exchange existente en el broker RabbitMQ.
+     */
+    boolean deleteExchange(String exchangeName);
+
+    /**
+     * Elimina el enlace (Binding) entre una cola y un exchange.
+     */
+    void deleteBinding(CreateBindingRequestDTO request);
 }

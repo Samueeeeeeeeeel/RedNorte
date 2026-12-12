@@ -190,4 +190,36 @@ public class RabbitAdminServiceImpl implements RabbitAdminService {
         rabbitAdmin.declareBinding(binding);
         log.info("✅ [RabbitAdminService] Binding creado exitosamente.");
     }
+
+    @Override
+    public boolean deleteExchange(String exchangeName) {
+        if (exchangeName == null || exchangeName.isBlank()) {
+            throw new IllegalArgumentException("El nombre del exchange es obligatorio.");
+        }
+        log.warn("🗑️ [RabbitAdminService] Solicitud para eliminar exchange: {}", exchangeName);
+        boolean deleted = rabbitAdmin.deleteExchange(exchangeName);
+        if (deleted) {
+            log.info("✅ [RabbitAdminService] Exchange '{}' eliminado con éxito.", exchangeName);
+        } else {
+            log.warn("⚠️ [RabbitAdminService] No se encontró o no se pudo eliminar el exchange '{}'.", exchangeName);
+        }
+        return deleted;
+    }
+
+    @Override
+    public void deleteBinding(CreateBindingRequestDTO request) {
+        log.warn("🗑️ [RabbitAdminService] Eliminando Binding: Cola '{}' -> Exchange '{}' con RoutingKey '{}'",
+                request.getQueueName(), request.getExchangeName(), request.getRoutingKey());
+
+        Binding binding = new Binding(
+                request.getQueueName(),
+                Binding.DestinationType.QUEUE,
+                request.getExchangeName(),
+                request.getRoutingKey(),
+                request.getArguments()
+        );
+
+        rabbitAdmin.removeBinding(binding);
+        log.info("✅ [RabbitAdminService] Binding eliminado exitosamente.");
+    }
 }

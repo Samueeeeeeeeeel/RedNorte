@@ -1,0 +1,308 @@
+{
+  "info": {
+    "name": "RedNorte — EFT DSY1107 (Cloud Native I)",
+    "_postman_id": "a7c1f2b0-94b2-4e85-9a2e-202612120001",
+    "description": "Colección integral para demostrar los 12 indicadores de la EFT DSY1107: IDaaS/JWT, API Manager, BD Cloud CRUD, RabbitMQ Cluster + DLQ, Admin RabbitMQ (colas, exchanges, bindings) y RabbitMQ Streams + Admin Streams (equivalente funcional a Kafka).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8080" },
+    { "key": "jwtToken", "value": "" },
+    { "key": "testQueue", "value": "queue.eft.demo" },
+    { "key": "testExchange", "value": "ex.eft.demo" },
+    { "key": "testStream", "value": "rednorte.eft.demo.stream" }
+  ],
+  "item": [
+    {
+      "name": "1. Autenticación IDaaS / JWT (Indicadores 3 y 4)",
+      "item": [
+        {
+          "name": "1.1 Acceso sin JWT (Debe rechazar 401/403)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/pacientes"
+          }
+        },
+        {
+          "name": "1.2 Login Administrador (Obtiene JWT y guarda variable)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.token) { pm.collectionVariables.set('jwtToken', json.token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@rednorte.cl\",\n  \"contrasena\": \"Admin1234!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "1.3 Firebase IDaaS Token Exchange (sin idToken -> 401)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idToken\": \"\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/firebase-login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Base de Datos Cloud CRUD (Indicador 5)",
+      "item": [
+        {
+          "name": "2.1 Listar Pacientes (MySQL 8.0 / JPA)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }],
+            "url": "{{baseUrl}}/api/pacientes"
+          }
+        },
+        {
+          "name": "2.2 Listar Triage Activos",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }],
+            "url": "{{baseUrl}}/api/triage/activos"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. RabbitMQ Colas AMQP y DLQ (Indicadores 7 y 8)",
+      "item": [
+        {
+          "name": "3.1 Inspeccionar cola principal de notificaciones",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }],
+            "url": "{{baseUrl}}/api/admin/queues/queue.notificaciones.email"
+          }
+        },
+        {
+          "name": "3.2 Inspeccionar cola DLQ",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }],
+            "url": "{{baseUrl}}/api/admin/queues/queue.notificaciones.email.dlq"
+          }
+        },
+        {
+          "name": "3.3 Consultar logs capturados por DeadLetterQueueConsumer",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }],
+            "url": "{{baseUrl}}/api/admin/queues/dlq/logs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Microservicio Admin RabbitMQ Completo (Indicador 9)",
+      "item": [
+        {
+          "name": "4.1 Crear Exchange (Topic)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwtToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{testExchange}}\",\n  \"type\": \"topic\",\n  \"durable\": true,\n  \"autoDelete\": false\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/exchanges"
+          }
+        },
+        {
+          "name": "4.2 Crear Cola con TTL y DLX",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwtToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{testQueue}}\",\n  \"durable\": true,\n  \"ttl\": 120000,\n  \"deadLetterExchange\": \"rednorte.dlx.exchange\",\n  \"deadLetterRoutingKey\": \"dlq.email\"\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/queues"
+          }
+        },
+        {
+          "name": "4.3 Validación DTO Cola Inválida (400 Bad Request)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwtToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"cola invalida!\",\n  \"ttl\": -5\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/queues"
+          }
+        },
+        {
+          "name": "4.4 Crear Binding Cola -> Exchange",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwtToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"queueName\": \"{{testQueue}}\",\n  \"exchangeName\": \"{{testExchange}}\",\n  \"routingKey\": \"eft.demo.*\"\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/bindings"
+          }
+        },
+        {
+          "name": "4.5 Consultar Detalles de Cola",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }],
+            "url": "{{baseUrl}}/api/admin/queues/{{testQueue}}"
+          }
+        },
+        {
+          "name": "4.6 Eliminar Binding",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwtToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"queueName\": \"{{testQueue}}\",\n  \"exchangeName\": \"{{testExchange}}\",\n  \"routingKey\": \"eft.demo.*\"\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/bindings"
+          }
+        },
+        {
+          "name": "4.7 Eliminar Cola",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }],
+            "url": "{{baseUrl}}/api/admin/queues/{{testQueue}}"
+          }
+        },
+        {
+          "name": "4.8 Eliminar Exchange",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }],
+            "url": "{{baseUrl}}/api/admin/exchanges/{{testExchange}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. RabbitMQ Streams Productor/Consumidor y Replay (Indicador 11)",
+      "item": [
+        {
+          "name": "5.1 Snapshot en memoria (Stream rednorte.eventos.hospitalarios)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }],
+            "url": "{{baseUrl}}/api/streaming/saturacion/snapshot"
+          }
+        },
+        {
+          "name": "5.2 Historial Streams Laboratorio y Escalamientos",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }],
+            "url": "{{baseUrl}}/api/laboratorio/historial"
+          }
+        },
+        {
+          "name": "5.3 Replay histórico desde Offset 0 (OffsetSpecification.first())",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }],
+            "url": "{{baseUrl}}/api/laboratorio/replay"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Microservicio Admin Streams Completo (Indicador 12)",
+      "item": [
+        {
+          "name": "6.1 Listar Streams activos del clúster",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }],
+            "url": "{{baseUrl}}/api/admin/streams"
+          }
+        },
+        {
+          "name": "6.2 Crear Stream Append-Only",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwtToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{testStream}}\",\n  \"maxLengthBytes\": 104857600,\n  \"maxAgeSeconds\": 604800,\n  \"maxSegmentSizeBytes\": 52428800\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/streams"
+          }
+        },
+        {
+          "name": "6.3 Consultar métricas y offsets del Stream",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }],
+            "url": "{{baseUrl}}/api/admin/streams/{{testStream}}"
+          }
+        },
+        {
+          "name": "6.4 Modificar configuración de retención del Stream (PUT /config)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwtToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"maxLengthBytes\": 209715200,\n  \"maxAgeSeconds\": 86400\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/streams/{{testStream}}/config"
+          }
+        },
+        {
+          "name": "6.5 Eliminar Stream",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwtToken}}" }],
+            "url": "{{baseUrl}}/api/admin/streams/{{testStream}}"
+          }
+        }
+      ]
+    }
+  ]
+}

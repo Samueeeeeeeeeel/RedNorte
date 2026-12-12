@@ -2,9 +2,11 @@ package cl.duoc.rednorte.admin.controller;
 
 import cl.duoc.rednorte.admin.dto.*;
 import cl.duoc.rednorte.admin.service.RabbitAdminService;
+import cl.duoc.rednorte.consumer.DeadLetterQueueConsumer;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -24,6 +26,9 @@ import java.util.Map;
 public class RabbitAdminController {
 
     private final RabbitAdminService rabbitAdminService;
+
+    @Autowired(required = false)
+    private DeadLetterQueueConsumer deadLetterQueueConsumer;
 
     /**
      * Endpoint para crear una cola con validación estricta de parámetros.
@@ -110,6 +115,26 @@ public class RabbitAdminController {
                         .message("Se han purgado " + purged + " mensajes de la cola '" + name + "'.")
                         .resource(name)
                         .data(Map.of("purgedMessageCount", purged))
+                        .build()
+        );
+    }
+
+    /**
+     * Endpoint de auditoría para consultar los últimos mensajes fallidos registrados desde la DLQ.
+     * GET /api/admin/queues/dlq/logs
+     */
+    @GetMapping("/dlq/logs")
+    public ResponseEntity<RabbitOperationResponseDTO> getDeadLetterLogs() {
+        var logs = deadLetterQueueConsumer != null
+                ? deadLetterQueueConsumer.obtenerEventosRecientesDLQ()
+                : java.util.Collections.emptyList();
+
+        return ResponseEntity.ok(
+                RabbitOperationResponseDTO.builder()
+                        .success(true)
+                        .message("Historial de mensajes no entregados capturados desde DLQ (" + logs.size() + " registros).")
+                        .resource("queue.notificaciones.email.dlq")
+                        .data(logs)
                         .build()
         );
     }

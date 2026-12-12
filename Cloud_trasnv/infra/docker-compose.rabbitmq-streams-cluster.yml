@@ -1,0 +1,69 @@
+# ==============================================================================
+# EFT DSY1107 — Clúster RabbitMQ 3.13 HA + RabbitMQ Streams (2 Nodos)
+# Equivalente cloud-native utilizado por RedNorte para:
+#   - Mensajería AMQP 0-9-1 con Dead Letter Exchange / DLQ (Puerto 5672)
+#   - Event Streaming Append-Only Log con protocolo binario (Puerto 5552)
+#   - Consola de Administración RabbitMQ + Stream Management UI (Puerto 15672)
+# ==============================================================================
+
+services:
+  rabbitmq1:
+    image: rabbitmq:3.13-management-alpine
+    container_name: rednorte-eft-rabbitmq-node1
+    hostname: rabbitmq1
+    restart: unless-stopped
+    environment:
+      TZ: America/Santiago
+      RABBITMQ_ERLANG_COOKIE: ${RABBITMQ_ERLANG_COOKIE:-RedNorteClusterCookie2026}
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-rednorte_admin}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-RedNorteAdmin2026}
+      RABBITMQ_NODENAME: "rabbit@rabbitmq1"
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+      - "${RABBITMQ_STREAM_PORT:-5552}:5552"
+    volumes:
+      - ./rabbitmq_config/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./rabbitmq_config/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
+      - eft_rabbitmq1_data:/var/lib/rabbitmq
+    networks:
+      - rednorte-stream-net
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  rabbitmq2:
+    image: rabbitmq:3.13-management-alpine
+    container_name: rednorte-eft-rabbitmq-node2
+    hostname: rabbitmq2
+    restart: unless-stopped
+    environment:
+      TZ: America/Santiago
+      RABBITMQ_ERLANG_COOKIE: ${RABBITMQ_ERLANG_COOKIE:-RedNorteClusterCookie2026}
+      RABBITMQ_NODENAME: "rabbit@rabbitmq2"
+    volumes:
+      - ./rabbitmq_config/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./rabbitmq_config/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
+      - eft_rabbitmq2_data:/var/lib/rabbitmq
+    depends_on:
+      rabbitmq1:
+        condition: service_healthy
+    networks:
+      - rednorte-stream-net
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  eft_rabbitmq1_data:
+  eft_rabbitmq2_data:
+
+networks:
+  rednorte-stream-net:
+    driver: bridge

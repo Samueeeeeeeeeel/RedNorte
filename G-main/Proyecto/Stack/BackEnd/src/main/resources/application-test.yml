@@ -16,11 +16,35 @@ spring:
       enabled: true
       path: /h2-console
 
+  mail:
+    host: localhost
+    port: 1025
+    username: test@rednorte.local
+    password: test-password
+
+  rabbitmq:
+    host: localhost
+    port: 5672
+    stream:
+      port: 5552
+    username: test
+    password: test
+    dynamic: false
+    listener:
+      simple:
+        auto-startup: false
+
 server:
   error:
     include-message: always
     include-binding-errors: always
 
+app:
+  jwt:
+    secret: RedNorteTestSecretKeyForUnitTestsOnly2026Minimum32Chars!
+    expiration-ms: 3600000
+
 logging:
   level:
-    org.springframework: DEBUG
+    org.springframework: WARN
+    cl.duoc.rednorte: INFO
